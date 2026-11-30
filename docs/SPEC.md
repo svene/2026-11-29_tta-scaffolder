@@ -1,0 +1,192 @@
+# TTA Scaffolder: Specification
+
+A **Scaffolder**: a program that creates a new TTA (Triptych architecture) Quarkus project from a set of Choices, **without AI**. It replaces the skills repo's Setup guide (`/seswdevskills:setup-guide`) for new projects, with the same questions, the same output and the same commits. Its templates live in this repo, which is the only source of truth for them.
+
+Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Each section links the decision ticket that holds the detail and the reasoning; the map is [Spec a non-AI Scaffolder for TTA projects](https://github.com/svene/2026-11-29_tta-scaffolder/issues/1).
+
+Out of scope: changing the skills repo (including retiring the Setup guide), applying Techniques to existing projects, updating already-generated projects, and Technology modules beyond Kafka.
+
+## 1. Stack and distribution
+
+([Which language](https://github.com/svene/2026-11-29_tta-scaffolder/issues/5), [How is the Scaffolder distributed and invoked?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/6), [Templating head-to-head](https://github.com/svene/2026-11-29_tta-scaffolder/issues/2))
+
+- **Language:** Java, compiled with `--release 21`, the lowest Java a generated project supports.
+- **Rendering:** JMustache (`com.samskivert:jmustache`), with HTML escaping **off** and strict missing variables **on**.
+- **Templates:** spec-only Mustache: variables, sections, inverted sections and partials. No JMustache extras (`-first`, `-last`, `-index`, `this`, lambdas); a lint test enforces this.
+- **Logic:** all logic lives in one function, `model(choices)`, which builds the render context: derived names, the package path, the layer list, the flags and the SDKMAN JDK id. The Scaffolder never patches its own output.
+- **CLI:** picocli for flags, `--help`, `--version` and negatable booleans. Prompts are plain lines on stdin; there is no TUI library.
+- **Build:** Maven, the Maven wrapper and maven-shade-plugin produce one self-contained runnable jar, with templates as classpath resources.
+- **Distribution:**
+  - the jar is a GitHub Release asset;
+  - `jbang-catalog.json` in this repo maps the alias `tta` to the latest release jar, so `jbang tta@svene` runs it;
+  - there is no native image and no web UI;
+  - semver tags `vX.Y.Z`; that one version is also the `scaffolder-version` recorded in generated projects.
+
+## 2. Choices and the command
+
+([How is the Scaffolder distributed and invoked?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/6))
+
+```
+tta-scaffolder [<target-dir>] --group-id … --artifact-id … --package … --java 21|25
+               --[no-]kafka --[no-]htmx-hono --[no-]validation --[no-]playwright
+               [--choices <file>] [--verify] [--yes] [--non-interactive]
+```
+
+The Choices match the Setup guide:
+
+- **Target directory:** the argument, else the current directory if it is empty. A non-empty target aborts before any question.
+- **Artifact ID:** defaults to the target directory's name.
+- **Group ID:** no default.
+- **Package:**
+  - suggested as `<groupId>.<artifactId with non-alphanumerics removed, lower-cased>`;
+  - an answer starting with `<groupId>.` is the whole package; any other answer is appended to the group ID;
+  - it must be dot-separated Java identifiers.
+- **Java:** 21 or 25. Interactive runs default to 25. Non-interactive runs require `--java`. `--java 25` on a JDK 21 runtime only warns.
+- **Techniques:** yes/no, no defaults, in chain order: Kafka, htmx + Hono, validation, Playwright. Playwright is only asked after a yes to htmx + Hono; `--playwright` with `--no-htmx-hono` is a usage error.
+- **Input validation:** group ID and artifact ID match `[A-Za-z0-9_.-]+` and are neither `.` nor `..`.
+
+**Interactive or not:** prompts appear only when stdin is a TTY and `--non-interactive` is absent. Otherwise every missing Choice is listed and the run exits 2; nothing is ever silently defaulted. `--yes` skips the confirm screen; non-interactive runs skip it automatically.
+
+## 3. Prompts, confirm screen, errors
+
+([How do the interactive prompts and confirm screen read?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/12), prototype branch `prototype/prompts`)
+
+- **Question order:** artifact ID, group ID, package, Java, then the yes/no questions in chain order.
+- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Java version (21 or 25) [25]: `, `Kafka consumers (inbound-kafka)? (y/n) `.
+- **Given Choices:** Choices given by flags or `--choices` are neither asked nor echoed during the questions.
+- **Invalid input:** one indented reason line, then the same question again, with no retry limit. End of input exits 2.
+- **Confirm screen:**
+  ```
+  New project org.acme:shop, package org.acme.shop, Java 21, in /abs/dir
+    1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 21)
+    2. Triptych               commit: Apply triptych architecture
+    …                         (only the chosen steps)
+  Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.
+  Same run, non-interactive:
+    tta-scaffolder /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --no-validation --playwright
+  Create this project? (y/n)
+  ```
+  With `--verify`, the second-to-last line reads `./mvnw verify runs once at the end.` Answering `n` prints `Nothing written.` and exits 1.
+- **Errors:** on stderr as `tta-scaffolder: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--java 21|25`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
+- **Plain text only:** no ANSI colour or cursor control.
+
+## 4. Generation, git and verify
+
+([Git history and verify](https://github.com/svene/2026-11-29_tta-scaffolder/issues/7))
+
+- **Prerequisites,** checked before anything is written: `git` on PATH and `user.name`/`user.email` resolvable. If either is missing, exit 1 with a hint. There is no `--no-git`.
+- **One commit per step,** using the Setup guide's exact messages, for the chosen steps only:
+  1. `Bare project <artifactId> (Quarkus <v>, Java <j>)`
+  2. `Apply triptych architecture`
+  3. `Add Kafka (inbound-kafka)`
+  4. `Add htmx + Hono frontend`
+  5. `Apply validation`
+  6. `Add Playwright browser tests`
+
+  Bare and Triptych are always applied; the bare state exists only as the first commit. Each commit renders the cumulative prefix of the Choices into the same working tree: clear the tracked files, render, `git add -A`, commit. Every prefix is itself a valid state (see §7).
+- **No build by default.** With `--verify`, `./mvnw verify` runs once on the final state. With Playwright chosen, `npm ci`, `npm run install:browsers` and `npm test` also run in `e2e-playwright`. A failure keeps the project and its commits, prints the failing command's output and exits 1.
+- **Generation failure:**
+  - finished commits stay;
+  - the failed step's partial render stays uncommitted (`git reset --hard` undoes it);
+  - the report names the step and the exception and prints a **reproduction line**: the Scaffolder version plus the full non-interactive flags command, with a note to delete the directory before rerunning;
+  - exit 1.
+- **Final report:** the absolute path, `git log --oneline`, the README's build commands, `cd e2e-playwright && npm test` when Playwright is chosen, and a note that Kafka's tests need Docker.
+
+## 5. Templates
+
+([How are the templates laid out in this repo?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/9), [Kafka reference output](https://github.com/svene/2026-11-29_tta-scaffolder/issues/4))
+
+- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `htmx-hono`, `validation`, `playwright`.
+  - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
+  - Layers only add or replace, never delete.
+- **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.
+- **Shared files** (parent pom, app-server pom, `application.properties`, `README.md`, `.gitignore`) are whole templates in the layer that creates them, with sections such as `{{#kafka}}…{{/kafka}}`. There are no fragments and no anchors.
+- **Render or copy:** only `*.mustache` files are rendered, with the suffix stripped. Everything else is copied byte-for-byte. Folder names are always rendered.
+- **Dotfiles and permissions:** dotfiles use the `dot-` prefix (`dot-gitignore` → `.gitignore`), and the executable bit is preserved.
+- **Path guard:** besides input validation (§2), every rendered path must normalise to inside the target directory; otherwise exit 1.
+- **Kafka + validation:** in a Kafka + validation run, the Kafka commit is the kafka-only state, Kafka-only example consumer included, and the validation commit replaces it. This knowingly differs from the Setup guide's `adapter=none`.
+- **Kafka-only consumer:** kept exactly as captured on branch `reference/kafka-only` (`ExampleMessageReceiver`, DLQ value serializer fix included).
+- **Import:** the templates are copied once, by hand, from the skills repo's (`svene/2026-11-17_ai-skills`) `main` as it stands when implementation starts. `templates/SOURCE.md` records that commit hash and the skill → layer mapping.
+
+## 6. Versions
+
+([Where are dependency versions pinned and how are they bumped?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/10), [Drift](https://github.com/svene/2026-11-29_tta-scaffolder/issues/13))
+
+- **Literals in place:** each version stays a literal in the template that uses it: pom `<properties>`, `package.json` plus its lock file, `maven-wrapper.properties`, and vendored folder names (`…/js/htmx/4.0.2/htmx.js`, Bulma `1.0.4`).
+- **Exceptions:** only the SDKMAN JDK id (`21.0.7-tem` / `25.0.1-tem`) is looked up in `model(choices)`. Quarkus (`3.40.1.2` at import) is a literal in the `bare` parent pom, with no override. `versions.env` is not carried over.
+- **No version inventory file.**
+- **No drift check:** after the import, nothing is synced with the skills repo. A later improvement there is ported only by deliberate choice, as an ordinary template change.
+- **Bumps:** made by hand in this repo; no Renovate or Dependabot. The procedure, written down in the contributor docs:
+  1. change the literal(s); for npm, regenerate the lock file with `npm install` in that template folder;
+  2. `-Dgolden.update=true`;
+  3. green matrix;
+  4. release.
+
+## 7. Testing
+
+([How is the Scaffolder tested?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/8))
+
+A **state** is one valid combination of Choices: the 12 Technique combos plus the bare project, per Java version.
+
+1. **Unit tests (JUnit 5)** of `model(choices)` and the CLI. They cover:
+   - package derivation;
+   - the prefix sequence and commit messages;
+   - layer selection;
+   - flag validation;
+   - missing-Choice exit 2;
+   - `--choices` handling.
+
+   Prompts run through an answer-source interface with a scripted implementation, and one test walks every prompt.
+2. **Golden trees:** each state's full rendered tree for `org.acme:shop` is committed under `src/test/resources/golden/<state>/`, compared file by file and rewritten with `-Dgolden.update=true`.
+3. **Git flow test:**
+   - an all-yes run's `git log` shows the 6 messages in order, and each commit's tree equals its prefix state's golden tree;
+   - an injected render error leaves the earlier commits, keeps the partial step uncommitted, exits 1 and prints the reproduction line.
+4. **Template lint:** fails on JMustache extras in templates.
+5. **Build matrix:**
+   - each state is generated by the jar non-interactively and must pass its own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` where Playwright is chosen;
+   - the matrix is 13 states on JDK 21, plus all-yes with `--java 25` on JDK 25;
+   - the skill-tests' `verify-fails/` planted violations are ported and must fail with their expected cause.
+6. **Where tests run:**
+   - `./mvnw verify` in this repo runs items 1–4. It is fast, needs no Docker, and runs locally and on every push.
+   - The build matrix runs on GitHub Actions, one job per state, on PRs and `main`. Locally, `bin/matrix [state]` runs it; Kafka states are skipped locally without Docker.
+   - A release tag is cut only from a commit with a green matrix.
+
+## 8. Choices file
+
+([What does the recorded answers file look like?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/11))
+
+- **What it is:** `.tta-scaffolder.properties` at the project root, rendered from the `bare` layer (`dot-tta-scaffolder.properties.mustache`) into every commit. Each commit's file describes exactly that commit's state.
+- **Format:** a fixed key order, keys matching the flag names, no timestamp and no derived values:
+  ```properties
+  scaffolder-version=1.2.0
+  group-id=org.acme
+  artifact-id=shop
+  package=org.acme.shop
+  java=21
+  kafka=true
+  htmx-hono=true
+  validation=false
+  playwright=false
+  ```
+- **Replay with `--choices <file>`:**
+  - it loads every Choice from the file, and explicit flags override it;
+  - an unknown key or invalid value exits 2 and names the key;
+  - a missing key counts as a missing Choice;
+  - a different `scaffolder-version` only warns;
+  - the target directory still comes from the argument or the current directory.
+- **The reproduction line** stays a flags command.
+
+## 9. CLI contract
+
+([What does the Scaffolder's CLI promise its callers?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/14))
+
+The callers are people, scripts and CI; no skill calls the Scaffolder.
+
+- **Exit codes:** 0 success; 1 any other failure (`n` at the confirm screen, git prerequisites, render error, path guard, `--verify` failure); 2 a usage error or a missing Choice.
+- **Stable:** flag names and meanings, exit code meanings, the Choices file's keys and the commit messages.
+- **Not stable:** human-readable text (prompt wording, screen layout, report and error wording). There is no machine-readable output.
+- **Semver:**
+  - **major:** a flag removed or renamed, an exit code's meaning changed, or a Choices file key changed;
+  - **minor:** a new flag, a new Technique, or other changes to generated code;
+  - **patch:** a release with only version bumps.
+- **Not provided:** `--dry-run`, a `--templates` override and a version-pinned JBang alias.
