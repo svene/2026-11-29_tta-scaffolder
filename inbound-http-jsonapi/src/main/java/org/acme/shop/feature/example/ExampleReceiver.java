@@ -13,12 +13,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Inbound adapter of the example slice: translates HTTP requests into calls on {@link ExampleHandler}.
- * Invalid input is a 400 with {@code [{"field": ..., "message": ...}]}.
+ * Untrusted input becomes an {@link Example} only through {@link Example#parse}; a violation is a 400 with
+ * {@code [{"field": ..., "message": ...}]}, never an exception. No {@code @Valid} here: the domain value owns
+ * its constraints.
  */
 @Path("/api/example")
 public class ExampleReceiver {
@@ -52,25 +53,11 @@ public class ExampleReceiver {
         if (request == null) {
             return BadRequest.of(LOG, "EXAMPLE_INVALID", List.of(new ViolationJson("body", "must not be empty")));
         }
-        // A demo check on plain Strings. The validation skill, applied afterwards, replaces it with Example.parse();
-        // a real feature parses its input into a domain value the same way.
-        List<ViolationJson> violations = new ArrayList<>();
-        String count = request.count() == null ? "" : request.count().strip();
-        if (count.isEmpty()) {
-            violations.add(new ViolationJson("count", "must not be blank"));
-        } else if (!count.matches("[+-]?\\d{1,9}")) {
-            violations.add(new ViolationJson("count", "must be a number"));
-        } else if (Integer.parseInt(count) <= 0) {
-            violations.add(new ViolationJson("count", "must be greater than 0"));
-        }
-        if (request.name() == null || request.name().isBlank()) {
-            violations.add(new ViolationJson("name", "must not be blank"));
-        }
-        if (!violations.isEmpty()) {
-            return BadRequest.of(LOG, "EXAMPLE_INVALID", violations);
-        }
-        return Response.status(Response.Status.CREATED)
-            .entity(new AcceptedJson(exampleHandler.accept(new Example(request.name(), Integer.parseInt(count)))))
-            .build();
+        return switch (Example.parse(request.name(), request.count())) {
+            case Example example -> Response.status(Response.Status.CREATED)
+                .entity(new AcceptedJson(exampleHandler.accept(example)))
+                .build();
+            case ParsedExample.Invalid invalid -> BadRequest.of(LOG, "EXAMPLE_INVALID", ViolationJson.of(invalid.violations()));
+        };
     }
 }
