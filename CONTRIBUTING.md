@@ -89,5 +89,6 @@ Wording (prompts, screens, reports, errors) is not part of the stable interface.
 4. Set the next snapshot version (`X.Y.(Z+1)-SNAPSHOT`) and commit.
 
 `jbang-catalog.json` points the alias `tta` at
-`releases/latest/download/tta-scaffolder.jar`, so `jbang tta@svene` runs the new release without
-a catalog change.
+`releases/latest/download/tta-scaffolder.jar`. `jbang tta@svene` finds it through the catalog
+repo [svene/jbang-catalog](https://github.com/svene/jbang-catalog), whose alias `tta` points to
+`tta@svene/2026-11-29_tta-scaffolder`. So a new release needs no change to either catalog.

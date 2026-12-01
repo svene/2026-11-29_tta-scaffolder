@@ -83,7 +83,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Tag matches the jar's version
-        run: test "$(java -jar tta-scaffolder.jar --version)" = "tta-scaffolder ${GITHUB_REF_NAME#v}"
+        run: test "$(java -jar tta-scaffolder.jar --version)" = "tta ${GITHUB_REF_NAME#v}"
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" tta-scaffolder.jar --repo "$GITHUB_REPOSITORY" --generate-notes

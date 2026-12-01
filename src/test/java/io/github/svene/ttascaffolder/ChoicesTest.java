@@ -65,9 +65,9 @@ class ChoicesTest {
         p.artifactId = "shop";
         p.kafka = true;
         p.htmxHono = false;
-        assertThat(Choices.command("/d", p)).isEqualTo("tta-scaffolder /d --artifact-id shop --group-id <group-id>"
+        assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
                 + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]validation");
-        assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta-scaffolder /d --artifact-id shop"
+        assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
                 + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --playwright");
     }
 

@@ -124,7 +124,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
      * placeholders.
      */
     public static String command(String dir, Partial c) {
-        StringBuilder sb = new StringBuilder("tta-scaffolder ").append(dir);
+        StringBuilder sb = new StringBuilder("tta ").append(dir);
         sb.append(" --artifact-id ").append(c.artifactId != null ? c.artifactId : "<artifact-id>");
         sb.append(" --group-id ").append(c.groupId != null ? c.groupId : "<group-id>");
         sb.append(" --package ").append(c.pkg != null ? c.pkg : "<package>");

@@ -18,7 +18,7 @@ Out of scope: changing the skills repo (including retiring the Setup guide), app
 - **Build:** Maven, the Maven wrapper and maven-shade-plugin produce one self-contained runnable jar, with templates as classpath resources.
 - **Distribution:**
   - the jar is a GitHub Release asset;
-  - `jbang-catalog.json` in this repo maps the alias `tta` to the latest release jar, so `jbang tta@svene` runs it;
+  - `jbang-catalog.json` in this repo maps the alias `tta` to the latest release jar; the catalog repo `svene/jbang-catalog` maps its alias `tta` to `tta@svene/2026-11-29_tta-scaffolder`, so `jbang tta@svene` runs it, and `jbang app install tta@svene` installs the command `tta`;
   - there is no native image and no web UI;
   - semver tags `vX.Y.Z`; that one version is also the `scaffolder-version` recorded in generated projects.
 
@@ -27,7 +27,7 @@ Out of scope: changing the skills repo (including retiring the Setup guide), app
 ([How is the Scaffolder distributed and invoked?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/6))
 
 ```
-tta-scaffolder [<target-dir>] --group-id … --artifact-id … --package … --java 21|25
+tta [<target-dir>] --group-id … --artifact-id … --package … --java 21|25
                --[no-]kafka --[no-]htmx-hono --[no-]validation --[no-]playwright
                [--choices <file>] [--verify] [--yes] [--non-interactive]
 ```
@@ -63,11 +63,11 @@ The Choices match the Setup guide:
     …                         (only the chosen steps)
   Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.
   Same run, non-interactive:
-    tta-scaffolder /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --no-validation --playwright
+    tta /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --no-validation --playwright
   Create this project? (y/n)
   ```
   With `--verify`, the second-to-last line reads `./mvnw verify runs once at the end.` Answering `n` prints `Nothing written.` and exits 1.
-- **Errors:** on stderr as `tta-scaffolder: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--java 21|25`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
+- **Errors:** on stderr as `tta: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--java 21|25`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
 - **Plain text only:** no ANSI colour or cursor control.
 
 ## 4. Generation, git and verify

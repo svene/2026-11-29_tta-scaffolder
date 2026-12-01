@@ -75,9 +75,9 @@ class GitFlowTest {
                 "Apply triptych architecture",
                 "Add Kafka (inbound-kafka)");
         assertThat(git.run("status", "--porcelain")).contains("partial.txt");
-        assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta-scaffolder " + States.VERSION,
+        assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta " + States.VERSION,
                 "delete " + env.cwd.resolve("shop"),
-                "tta-scaffolder " + env.cwd.resolve("shop") + " --artifact-id shop --group-id org.acme --package org.acme.shop"
+                "tta " + env.cwd.resolve("shop") + " --artifact-id shop --group-id org.acme --package org.acme.shop"
                         + " --java 21 --kafka --htmx-hono --validation --playwright");
     }
 

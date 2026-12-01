@@ -23,7 +23,7 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
 /** The {@code tta-scaffolder} command: collects the Choices, confirms, generates, optionally verifies, reports. */
-@Command(name = "tta-scaffolder", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
+@Command(name = "tta", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
         description = "Creates a new Triptych Quarkus project, one git commit per step.")
 public final class Main {
 
@@ -71,14 +71,14 @@ public final class Main {
         try {
             cl.parseArgs(args);
         } catch (CommandLine.ParameterException e) {
-            return error(env, e.getMessage(), "See tta-scaffolder --help.", USAGE);
+            return error(env, e.getMessage(), "See tta --help.", USAGE);
         }
         if (cl.isUsageHelpRequested()) {
             cl.usage(env.out());
             return OK;
         }
         if (cl.isVersionHelpRequested()) {
-            env.out().println("tta-scaffolder " + env.version());
+            env.out().println("tta " + env.version());
             return OK;
         }
         return m.execute(env);
@@ -94,7 +94,7 @@ public final class Main {
                 ChoicesFile.Loaded loaded = ChoicesFile.load(env.cwd().resolve(choicesFile));
                 c = loaded.choices();
                 if (loaded.scaffolderVersion() != null && !loaded.scaffolderVersion().equals(env.version()))
-                    warn(env, choicesFile + " was written by tta-scaffolder " + loaded.scaffolderVersion()
+                    warn(env, choicesFile + " was written by tta " + loaded.scaffolderVersion()
                             + "; this is " + env.version() + ". Generating with " + env.version() + ".");
             } catch (NoSuchFileException e) {
                 return error(env, "choices file not found: " + choicesFile, "Pass the path of a .tta-scaffolder.properties file.", USAGE);
@@ -108,12 +108,12 @@ public final class Main {
 
         List<String> problems = c.problems();
         if (!problems.isEmpty()) {
-            for (String p : problems.subList(0, problems.size() - 1)) env.err().println("tta-scaffolder: " + p);
-            return error(env, problems.getLast(), "See tta-scaffolder --help.", USAGE);
+            for (String p : problems.subList(0, problems.size() - 1)) env.err().println("tta: " + p);
+            return error(env, problems.getLast(), "See tta --help.", USAGE);
         }
         if (!isEmptyOrMissing(dir)) {
             return error(env, "target directory is not empty: " + dir,
-                    "The Scaffolder only creates new projects. Pass an empty or missing directory: tta-scaffolder <dir>", USAGE);
+                    "The Scaffolder only creates new projects. Pass an empty or missing directory: tta <dir>", USAGE);
         }
         String gitProblem = new Git(dir, env.gitEnv()).prerequisiteProblem();
         if (gitProblem != null) {
@@ -125,7 +125,7 @@ public final class Main {
         try {
             if (!c.missingFlags().isEmpty()) {
                 if (!interactive) {
-                    env.err().println("tta-scaffolder: missing choices (stdin is not a terminal, or --non-interactive):");
+                    env.err().println("tta: missing choices (stdin is not a terminal, or --non-interactive):");
                     for (String f : c.missingFlags()) env.err().println("  " + f);
                     env.err().println("Pass them as flags or in --choices <file>. Example:");
                     env.err().println("  " + Choices.command(dir.toString(), c));
@@ -160,9 +160,9 @@ public final class Main {
             new Generator(env.renderer(), env.gitEnv()).generate(dir, choices, env.version());
         } catch (Generator.StepFailedException e) {
             Throwable cause = e.getCause();
-            env.err().println("tta-scaffolder: step " + e.step.label + " failed: " + cause);
+            env.err().println("tta: step " + e.step.label + " failed: " + cause);
             env.err().println("  The earlier commits stay; this step's partial files are uncommitted (git reset --hard undoes them).");
-            env.err().println("  To reproduce (delete " + dir + " first), with tta-scaffolder " + env.version() + ":");
+            env.err().println("  To reproduce (delete " + dir + " first), with tta " + env.version() + ":");
             env.err().println("  " + Choices.command(dir.toString(), choices.toPartial()));
             return FAILED;
         }
@@ -271,13 +271,13 @@ public final class Main {
     }
 
     static int error(Env env, String what, String hint, int code) {
-        env.err().println("tta-scaffolder: " + what);
+        env.err().println("tta: " + what);
         env.err().println("  " + hint);
         return code;
     }
 
     private static void warn(Env env, String what) {
-        env.err().println("tta-scaffolder: warning: " + what);
+        env.err().println("tta: warning: " + what);
     }
 
     /**
@@ -309,7 +309,7 @@ public final class Main {
     public static final class Version implements CommandLine.IVersionProvider {
         @Override
         public String[] getVersion() {
-            return new String[]{"tta-scaffolder " + Main.version()};
+            return new String[]{"tta " + Main.version()};
         }
     }
 }

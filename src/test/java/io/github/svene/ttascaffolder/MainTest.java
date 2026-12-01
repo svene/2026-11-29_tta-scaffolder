@@ -39,7 +39,7 @@ class MainTest {
         assertThat(env.run("--java", "17")).isEqualTo(2);
         assertThat(env.run("--no-htmx-hono", "--playwright")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
-        assertThat(env.err()).contains("tta-scaffolder: --playwright needs --htmx-hono", "tta-scaffolder: --group-id");
+        assertThat(env.err()).contains("tta: --playwright needs --htmx-hono", "tta: --group-id");
     }
 
     @Test
@@ -100,7 +100,7 @@ class MainTest {
                         + "  3. Kafka                  commit: Add Kafka (inbound-kafka)\n"
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
-                        + "  tta-scaffolder " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
+                        + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
                         + " --java 21 --kafka --no-htmx-hono --no-validation --verify\n"
                         + "Create this project? (y/n) Nothing written.");
         assertThat(dir).doesNotExist();
