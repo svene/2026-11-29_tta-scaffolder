@@ -1,0 +1,93 @@
+# Contributing
+
+The design is in [docs/SPEC.md](docs/SPEC.md); words are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## Build and test
+
+```sh
+./mvnw verify          # unit tests, golden trees, git flow, template lint; no Docker
+java -jar target/tta-scaffolder.jar --help
+```
+
+The tests need git with `user.name` and `user.email` set; the git flow test uses its own temp config.
+
+| What | Where |
+|------|-------|
+| Code | `src/main/java/io/github/svene/ttascaffolder/` |
+| Templates, one folder per layer | `src/main/resources/templates/<layer>/` |
+| Where the templates came from | `src/main/resources/templates/SOURCE.md` |
+| Golden trees, one per state | `src/test/resources/golden/<state>/` |
+
+## Changing templates
+
+1. Edit the layer under `src/main/resources/templates/`. Use spec Mustache only: `{{name}}`,
+   `{{#name}}`, `{{^name}}` and `{{/name}}`, where each name is a key of `Model.model(...)`.
+   `TemplateLintTest` rejects anything else. Logic belongs in `Model.model(...)`, not in templates.
+2. Rewrite the golden trees and review the diff. It is the change to generated code:
+
+   ```sh
+   ./mvnw verify -Dgolden.update=true
+   git diff --stat src/test/resources/golden
+   ```
+3. Run the build matrix for the states you touched (see below), or let CI run all of them.
+
+## Build matrix
+
+`bin/matrix` generates each state with the jar, non-interactively, and runs the generated
+project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` in
+`e2e-playwright` where Playwright is chosen.
+
+```sh
+bin/matrix                          # all 13 states, Java 21
+bin/matrix kafka+validation triptych
+bin/matrix --java 25 all-yes        # the JDK 25 job
+MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
+```
+
+State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
+(Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
+
+CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
+PR and on `main`: the 13 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
+
+## Bumping a dependency version
+
+Versions are literals in the templates that use them: pom `<properties>`, `package.json` and its
+lock file, `maven-wrapper.properties`, and vendored folder names such as
+`…/js/htmx/4.0.2/htmx.js`. The one exception is the SDKMAN JDK id, which is set in
+`Model.model(...)`. There is no Renovate or Dependabot, so bumps are made by hand:
+
+1. Change the literal(s).
+   - For npm, regenerate the lock file with `npm install` in that template folder. The
+     `htmx-hono` `package.json` is a template (`package.json.mustache`). Generate a project, run
+     `npm install` in its `inbound-http-json-vm/`, and copy the new `package-lock.json` back to
+     `src/main/resources/templates/htmx-hono/inbound-http-json-vm/`.
+   - For a vendored file, rename the folder and update every reference to it.
+2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
+3. Get a green matrix, in CI or with `bin/matrix`.
+4. Release (below). A release with only version bumps is a patch release.
+
+## Releasing
+
+The version is semver `X.Y.Z`. The same version is recorded as `scaffolder-version` in every
+generated project's `.tta-scaffolder.properties`.
+
+| Bump | When |
+|------|------|
+| major | a flag is removed or renamed, an exit code's meaning changes, or a Choices file key changes |
+| minor | a new flag, a new Technique, or another change to generated code |
+| patch | a release with only version bumps |
+
+Wording (prompts, screens, reports, errors) is not part of the stable interface.
+
+1. On `main`, with a green matrix, set the release version:
+   `./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false`, then commit.
+2. Tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. CI runs the build and the matrix again for the tag. When they are green, it checks that the
+   tag matches `java -jar tta-scaffolder.jar --version` and publishes `tta-scaffolder.jar` as a
+   GitHub Release asset.
+4. Set the next snapshot version (`X.Y.(Z+1)-SNAPSHOT`) and commit.
+
+`jbang-catalog.json` points the alias `tta` at
+`releases/latest/download/tta-scaffolder.jar`, so `jbang tta@svene` runs the new release without
+a catalog change.

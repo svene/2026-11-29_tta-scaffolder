@@ -1,0 +1,86 @@
+package io.github.svene.ttascaffolder;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class PrompterTest {
+
+    /** Answers from a script; records every prompt shown. */
+    static final class Script implements Prompter.AnswerSource {
+        final Deque<String> answers;
+        final List<String> prompts = new ArrayList<>();
+
+        Script(String... answers) {
+            this.answers = new ArrayDeque<>(List.of(answers));
+        }
+
+        @Override
+        public String ask(String prompt) {
+            prompts.add(prompt);
+            return answers.poll();
+        }
+    }
+
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+    Prompter prompter(Script s) {
+        return new Prompter(s, new PrintStream(out, true, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void walks_every_prompt_with_defaults_and_retries() {
+        Script s = new Script("", "bad id", "", "org.acme", "", "17", "21", "maybe", "y", "yes", "N", "no");
+        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+
+        assertThat(s.prompts).containsExactly(
+                "Artifact ID [shop]: ",
+                "Group ID: ", "Group ID: ", "Group ID: ",
+                "Java package [org.acme.shop]: ",
+                "Java version (21 or 25) [25]: ", "Java version (21 or 25) [25]: ",
+                "Kafka consumers (inbound-kafka)? (y/n) ", "Kafka consumers (inbound-kafka)? (y/n) ",
+                "HTML UI with htmx + Hono? (y/n) ",
+                "Input validation (parse, don't validate)? (y/n) ",
+                "Playwright browser tests? (y/n) ");
+        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false));
+        assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
+                "  use letters, digits, '.', '-' and '_' only, try again.",
+                "  an answer is required, try again.",
+                "  answer 21 or 25, try again.",
+                "  answer y or n (there is no default), try again.");
+    }
+
+    @Test
+    void java_defaults_to_25_and_package_answer_is_appended() {
+        Script s = new Script("", "org.acme", "web", "", "n", "n", "n");
+        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+        assertThat(c.pkg()).isEqualTo("org.acme.web");
+        assertThat(c.java()).isEqualTo(25);
+        assertThat(s.prompts).doesNotContain("Playwright browser tests? (y/n) ");
+    }
+
+    @Test
+    void given_choices_are_not_asked() {
+        Choices.Partial p = States.shop(false, true, false, false).toPartial();
+        p.playwright = null;
+        p.kafka = null;
+        Script s = new Script("y", "n");
+        Choices c = prompter(s).askMissing(p, "x").complete();
+        assertThat(s.prompts).containsExactly("Kafka consumers (inbound-kafka)? (y/n) ", "Playwright browser tests? (y/n) ");
+        assertThat(c.kafka()).isTrue();
+    }
+
+    @Test
+    void end_of_input_throws() {
+        assertThatThrownBy(() -> prompter(new Script("shop")).askMissing(new Choices.Partial(), "shop"))
+                .isInstanceOf(Prompter.EndOfInputException.class);
+    }
+}

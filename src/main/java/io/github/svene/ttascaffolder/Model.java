@@ -1,0 +1,46 @@
+package io.github.svene.ttascaffolder;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The render context, the one place with logic: templates only use what is in here. A state is the
+ * Choices cut off after one step ({@code upTo}); every step after it counts as not chosen.
+ */
+public final class Model {
+
+    private static final Map<Integer, String> SDKMAN_JAVA = Map.of(21, "21.0.7-tem", 25, "25.0.1-tem");
+
+    private Model() {
+    }
+
+    /** The steps rendered for the state that ends at {@code upTo}, in chain order. */
+    public static List<Step> layers(Choices c, Step upTo) {
+        return Step.chosen(c).stream().filter(s -> s.ordinal() <= upTo.ordinal()).toList();
+    }
+
+    public static Map<String, Object> model(Choices c, Step upTo, String scaffolderVersion) {
+        List<Step> layers = layers(c, upTo);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("scaffolderVersion", scaffolderVersion);
+        m.put("groupId", c.groupId());
+        m.put("artifactId", c.artifactId());
+        m.put("package", c.pkg());
+        m.put("pkgPath", c.pkg().replace('.', '/'));
+        m.put("java", c.java());
+        m.put("sdkmanJava", SDKMAN_JAVA.get(c.java()));
+        m.put("triptych", layers.contains(Step.TRIPTYCH));
+        m.put("kafka", layers.contains(Step.KAFKA));
+        m.put("htmxHono", layers.contains(Step.HTMX_HONO));
+        m.put("validation", layers.contains(Step.VALIDATION));
+        m.put("playwright", layers.contains(Step.PLAYWRIGHT));
+        m.put("layers", layers.stream().map(s -> s.layer).toList());
+        return m;
+    }
+
+    /** The model of the full run: the state after its last step. */
+    public static Map<String, Object> model(Choices c, String scaffolderVersion) {
+        return model(c, Step.PLAYWRIGHT, scaffolderVersion);
+    }
+}

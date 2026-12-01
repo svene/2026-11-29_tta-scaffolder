@@ -1,0 +1,102 @@
+package io.github.svene.ttascaffolder;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class ChoicesTest {
+
+    @Test
+    void package_suggestion_strips_non_alphanumerics_and_lower_cases() {
+        assertThat(Choices.suggestedPackage("org.acme", "My-Shop_2")).isEqualTo("org.acme.myshop2");
+    }
+
+    @Test
+    void package_answer_with_group_prefix_is_whole_package_else_appended() {
+        assertThat(Choices.packageFromAnswer("org.acme", "org.acme.web")).isEqualTo("org.acme.web");
+        assertThat(Choices.packageFromAnswer("org.acme", "web")).isEqualTo("org.acme.web");
+        assertThat(Choices.packageFromAnswer("org.acme", "com.other")).isEqualTo("org.acme.com.other");
+        assertThat(Choices.packageFromAnswer("org.acme", "org.acmeweb")).isEqualTo("org.acme.org.acmeweb");
+    }
+
+    @Test
+    void ids_and_packages_are_validated() {
+        assertThat(Choices.validId("org.acme")).isNull();
+        assertThat(Choices.validId("a b")).isNotNull();
+        assertThat(Choices.validId("..")).isNotNull();
+        assertThat(Choices.validId("x/y")).isNotNull();
+        assertThat(Choices.validPackage("org.acme.shop")).isNull();
+        assertThat(Choices.validPackage("org.acme.class")).isNotNull();
+        assertThat(Choices.validPackage("org.1acme")).isNotNull();
+        assertThat(Choices.validJava(17)).isNotNull();
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void flag_problems() {
+        Choices.Partial p = new Choices.Partial();
+        p.groupId = "a b";
+        p.java = 17;
+        p.htmxHono = false;
+        p.playwright = true;
+        assertThat(p.problems()).hasSize(3)
+                .anySatisfy(s -> assertThat(s).startsWith("--group-id"))
+                .anySatisfy(s -> assertThat(s).startsWith("--java"))
+                .anySatisfy(s -> assertThat(s).startsWith("--playwright needs --htmx-hono"));
+    }
+
+    @Test
+    void missing_flags_in_question_order_and_playwright_only_after_htmx() {
+        Choices.Partial p = new Choices.Partial();
+        assertThat(p.missingFlags()).containsExactly("--artifact-id <artifact-id>", "--group-id <group-id>",
+                "--package <package>", "--java 21|25", "--kafka | --no-kafka", "--htmx-hono | --no-htmx-hono",
+                "--validation | --no-validation", "--playwright | --no-playwright");
+        p.htmxHono = false;
+        assertThat(p.missingFlags()).doesNotContain("--playwright | --no-playwright");
+    }
+
+    @Test
+    void command_shows_given_values_and_placeholders() {
+        Choices.Partial p = new Choices.Partial();
+        p.artifactId = "shop";
+        p.kafka = true;
+        p.htmxHono = false;
+        assertThat(Choices.command("/d", p)).isEqualTo("tta-scaffolder /d --artifact-id shop --group-id <group-id>"
+                + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]validation");
+        assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta-scaffolder /d --artifact-id shop"
+                + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --playwright");
+    }
+
+    @Test
+    void steps_commit_messages_and_prefix_sequence() {
+        Choices c = States.shop(true, false, true, false);
+        assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.KAFKA, Step.VALIDATION);
+        assertThat(Step.chosen(c).stream().map(s -> s.commitMessage(c))).containsExactly(
+                "Bare project shop (Quarkus 3.40.1.2, Java 21)", "Apply triptych architecture",
+                "Add Kafka (inbound-kafka)", "Apply validation");
+        assertThat(Step.chosen(c).stream().map(s -> States.name(Model.layers(c, s))))
+                .containsExactly("bare", "triptych", "kafka", "kafka+validation");
+    }
+
+    @Test
+    void model_selects_layers_and_flags_for_a_prefix() {
+        Map<String, Object> m = Model.model(States.allYes(), Step.HTMX_HONO, "1.0.0");
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "htmx-hono"));
+        assertThat(m).containsEntry("triptych", true).containsEntry("kafka", true).containsEntry("htmxHono", true)
+                .containsEntry("validation", false).containsEntry("playwright", false)
+                .containsEntry("pkgPath", "org/acme/shop").containsEntry("sdkmanJava", "21.0.7-tem")
+                .containsEntry("scaffolderVersion", "1.0.0");
+        assertThat(Model.model(States.shop(false, false, false, false), Step.BARE, "1").get("layers"))
+                .isEqualTo(List.of("bare"));
+    }
+
+    @Test
+    void there_are_13_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(13);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(13);
+    }
+}

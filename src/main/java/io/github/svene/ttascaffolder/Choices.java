@@ -1,0 +1,155 @@
+package io.github.svene.ttascaffolder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import javax.lang.model.SourceVersion;
+
+/**
+ * The answers that define a new project. All are required; {@link Partial} holds them while they are
+ * still being collected from flags, a Choices file and prompts.
+ */
+public record Choices(String groupId, String artifactId, String pkg, int java,
+                      boolean kafka, boolean htmxHono, boolean validation, boolean playwright) {
+
+    public static final List<Integer> JAVA_VERSIONS = List.of(21, 25);
+    private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
+
+    public Choices {
+        requireValid(validId(groupId), "group-id");
+        requireValid(validId(artifactId), "artifact-id");
+        requireValid(validPackage(pkg), "package");
+        requireValid(validJava(java), "java");
+        if (playwright && !htmxHono) throw new IllegalArgumentException("playwright needs htmx-hono");
+    }
+
+    private static void requireValid(String problem, String key) {
+        if (problem != null) throw new IllegalArgumentException(key + ": " + problem);
+    }
+
+    /** {@code null} if valid, else the reason. */
+    public static String validId(String v) {
+        if (v == null || v.isEmpty()) return "an answer is required";
+        if (!ID.matcher(v).matches() || v.equals(".") || v.equals(".."))
+            return "use letters, digits, '.', '-' and '_' only";
+        return null;
+    }
+
+    public static String validPackage(String v) {
+        return v != null && SourceVersion.isName(v) ? null : "\"" + v + "\" is not dot-separated Java identifiers";
+    }
+
+    public static String validJava(int v) {
+        return JAVA_VERSIONS.contains(v) ? null : "use 21 or 25";
+    }
+
+    /** The package suggested for a group and artifact ID. */
+    public static String suggestedPackage(String groupId, String artifactId) {
+        return groupId + "." + artifactId.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** A package answer: one starting with {@code <groupId>.} is the whole package, anything else is appended. */
+    public static String packageFromAnswer(String groupId, String answer) {
+        return answer.startsWith(groupId + ".") ? answer : groupId + "." + answer;
+    }
+
+    /** Choices still being collected; {@code null} means not given yet. */
+    public static final class Partial {
+        public String groupId;
+        public String artifactId;
+        public String pkg;
+        public Integer java;
+        public Boolean kafka;
+        public Boolean htmxHono;
+        public Boolean validation;
+        public Boolean playwright;
+
+        /** Copies every non-null value of {@code over} onto this. */
+        public Partial override(Partial over) {
+            if (over.groupId != null) groupId = over.groupId;
+            if (over.artifactId != null) artifactId = over.artifactId;
+            if (over.pkg != null) pkg = over.pkg;
+            if (over.java != null) java = over.java;
+            if (over.kafka != null) kafka = over.kafka;
+            if (over.htmxHono != null) htmxHono = over.htmxHono;
+            if (over.validation != null) validation = over.validation;
+            if (over.playwright != null) playwright = over.playwright;
+            return this;
+        }
+
+        /** Playwright is only a question after a yes to htmx + Hono; otherwise it is simply off. */
+        boolean playwrightNeeded() {
+            return !Boolean.FALSE.equals(htmxHono);
+        }
+
+        /** The given values that are invalid together or on their own, as usage-error messages. */
+        public List<String> problems() {
+            List<String> l = new ArrayList<>();
+            check(l, "--group-id", groupId == null ? null : validId(groupId));
+            check(l, "--artifact-id", artifactId == null ? null : validId(artifactId));
+            check(l, "--package", pkg == null ? null : validPackage(pkg));
+            check(l, "--java", java == null ? null : validJava(java));
+            if (Boolean.TRUE.equals(playwright) && Boolean.FALSE.equals(htmxHono))
+                l.add("--playwright needs --htmx-hono: Playwright tests the htmx + Hono UI");
+            return l;
+        }
+
+        private static void check(List<String> l, String flag, String problem) {
+            if (problem != null) l.add(flag + ": " + problem);
+        }
+
+        /** The flags still missing, in question order, as the missing-Choices error lists them. */
+        public List<String> missingFlags() {
+            List<String> l = new ArrayList<>();
+            if (artifactId == null) l.add("--artifact-id <artifact-id>");
+            if (groupId == null) l.add("--group-id <group-id>");
+            if (pkg == null) l.add("--package <package>");
+            if (java == null) l.add("--java 21|25");
+            if (kafka == null) l.add("--kafka | --no-kafka");
+            if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
+            if (validation == null) l.add("--validation | --no-validation");
+            if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
+            return l;
+        }
+
+        public Choices complete() {
+            return new Choices(groupId, artifactId, pkg, java, kafka, htmxHono, validation,
+                    playwright != null ? playwright : false);
+        }
+    }
+
+    /**
+     * The command that repeats this run without questions: given values filled in, missing ones as
+     * placeholders.
+     */
+    public static String command(String dir, Partial c) {
+        StringBuilder sb = new StringBuilder("tta-scaffolder ").append(dir);
+        sb.append(" --artifact-id ").append(c.artifactId != null ? c.artifactId : "<artifact-id>");
+        sb.append(" --group-id ").append(c.groupId != null ? c.groupId : "<group-id>");
+        sb.append(" --package ").append(c.pkg != null ? c.pkg : "<package>");
+        sb.append(" --java ").append(c.java != null ? c.java.toString() : "21|25");
+        flag(sb, "kafka", c.kafka);
+        flag(sb, "htmx-hono", c.htmxHono);
+        flag(sb, "validation", c.validation);
+        if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
+        return sb.toString();
+    }
+
+    private static void flag(StringBuilder sb, String name, Boolean v) {
+        sb.append(v == null ? " --[no-]" : v ? " --" : " --no-").append(name);
+    }
+
+    public Partial toPartial() {
+        Partial p = new Partial();
+        p.groupId = groupId;
+        p.artifactId = artifactId;
+        p.pkg = pkg;
+        p.java = java;
+        p.kafka = kafka;
+        p.htmxHono = htmxHono;
+        p.validation = validation;
+        p.playwright = playwright;
+        return p;
+    }
+}

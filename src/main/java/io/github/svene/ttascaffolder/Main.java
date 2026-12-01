@@ -1,0 +1,315 @@
+package io.github.svene.ttascaffolder;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
+import picocli.CommandLine.Parameters;
+
+/** The {@code tta-scaffolder} command: collects the Choices, confirms, generates, optionally verifies, reports. */
+@Command(name = "tta-scaffolder", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
+        description = "Creates a new Triptych Quarkus project, one git commit per step.")
+public final class Main {
+
+    public static final int OK = 0;
+    public static final int FAILED = 1;
+    public static final int USAGE = 2;
+
+    @Parameters(index = "0", arity = "0..1", paramLabel = "<target-dir>",
+            description = "Where to create the project (new or empty). Default: the current directory, if empty.")
+    String targetDir;
+
+    @Option(names = "--group-id", paramLabel = "<group-id>") String groupId;
+    @Option(names = "--artifact-id", paramLabel = "<artifact-id>", description = "Default: the target directory's name.") String artifactId;
+    @Option(names = "--package", paramLabel = "<package>") String pkg;
+    @Option(names = "--java", paramLabel = "21|25") Integer java;
+    @Option(names = "--kafka", negatable = true, description = "Kafka consumers (inbound-kafka).") Boolean kafka;
+    @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
+    @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
+    @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono).") Boolean playwright;
+    @Option(names = "--choices", paramLabel = "<file>", description = "Load the Choices from a .tta-scaffolder.properties file; flags override it.") Path choicesFile;
+    @Option(names = "--verify", description = "Run ./mvnw verify (and the Playwright tests) at the end.") boolean verify;
+    @Option(names = "--yes", description = "Skip the confirm screen.") boolean yes;
+    @Option(names = "--non-interactive", description = "Never ask; fail on missing Choices.") boolean nonInteractive;
+
+    /** Everything a run touches outside its arguments, so tests can replace it. */
+    public record Env(BufferedReader in, PrintStream out, PrintStream err, boolean terminal, Path cwd,
+                      Map<String, String> gitEnv,
+                      Function<Map<String, Object>, Map<String, Renderer.OutputFile>> renderer,
+                      String version, int runtimeJava) {
+
+        public static Env system() {
+            return new Env(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)),
+                    System.out, System.err, stdinIsTerminal(), Path.of("").toAbsolutePath(), Map.of(),
+                    model -> new Renderer().render(model), Main.version(), Runtime.version().feature());
+        }
+    }
+
+    public static void main(String[] args) {
+        System.exit(run(args, Env.system()));
+    }
+
+    public static int run(String[] args, Env env) {
+        Main m = new Main();
+        CommandLine cl = new CommandLine(m);
+        try {
+            cl.parseArgs(args);
+        } catch (CommandLine.ParameterException e) {
+            return error(env, e.getMessage(), "See tta-scaffolder --help.", USAGE);
+        }
+        if (cl.isUsageHelpRequested()) {
+            cl.usage(env.out());
+            return OK;
+        }
+        if (cl.isVersionHelpRequested()) {
+            env.out().println("tta-scaffolder " + env.version());
+            return OK;
+        }
+        return m.execute(env);
+    }
+
+    private int execute(Env env) {
+        PrintStream out = env.out();
+        Path dir = (targetDir != null ? env.cwd().resolve(targetDir) : env.cwd()).toAbsolutePath().normalize();
+
+        Choices.Partial c = new Choices.Partial();
+        if (choicesFile != null) {
+            try {
+                ChoicesFile.Loaded loaded = ChoicesFile.load(env.cwd().resolve(choicesFile));
+                c = loaded.choices();
+                if (loaded.scaffolderVersion() != null && !loaded.scaffolderVersion().equals(env.version()))
+                    warn(env, choicesFile + " was written by tta-scaffolder " + loaded.scaffolderVersion()
+                            + "; this is " + env.version() + ". Generating with " + env.version() + ".");
+            } catch (NoSuchFileException e) {
+                return error(env, "choices file not found: " + choicesFile, "Pass the path of a .tta-scaffolder.properties file.", USAGE);
+            } catch (ChoicesFile.InvalidException e) {
+                return error(env, e.getMessage(), "Fix or remove that line; the keys are " + String.join(", ", ChoicesFile.KEYS) + ".", USAGE);
+            } catch (IOException e) {
+                return error(env, "cannot read " + choicesFile + ": " + e.getMessage(), "Check the path and its permissions.", USAGE);
+            }
+        }
+        c.override(flags());
+
+        List<String> problems = c.problems();
+        if (!problems.isEmpty()) {
+            for (String p : problems.subList(0, problems.size() - 1)) env.err().println("tta-scaffolder: " + p);
+            return error(env, problems.getLast(), "See tta-scaffolder --help.", USAGE);
+        }
+        if (!isEmptyOrMissing(dir)) {
+            return error(env, "target directory is not empty: " + dir,
+                    "The Scaffolder only creates new projects. Pass an empty or missing directory: tta-scaffolder <dir>", USAGE);
+        }
+        String gitProblem = new Git(dir, env.gitEnv()).prerequisiteProblem();
+        if (gitProblem != null) {
+            return error(env, gitProblem, "Install git and set git config --global user.name / user.email; every step is a commit.", FAILED);
+        }
+
+        boolean interactive = env.terminal() && !nonInteractive;
+        Prompter prompter = new Prompter(Prompter.lines(env.in(), out), out);
+        try {
+            if (!c.missingFlags().isEmpty()) {
+                if (!interactive) {
+                    env.err().println("tta-scaffolder: missing choices (stdin is not a terminal, or --non-interactive):");
+                    for (String f : c.missingFlags()) env.err().println("  " + f);
+                    env.err().println("Pass them as flags or in --choices <file>. Example:");
+                    env.err().println("  " + Choices.command(dir.toString(), c));
+                    return USAGE;
+                }
+                out.println("New TTA project in " + dir);
+                out.println();
+                prompter.askMissing(c, dir.getFileName() != null ? dir.getFileName().toString() : null);
+            }
+            Choices choices = c.complete();
+            if (choices.java() > env.runtimeJava())
+                warn(env, "--java " + choices.java() + " on a Java " + env.runtimeJava()
+                        + " runtime: the project is generated, but building it needs JDK " + choices.java() + ".");
+
+            if (interactive && !yes) {
+                out.println();
+                confirmScreen(out, dir, choices);
+                if (!prompter.yesNo("Create this project? (y/n) ")) {
+                    out.println("Nothing written.");
+                    return FAILED;
+                }
+            }
+            return generate(env, dir, choices);
+        } catch (Prompter.EndOfInputException e) {
+            out.println();
+            return error(env, "input ended before every question was answered", "Nothing was written.", USAGE);
+        }
+    }
+
+    private int generate(Env env, Path dir, Choices choices) {
+        try {
+            new Generator(env.renderer(), env.gitEnv()).generate(dir, choices, env.version());
+        } catch (Generator.StepFailedException e) {
+            Throwable cause = e.getCause();
+            env.err().println("tta-scaffolder: step " + e.step.label + " failed: " + cause);
+            env.err().println("  The earlier commits stay; this step's partial files are uncommitted (git reset --hard undoes them).");
+            env.err().println("  To reproduce (delete " + dir + " first), with tta-scaffolder " + env.version() + ":");
+            env.err().println("  " + Choices.command(dir.toString(), choices.toPartial()));
+            return FAILED;
+        }
+        if (verify) {
+            List<List<String>> commands = new ArrayList<>();
+            commands.add(List.of(".", "./mvnw", "verify"));
+            if (choices.playwright()) {
+                commands.add(List.of("e2e-playwright", "npm", "ci"));
+                commands.add(List.of("e2e-playwright", "npm", "run", "install:browsers"));
+                commands.add(List.of("e2e-playwright", "npm", "test"));
+            }
+            for (List<String> cmd : commands) {
+                if (!runVerify(env, dir.resolve(cmd.getFirst()), cmd.subList(1, cmd.size()))) return FAILED;
+            }
+        }
+        report(env, dir, choices);
+        return OK;
+    }
+
+    private Choices.Partial flags() {
+        Choices.Partial p = new Choices.Partial();
+        p.groupId = groupId;
+        p.artifactId = artifactId;
+        p.pkg = pkg;
+        p.java = java;
+        p.kafka = kafka;
+        p.htmxHono = htmxHono;
+        p.validation = validation;
+        p.playwright = playwright;
+        return p;
+    }
+
+    private void confirmScreen(PrintStream out, Path dir, Choices c) {
+        out.println("New project " + c.groupId() + ":" + c.artifactId() + ", package " + c.pkg() + ", Java " + c.java() + ", in " + dir);
+        int i = 1;
+        for (Step s : Step.chosen(c)) out.printf("  %d. %-22s commit: %s%n", i++, s.label, s.commitMessage(c));
+        out.println(verify ? "Each step gets its own commit. ./mvnw verify runs once at the end."
+                : "Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.");
+        out.println("Same run, non-interactive:");
+        out.println("  " + Choices.command(dir.toString(), c.toPartial()) + (verify ? " --verify" : ""));
+    }
+
+    private static boolean runVerify(Env env, Path workDir, List<String> cmd) {
+        String shown = String.join(" ", cmd);
+        env.out().println();
+        env.out().println("Running " + shown + " in " + workDir);
+        try {
+            Process p = new ProcessBuilder(cmd).directory(workDir.toFile()).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                r.lines().forEach(env.out()::println);
+            }
+            int code = p.waitFor();
+            if (code == 0) return true;
+            error(env, shown + " failed (exit " + code + ") in " + workDir, "The project and its commits are kept; its output is above.", FAILED);
+        } catch (IOException e) {
+            error(env, shown + " could not run: " + e.getMessage(), "The project and its commits are kept.", FAILED);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            error(env, shown + " was interrupted", "The project and its commits are kept.", FAILED);
+        }
+        return false;
+    }
+
+    private static void report(Env env, Path dir, Choices c) {
+        PrintStream out = env.out();
+        out.println();
+        out.println("Created " + dir);
+        out.println();
+        out.print(new Git(dir, env.gitEnv()).run("log", "--oneline"));
+        out.println();
+        out.println("Build and run (cd " + dir + "):");
+        for (String line : readmeBuildCommands(dir)) out.println("  " + line);
+        if (c.playwright()) out.println("  cd e2e-playwright && npm test");
+        if (c.kafka()) out.println("Kafka's tests need Docker (Quarkus Dev Services start a broker).");
+    }
+
+    /** The lines of the first {@code sh} block under "## Build and run" in the generated README. */
+    static List<String> readmeBuildCommands(Path dir) {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(dir.resolve("README.md"));
+        } catch (IOException e) {
+            return List.of("./mvnw verify");
+        }
+        List<String> cmds = new ArrayList<>();
+        boolean section = false, block = false;
+        for (String l : lines) {
+            if (l.startsWith("## ")) section = l.equals("## Build and run");
+            else if (section && l.startsWith("```")) {
+                if (block) return cmds;
+                block = true;
+            } else if (block) cmds.add(l);
+        }
+        return cmds.isEmpty() ? List.of("./mvnw verify") : cmds;
+    }
+
+    private static boolean isEmptyOrMissing(Path dir) {
+        if (!Files.exists(dir)) return true;
+        if (!Files.isDirectory(dir)) return false;
+        try (Stream<Path> s = Files.list(dir)) {
+            return s.findAny().isEmpty();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    static int error(Env env, String what, String hint, int code) {
+        env.err().println("tta-scaffolder: " + what);
+        env.err().println("  " + hint);
+        return code;
+    }
+
+    private static void warn(Env env, String what) {
+        env.err().println("tta-scaffolder: warning: " + what);
+    }
+
+    /**
+     * Whether stdin is an interactive terminal. On JDK 22+ {@link System#console()} is non-null even when
+     * stdin is redirected, so {@code Console.isTerminal()} (JDK 22+) decides there.
+     */
+    static boolean stdinIsTerminal() {
+        Object console = System.console();
+        if (console == null) return false;
+        try {
+            Method m = console.getClass().getMethod("isTerminal");
+            return (Boolean) m.invoke(console);
+        } catch (ReflectiveOperationException e) {
+            return true;
+        }
+    }
+
+    /** The Scaffolder's own version, filtered into a resource at build time. */
+    static String version() {
+        try (InputStream in = Main.class.getResourceAsStream("/tta-scaffolder-version.properties")) {
+            Properties p = new Properties();
+            if (in != null) p.load(in);
+            return Objects.requireNonNullElse(p.getProperty("version"), "unknown");
+        } catch (IOException e) {
+            return "unknown";
+        }
+    }
+
+    public static final class Version implements CommandLine.IVersionProvider {
+        @Override
+        public String[] getVersion() {
+            return new String[]{"tta-scaffolder " + Main.version()};
+        }
+    }
+}
