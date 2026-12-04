@@ -1,11 +1,10 @@
-{{#htmxHono}}
-package {{package}}.feature.example;
+package org.acme.shop.feature.example;
 
-import {{package}}.cross.htmlrender.app.UiEventName;
-import {{package}}.cross.htmlrender.app.UiRouteName;
-import {{package}}.cross.htmlrender.infra.FormErrors;
-import {{package}}.cross.htmlrender.infra.HtmxHeaders;
-import {{package}}.cross.htmlrender.infra.UiResponse;
+import org.acme.shop.cross.htmlrender.app.UiEventName;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.infra.FormErrors;
+import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -24,9 +23,9 @@ import java.util.Map;
  * invalid input is a 400 whose {route, vm} envelope re-renders the form with the submitted value and its errors.
  */
 @Path("/example")
-public class ExampleActionResource {
+public class ExampleActionReceiver {
 
-	private static final Logger LOG = Logger.getLogger(ExampleActionResource.class);
+	private static final Logger LOG = Logger.getLogger(ExampleActionReceiver.class);
 
 	@Inject
 	ExampleGuestbookHandler guestbook;
@@ -55,4 +54,3 @@ public class ExampleActionResource {
 		};
 	}
 }
-{{/htmxHono}}

@@ -6,7 +6,7 @@ import {eventName, exampleApi, nameUrl} from "../../cross/htmlrender/app/api";
 type Errors = Partial<Record<keyof ExampleSignFormVM, string>>;
 
 /**
- * The ExampleSignForm route. Submitting POSTs to ExampleActionResource.sign:
+ * The ExampleSignForm route. Submitting POSTs to ExampleActionReceiver.sign:
  * - 204 + HX-Trigger ExampleGuestSigned: nothing is swapped; the wrapper re-fetches an empty form on the event.
  * - 400 + {route: ExampleSignForm, vm}: the wrapper is replaced by this template rendered with the errors.
  */

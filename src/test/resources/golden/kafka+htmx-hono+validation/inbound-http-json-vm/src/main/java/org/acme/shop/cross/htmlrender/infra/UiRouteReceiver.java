@@ -24,7 +24,7 @@ import java.util.function.Function;
 /**
  * The one GET endpoint for components: {@code /uiroute/{name}} answers {@code {route, vm}} for every route of the
  * {@link UiRouteCatalog}, the view model built by the feature's {@link UiRouteSource}. Mutations live in the features'
- * {@code *ActionResource} classes, a separate concept.
+ * {@code *ActionReceiver} classes, a separate concept.
  * <p>
  * The table is built at startup; a route served twice or not at all fails the boot (and AppServerBootTest).
  */

@@ -49,11 +49,24 @@ public class ExampleReceiver {
     @Produces(MediaType.APPLICATION_JSON)
     public Response accept(ExampleJson request) {
         LOG.infof("EXAMPLE_RECEIVED %s", request);
-        if (request == null) {
-            return BadRequest.of(LOG, "EXAMPLE_INVALID", List.of(new ViolationJson("body", "must not be empty")));
+        List<ViolationJson> violations = validate(request);
+        if (!violations.isEmpty()) {
+            return BadRequest.of(LOG, "EXAMPLE_INVALID", violations);
         }
-        // A demo check on plain Strings. The validation Technique replaces it with Example.parse();
-        // a real feature parses its input into a domain value the same way.
+        int count = Integer.parseInt(request.count().strip());
+        return Response.status(Response.Status.CREATED)
+            .entity(new AcceptedJson(exampleHandler.accept(new Example(request.name(), count))))
+            .build();
+    }
+
+    /**
+     * A demo check on plain Strings; empty means valid. The validation Technique replaces it with Example.parse();
+     * a real feature parses its input into a domain value the same way.
+     */
+    static List<ViolationJson> validate(ExampleJson request) {
+        if (request == null) {
+            return List.of(new ViolationJson("body", "must not be empty"));
+        }
         List<ViolationJson> violations = new ArrayList<>();
         String count = request.count() == null ? "" : request.count().strip();
         if (count.isEmpty()) {
@@ -66,11 +79,6 @@ public class ExampleReceiver {
         if (request.name() == null || request.name().isBlank()) {
             violations.add(new ViolationJson("name", "must not be blank"));
         }
-        if (!violations.isEmpty()) {
-            return BadRequest.of(LOG, "EXAMPLE_INVALID", violations);
-        }
-        return Response.status(Response.Status.CREATED)
-            .entity(new AcceptedJson(exampleHandler.accept(new Example(request.name(), Integer.parseInt(count)))))
-            .build();
+        return violations;
     }
 }

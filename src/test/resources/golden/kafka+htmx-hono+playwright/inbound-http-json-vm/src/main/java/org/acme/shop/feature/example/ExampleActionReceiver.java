@@ -21,9 +21,9 @@ import java.util.Map;
  * invalid input is a 400 whose {route, vm} envelope re-renders the form with its errors.
  */
 @Path("/example")
-public class ExampleActionResource {
+public class ExampleActionReceiver {
 
-	private static final Logger LOG = Logger.getLogger(ExampleActionResource.class);
+	private static final Logger LOG = Logger.getLogger(ExampleActionReceiver.class);
 
 	@Inject
 	ExampleGuestbookHandler guestbook;
@@ -34,10 +34,8 @@ public class ExampleActionResource {
 	@Produces(MediaType.APPLICATION_JSON)
 	public Response sign(@FormParam("name") String name) {
 		LOG.infof("EXAMPLE_GUEST_RECEIVED name=%s", name);
-		// A demo check on a plain String. The validation Technique replaces it with ExampleGuest.parse();
-		// a real feature's form parses its input into a domain value the same way.
-		if (name == null || name.isBlank()) {
-			Map<String, String> errors = Map.of("name", "must not be blank");
+		Map<String, String> errors = validate(name);
+		if (!errors.isEmpty()) {
 			LOG.warnf("EXAMPLE_GUEST_INVALID %s", errors);
 			var form = new ExampleSignFormVM(name == null ? "" : name, errors);
 			return Response.status(Response.Status.BAD_REQUEST)
@@ -48,5 +46,16 @@ public class ExampleActionResource {
 		return Response.noContent()
 			.header(HtmxHeaders.HX_TRIGGER, UiEventName.ExampleGuestSigned.name())
 			.build();
+	}
+
+	/**
+	 * A demo check on a plain String; empty means valid. The validation Technique replaces it with ExampleGuest.parse();
+	 * a real feature's form parses its input into a domain value the same way.
+	 */
+	static Map<String, String> validate(String name) {
+		if (name == null || name.isBlank()) {
+			return Map.of("name", "must not be blank");
+		}
+		return Map.of();
 	}
 }

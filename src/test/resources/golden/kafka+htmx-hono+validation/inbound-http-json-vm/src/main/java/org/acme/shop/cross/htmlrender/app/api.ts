@@ -1,4 +1,4 @@
-import {ExampleActionResourceClient} from "../generated/types/web-api";
+import {ExampleActionReceiverClient} from "../generated/types/web-api";
 import {UiEventName, UiRouteName} from "../generated/types/vm-types";
 import {urlOnly} from "../infra/api-client";
 import {routeHelpers} from "../infra/route-helpers";
@@ -13,8 +13,8 @@ export const {nameUrl, nameIdUrl, eventName} = routeHelpers<UiRouteName, UiEvent
 
 /*
  * Mutation URLs, from the clients typescript-generator writes into generated/types/web-api.ts, one per
- * `*ActionResource`. Each call turns into its URL (see infra/api-client.ts).
+ * `*ActionReceiver`. Each call turns into its URL (see infra/api-client.ts).
  */
 
-// One instance per *ActionResource.
-export const exampleApi = new ExampleActionResourceClient(urlOnly);
+// One instance per *ActionReceiver.
+export const exampleApi = new ExampleActionReceiverClient(urlOnly);

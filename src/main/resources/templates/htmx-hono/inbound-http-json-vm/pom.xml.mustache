@@ -49,7 +49,7 @@
       <artifactId>quarkus-reactive-routes</artifactId>
     </dependency>
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
-         Receivers and ActionResources are tested by @QuarkusTests in app-server. -->
+         Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
@@ -92,7 +92,7 @@
               <mapEnum>asUnion</mapEnum>
             </configuration>
           </execution>
-          <!-- (b) Mutation URLs: one URL-building client class per *ActionResource -> web-api.ts (see app/api.ts) -->
+          <!-- (b) Mutation URLs: one URL-building client class per *ActionReceiver -> web-api.ts (see app/api.ts) -->
           <execution>
             <id>generate-web-api</id>
             <phase>process-classes</phase>
@@ -102,7 +102,7 @@
             <configuration>
               <jsonLibrary>jackson2</jsonLibrary>
               <classPatterns>
-                <pattern>{{package}}.**.*ActionResource</pattern>
+                <pattern>{{package}}.**.*ActionReceiver</pattern>
               </classPatterns>
               <outputFile>${htmlrender.dir}/generated/types/web-api.ts</outputFile>
               <outputFileType>implementationFile</outputFileType>

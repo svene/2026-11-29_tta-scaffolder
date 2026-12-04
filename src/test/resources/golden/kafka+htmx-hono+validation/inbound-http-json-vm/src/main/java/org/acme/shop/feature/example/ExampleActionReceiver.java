@@ -23,9 +23,9 @@ import java.util.Map;
  * invalid input is a 400 whose {route, vm} envelope re-renders the form with the submitted value and its errors.
  */
 @Path("/example")
-public class ExampleActionResource {
+public class ExampleActionReceiver {
 
-	private static final Logger LOG = Logger.getLogger(ExampleActionResource.class);
+	private static final Logger LOG = Logger.getLogger(ExampleActionReceiver.class);
 
 	@Inject
 	ExampleGuestbookHandler guestbook;

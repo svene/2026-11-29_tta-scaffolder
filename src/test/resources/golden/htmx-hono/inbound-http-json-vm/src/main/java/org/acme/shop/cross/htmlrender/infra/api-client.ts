@@ -6,7 +6,7 @@ import {HttpClient} from "../generated/types/web-api";
 export const basePath = "/";
 
 /**
- * The "client" behind every generated `*ActionResourceClient` (see app/api.ts). It sends nothing: `urlOnly` turns each
+ * The "client" behind every generated `*ActionReceiverClient` (see app/api.ts). It sends nothing: `urlOnly` turns each
  * call into its URL (generated URLs have no leading slash, hence `basePath`), so a template writes
  * `hx-post="${exampleApi.sign()}"` and a renamed Java method, or a changed path parameter, breaks `tsc --noEmit`.
  * Form fields are not in the signatures: htmx submits them.
