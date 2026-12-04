@@ -14,6 +14,15 @@ jbang app install tta@svene       # or install a `tta` command on your PATH
 tta shop
 ```
 
+To update to a new release, make JBang fetch the jar again; the installed `tta` command stays as it is:
+
+```sh
+jbang --fresh tta@svene --version # prints the new version
+tta --version                     # the installed command now uses it too
+```
+
+If it still prints the old version, clear JBang's cache with `jbang cache clear` and run `tta --version` again.
+
 Or build it from source (needs Java 21 or newer) and define the command yourself:
 
 ```sh
