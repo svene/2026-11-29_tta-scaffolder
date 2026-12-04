@@ -17,9 +17,9 @@ import java.util.List;
  * breaks {@code tsc --noEmit}; {@link UiRouteReceiver} fails the boot when a value has no {@link UiRouteSource}.
  */
 public enum UiRouteName implements UiRoute {
-    ExamplePage,
-    ExampleList,
-    ExampleForm,
+    ReservationPage,
+    ReservationList,
+    ReservationForm,
     ;
 
     /** Hands every value to the infra side ({@link UiRouteReceiver}), which cannot name this enum. */

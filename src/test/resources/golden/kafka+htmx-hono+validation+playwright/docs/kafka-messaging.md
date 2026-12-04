@@ -1,18 +1,18 @@
 # Kafka messaging
 
-How this project talks to Kafka, and which API to pick when you add to it. The example slice (`feature.example`) is
+How this project talks to Kafka, and which API to pick when you add to it. The reservation slice (`feature.reservation`) is
 the reference; delete it with the slice, keep this guide.
 
 ## What is generated
 
-- **Inbound:** `inbound-kafka` holds `ExampleMessageReceiver`, which consumes topic `example` (channel `example-in`)
-  with `@Incoming` and hands an `Example` to `ExampleHandler.accept`. Its config is in
-  `app-server/src/main/resources/application.properties` (`mp.messaging.incoming.example-in.*`).
-- **Dead-letter topic:** messages that cannot be deserialized go to `example-dlq` (`failure-strategy=dead-letter-queue`,
+- **Inbound:** `inbound-kafka` holds `ReservationMessageReceiver`, which consumes topic `reservation` (channel `reservation-in`)
+  with `@Incoming` and hands a `Reservation` to `ReservationHandler.accept`. Its config is in
+  `app-server/src/main/resources/application.properties` (`mp.messaging.incoming.reservation-in.*`).
+- **Dead-letter topic:** messages that cannot be deserialized go to `reservation-dlq` (`failure-strategy=dead-letter-queue`,
   `fail-on-deserialization-failure=false`); a bad message never stops the channel.
-- **Validation:** a well-formed but invalid message (`Example.parse` returns `ParsedExample.Invalid`) is logged as
-  `EXAMPLE_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
-  throws `UnprocessableMessageException`, which skips the retries and goes to `example-dlq`.
+- **Validation:** a well-formed but invalid message (`Reservation.parse` returns `ParsedReservation.Invalid`) is logged as
+  `RESERVATION_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
+  throws `UnprocessableMessageException`, which skips the retries and goes to `reservation-dlq`.
 - **Outbound:** nothing yet. There is no `outbound-kafka` module and no outgoing channel.
 - **Broker:** `kafka.bootstrap.servers` stays unset on purpose: Quarkus Dev Services starts a broker in dev mode and
   in tests (needs Docker).
@@ -47,23 +47,23 @@ that are bad on purpose, send with a plain `KafkaProducer`.**
 
 - **Emitter** (on a test-only outgoing channel) or SmallRye's `InMemoryConnector`: fine for the app's own happy path
   with well-formed messages; short and inside the framework.
-- **Plain `KafkaProducer`:** better when the test plays the outside world. `ExampleMessageReceiverTest` does this: it
+- **Plain `KafkaProducer`:** better when the test plays the outside world. `ReservationMessageReceiverTest` does this: it
   builds a producer from `kafka.bootstrap.servers` (set by Dev Services) with `StringSerializer`s, so it needs no
-  extra config, can send `{not json` and tombstones, and reads `example-dlq` with a plain
+  extra config, can send `{not json` and tombstones, and reads `reservation-dlq` with a plain
   `KafkaConsumer`.
 - **`KafkaCompanion`** (`quarkus-test-kafka-companion`) wraps a plain producer and consumer for tests and would shorten
   topic-reading helpers. This project does not use it, to avoid the extra dependency.
 
 ## Adding an outbound message
 
-What sending a message from a use case takes, e.g. publishing every example the UI submits:
+What sending a message from a use case takes, e.g. publishing every reservation the UI submits:
 
-1. **Port in `core`:** a public interface `ExampleSPI` (e.g. `void publish(Example example)`) that the handler
+1. **Port in `core`:** a public interface `ReservationSPI` (e.g. `void publish(Reservation reservation)`) that the handler
    calls. `ArchitectureTest` already checks `*SPI` names; the rule allows none to exist yet.
-2. **Adapter module `outbound-kafka`:** an `ExamplePublishService implements ExampleSPI` with an injected
-   `@Channel("example-out") Emitter<...>`. The message type is its own record in that module: modules do not
-   depend on each other, so it cannot reuse `ExampleMessage` from `inbound-kafka`; keep the JSON shape the same.
-3. **Config:** `mp.messaging.outgoing.example-out.connector=smallrye-kafka`, `.topic=...` and a JSON serializer
+2. **Adapter module `outbound-kafka`:** a `ReservationPublishService implements ReservationSPI` with an injected
+   `@Channel("reservation-out") Emitter<...>`. The message type is its own record in that module: modules do not
+   depend on each other, so it cannot reuse `ReservationMessage` from `inbound-kafka`; keep the JSON shape the same.
+3. **Config:** `mp.messaging.outgoing.reservation-out.connector=smallrye-kafka`, `.topic=...` and a JSON serializer
    (e.g. `io.quarkus.kafka.client.serialization.ObjectMapperSerializer`).
 4. **Tests:** the adapter's test reads the topic with a plain `KafkaConsumer`; the receiving side keeps its
    `KafkaProducer` test.
@@ -71,9 +71,9 @@ What sending a message from a use case takes, e.g. publishing every example the 
 ### Round trip through Kafka (UI → topic → receiver → UI)
 
 If the application consumes its own messages, e.g. a UI submission is published and only shown once
-`ExampleMessageReceiver` has accepted it:
+`ReservationMessageReceiver` has accepted it:
 
-- Split the use case: `submit(Example)` (inbound HTTP → publish via the SPI) and `accept(Example)` (inbound Kafka →
+- Split the use case: `submit(Reservation)` (inbound HTTP → publish via the SPI) and `accept(Reservation)` (inbound Kafka →
   store). Decide whether the JSON API goes through Kafka too.
 - The UI can no longer re-fetch on the 204: the message arrives asynchronously, so an immediate re-fetch usually
   misses it. Push the update instead (server-sent events from Quarkus plus htmx's SSE extension, fired when the

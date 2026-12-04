@@ -1,16 +1,16 @@
 {{^validation}}
-# Example consumer (inbound-kafka). kafka.bootstrap.servers stays unset on purpose:
+# Reservation consumer (inbound-kafka). kafka.bootstrap.servers stays unset on purpose:
 {{/validation}}
 {{#validation}}
-# Example consumer (validation Technique): invalid messages are logged and skipped, unprocessable ones
+# Reservation consumer (validation Technique): invalid messages are logged and skipped, unprocessable ones
 # (undeserializable, tombstone) go to the dead-letter topic. kafka.bootstrap.servers stays unset on purpose:
 {{/validation}}
 # Dev Services starts a broker in dev and test (needs Docker).
-mp.messaging.incoming.example-in.connector=smallrye-kafka
-mp.messaging.incoming.example-in.topic=example
-mp.messaging.incoming.example-in.value.deserializer={{package}}.feature.example.ExampleMessageDeserializer
-mp.messaging.incoming.example-in.fail-on-deserialization-failure=false
-mp.messaging.incoming.example-in.failure-strategy=dead-letter-queue
-mp.messaging.incoming.example-in.dead-letter-queue.topic=example-dlq
-mp.messaging.incoming.example-in.dead-letter-queue.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer
-%test.mp.messaging.incoming.example-in.auto.offset.reset=earliest
+mp.messaging.incoming.reservation-in.connector=smallrye-kafka
+mp.messaging.incoming.reservation-in.topic=reservation
+mp.messaging.incoming.reservation-in.value.deserializer={{package}}.feature.reservation.ReservationMessageDeserializer
+mp.messaging.incoming.reservation-in.fail-on-deserialization-failure=false
+mp.messaging.incoming.reservation-in.failure-strategy=dead-letter-queue
+mp.messaging.incoming.reservation-in.dead-letter-queue.topic=reservation-dlq
+mp.messaging.incoming.reservation-in.dead-letter-queue.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer
+%test.mp.messaging.incoming.reservation-in.auto.offset.reset=earliest

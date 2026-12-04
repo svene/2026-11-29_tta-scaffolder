@@ -1,9 +1,9 @@
 import {RouteDefinition} from "../infra/route-types";
 import {nameUrl} from "./api";
 import {UiRouteName} from "../generated/types/vm-types";
-import {ExamplePage} from "../../../feature/example/example-page";
-import {ExampleList} from "../../../feature/example/example-list";
-import {ExampleForm} from "../../../feature/example/example-form";
+import {ReservationPage} from "../../../feature/reservation/reservation-page";
+import {ReservationList} from "../../../feature/reservation/reservation-list";
+import {ReservationForm} from "../../../feature/reservation/reservation-form";
 
 /**
  * Every component route: the URL a template uses in `hx-get`, and the template that renders the route's view model.
@@ -12,7 +12,7 @@ import {ExampleForm} from "../../../feature/example/example-form";
  * vm-types.d.ts), so a missing or misspelled route breaks `tsc --noEmit`.
  */
 export const routes = {
-	ExamplePage: {url: () => nameUrl("ExamplePage"), render: ExamplePage},
-	ExampleList: {url: () => nameUrl("ExampleList"), render: ExampleList},
-	ExampleForm: {url: () => nameUrl("ExampleForm"), render: ExampleForm},
+	ReservationPage: {url: () => nameUrl("ReservationPage"), render: ReservationPage},
+	ReservationList: {url: () => nameUrl("ReservationList"), render: ReservationList},
+	ReservationForm: {url: () => nameUrl("ReservationForm"), render: ReservationForm},
 } satisfies Record<UiRouteName, RouteDefinition>;

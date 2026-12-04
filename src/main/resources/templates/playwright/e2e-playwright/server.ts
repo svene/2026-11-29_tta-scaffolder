@@ -16,4 +16,4 @@ export const DEV_PORT = 8080; // quarkus.http.port of the dev profile
 
 export const baseURL = `http://localhost:${mode === "jar" ? JAR_PORT : DEV_PORT}`;
 // Answers 2xx once the app is up: the webServer and the dev warm-up wait for it.
-export const readyURL = `${baseURL}/uiroute/ExamplePage`;
+export const readyURL = `${baseURL}/uiroute/ReservationPage`;

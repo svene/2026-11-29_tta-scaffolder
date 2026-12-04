@@ -13,7 +13,7 @@ public final class BadRequest {
 
     /**
      * @param log   the receiver's logger, so the log line keeps the receiver's category
-     * @param event the receiver's {@code <OP>_INVALID} event, e.g. {@code EXAMPLE_INVALID}
+     * @param event the receiver's {@code <OP>_INVALID} event, e.g. {@code RESERVATION_INVALID}
      */
     public static Response of(Logger log, String event, List<ViolationJson> violations) {
         log.warnf("%s %s", event, violations);

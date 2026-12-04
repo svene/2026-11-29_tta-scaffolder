@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * One violation of a {@code parse()} as the boundaries report it: the field (the last node of the property path,
- * e.g. {@code count} for {@code Example.count}) and its message. Every receiver maps its {@code Invalid} through
+ * e.g. {@code persons} for {@code Reservation.persons}) and its message. Every receiver maps its {@code Invalid} through
  * {@link #of}, so all boundaries name fields the same way and in the same order.
  */
 public record FieldViolation(String field, String message) {
