@@ -6,6 +6,7 @@ import {{package}}.cross.htmlrender.infra.UiEventsSSE;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
+import org.jboss.logging.Logger;
 
 /**
  * Receives OrderHandler's OrderReceived event (an order came back from Kafka) and tells every open browser over
@@ -14,10 +15,13 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class OrderEventReceiver {
 
+	private static final Logger LOG = Logger.getLogger(OrderEventReceiver.class);
+
 	@Inject
 	UiEventsSSE uiEventsSSE;
 
 	void on(@Observes OrderReceived event) {
+		LOG.infof("ORDER_RECEIVED_EVENT item=%s quantity=%d", event.order().item(), event.order().quantity());
 		uiEventsSSE.broadcast(UiEventName.OrderReceived.name());
 	}
 }
