@@ -77,7 +77,7 @@ class ChoicesTest {
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.KAFKA, Step.VALIDATION);
         assertThat(Step.chosen(c).stream().map(s -> s.commitMessage(c))).containsExactly(
                 "Bare project shop (Quarkus 3.40.1.2, Java 21)", "Apply triptych architecture",
-                "Add Kafka (inbound-kafka)", "Apply validation");
+                "Add Kafka (inbound-kafka, outbound-kafka)", "Apply validation");
         assertThat(Step.chosen(c).stream().map(s -> States.name(Model.layers(c, s))))
                 .containsExactly("bare", "triptych", "kafka", "kafka+validation");
     }

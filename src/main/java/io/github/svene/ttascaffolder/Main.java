@@ -39,7 +39,7 @@ public final class Main {
     @Option(names = "--artifact-id", paramLabel = "<artifact-id>", description = "Default: the target directory's name.") String artifactId;
     @Option(names = "--package", paramLabel = "<package>") String pkg;
     @Option(names = "--java", paramLabel = "21|25") Integer java;
-    @Option(names = "--kafka", negatable = true, description = "Kafka consumers (inbound-kafka).") Boolean kafka;
+    @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
     @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono).") Boolean playwright;

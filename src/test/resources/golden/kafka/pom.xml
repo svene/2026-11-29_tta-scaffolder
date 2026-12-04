@@ -30,6 +30,7 @@
     <module>core</module>
     <module>inbound-http-jsonapi</module>
     <module>inbound-kafka</module>
+    <module>outbound-kafka</module>
     <module>app-server</module>
   </modules>
 
@@ -70,6 +71,11 @@
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>inbound-kafka</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>outbound-kafka</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

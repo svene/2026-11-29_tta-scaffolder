@@ -52,7 +52,7 @@ The Choices match the Setup guide:
 ([How do the interactive prompts and confirm screen read?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/12), prototype branch `prototype/prompts`)
 
 - **Question order:** artifact ID, group ID, package, Java, then the yes/no questions in chain order.
-- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Java version (21 or 25) [25]: `, `Kafka consumers (inbound-kafka)? (y/n) `.
+- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Java version (21 or 25) [25]: `, `Kafka (inbound-kafka, outbound-kafka)? (y/n) `.
 - **Given Choices:** Choices given by flags or `--choices` are neither asked nor echoed during the questions.
 - **Invalid input:** one indented reason line, then the same question again, with no retry limit. End of input exits 2.
 - **Confirm screen:**
@@ -78,7 +78,7 @@ The Choices match the Setup guide:
 - **One commit per step,** using the Setup guide's exact messages, for the chosen steps only:
   1. `Bare project <artifactId> (Quarkus <v>, Java <j>)`
   2. `Apply triptych architecture`
-  3. `Add Kafka (inbound-kafka)`
+  3. `Add Kafka (inbound-kafka, outbound-kafka)`
   4. `Add htmx + Hono frontend`
   5. `Apply validation`
   6. `Add Playwright browser tests`

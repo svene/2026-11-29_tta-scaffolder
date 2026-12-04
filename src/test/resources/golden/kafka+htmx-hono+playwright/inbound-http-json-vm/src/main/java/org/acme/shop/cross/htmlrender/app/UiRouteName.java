@@ -20,6 +20,9 @@ public enum UiRouteName implements UiRoute {
     ReservationPage,
     ReservationList,
     ReservationForm,
+    OrderPage,
+    OrderList,
+    OrderForm,
     ;
 
     /** Hands every value to the infra side ({@link UiRouteReceiver}), which cannot name this enum. */

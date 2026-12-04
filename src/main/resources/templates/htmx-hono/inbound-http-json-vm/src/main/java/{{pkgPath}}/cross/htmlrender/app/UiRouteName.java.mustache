@@ -20,6 +20,11 @@ public enum UiRouteName implements UiRoute {
     ReservationPage,
     ReservationList,
     ReservationForm,
+{{#kafka}}
+    OrderPage,
+    OrderList,
+    OrderForm,
+{{/kafka}}
     ;
 
     /** Hands every value to the infra side ({@link UiRouteReceiver}), which cannot name this enum. */

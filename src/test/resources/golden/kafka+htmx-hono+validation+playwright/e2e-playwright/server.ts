@@ -1,11 +1,11 @@
 // The server the suite runs against, chosen by E2E_SERVER:
-// - jar (default): build, then start the packaged app fresh on its own port, so every run sees freshly seeded data
-//   and a dev server on the usual port is left alone.
-// - dev: start quarkus:dev, or reuse a running one outside CI. Needed when the app relies on Dev Services.
+// - dev (default here): start quarkus:dev, or reuse a running one outside CI. The order slice needs a Kafka broker,
+//   which Dev Services starts in dev mode only.
+// - jar: build, then start the packaged app fresh on its own port. Needs kafka.bootstrap.servers pointing at a broker.
 const modes = ["jar", "dev"] as const;
 export type Mode = (typeof modes)[number];
 
-const requested = process.env.E2E_SERVER ?? "jar";
+const requested = process.env.E2E_SERVER ?? "dev";
 if (!(modes as readonly string[]).includes(requested)) {
 	throw new Error(`E2E_SERVER=${requested}: expected one of ${modes.join(", ")}`);
 }

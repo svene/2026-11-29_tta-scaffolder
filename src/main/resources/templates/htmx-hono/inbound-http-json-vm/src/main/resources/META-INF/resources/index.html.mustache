@@ -12,6 +12,9 @@
   <script src="/js/htmx/4.0.2/htmx.js"></script>
   <script src="/js/hono/hx-hono.js"></script>
   <script src="/js/dev-reload.js"></script>
+{{#kafka}}
+  <script src="/js/ui-events.js" defer></script>
+{{/kafka}}
 </head>
 <!-- hx-ext documents the extension; htmx 4 extensions apply to the whole page anyway -->
 <body hx-ext="hono">
@@ -19,6 +22,9 @@
     <div class="container">
       <div id="error-banner" class="notification is-danger" role="alert" hidden></div>
       <main id="app" hx-get="/uiroute/ReservationPage" hx-trigger="load"></main>
+{{#kafka}}
+      <section id="orders" class="mt-6" hx-get="/uiroute/OrderPage" hx-trigger="load"></section>
+{{/kafka}}
     </div>
   </section>
 </body>

@@ -1,21 +1,36 @@
 # Kafka messaging
 
-How this project talks to Kafka, and which API to pick when you add to it. The reservation slice (`feature.reservation`) is
-the reference; delete it with the slice, keep this guide.
+How this project talks to Kafka, and which API to pick when you add to it. The order slice (`feature.order`) is the
+reference: an order is published to topic `orders`, consumed again and stored, like a kitchen picking up orders from a
+till. Delete it with the slice, keep this guide.
 
 ## What is generated
 
-- **Inbound:** `inbound-kafka` holds `ReservationMessageReceiver`, which consumes topic `reservation` (channel `reservation-in`)
-  with `@Incoming` and hands a `Reservation` to `ReservationHandler.accept`. Its config is in
-  `app-server/src/main/resources/application.properties` (`mp.messaging.incoming.reservation-in.*`).
-- **Dead-letter topic:** messages that cannot be deserialized go to `reservation-dlq` (`failure-strategy=dead-letter-queue`,
+- **Use case in `core`:** `OrderHandler.submit(Order)` publishes through the port `OrderSPI`;
+  `OrderHandler.receive(Order)` stores the order (see `received()`) and fires the CDI event `OrderReceived`.
+- **Outbound:** `outbound-kafka` holds `OrderPublishService implements OrderSPI`, which sends with an `Emitter` on
+  channel `orders-out` to topic `orders`, as JSON (`ObjectMapperSerializer`). Its message record is nested in the service:
+  modules do not depend on each other, so it cannot reuse `OrderMessage` from `inbound-kafka`; the JSON shape is the same.
+- **Inbound:** `inbound-kafka` holds `OrderMessageReceiver`, which consumes topic `orders` (channel `orders-in`) with
+  `@Incoming` and hands an `Order` to `OrderHandler.receive`.
+- **Config:** `app-server/src/main/resources/application.properties` (`mp.messaging.outgoing.orders-out.*`,
+  `mp.messaging.incoming.orders-in.*`). Dev Services creates topic `orders` up front, and dev and test read from the
+  earliest offset, so a message sent before the consumer joined is not lost.
+- **Dead-letter topic:** messages that cannot be deserialized go to `orders-dlq` (`failure-strategy=dead-letter-queue`,
   `fail-on-deserialization-failure=false`); a bad message never stops the channel.
-- **Validation:** a well-formed but invalid message (`Reservation.parse` returns `ParsedReservation.Invalid`) is logged as
-  `RESERVATION_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
-  throws `UnprocessableMessageException`, which skips the retries and goes to `reservation-dlq`.
-- **Outbound:** nothing yet. There is no `outbound-kafka` module and no outgoing channel.
+- **Validation:** a well-formed but invalid message (`Order.parse` returns `ParsedOrder.Invalid`) is logged as
+  `ORDER_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
+  throws `UnprocessableMessageException`, which skips the retries and goes to `orders-dlq`.
+- **UI:** the "Orders" section below the reservations. `OrderActionReceiver` (POST `/orders`) calls `submit` and answers
+  204 + `HX-Trigger: OrderSubmitted`, which only resets the form: the order is not in the list yet. Once it came back
+  from Kafka, `OrderEventReceiver` observes `OrderReceived` and broadcasts it over server-sent events
+  (`UiEventsSSE`, GET `/ui-events`); `js/ui-events.js` turns each message into an event on `document.body`, and the
+  "Kitchen: received orders" list re-fetches on it (`hx-trigger="OrderReceived from:body"`). An immediate re-fetch on
+  the 204 would usually miss the order, since it arrives asynchronously.
 - **Broker:** `kafka.bootstrap.servers` stays unset on purpose: Quarkus Dev Services starts a broker in dev mode and
-  in tests (needs Docker).
+  in tests (needs Docker). In production set it to your cluster.
+- **Tests:** `OrderRoundTripTest` submits an order and waits until it was received, and reads topic `orders` with a
+  plain `KafkaConsumer` to check the JSON. `OrderMessageReceiverTest` plays a foreign producer (see below).
 
 ## Emitter or KafkaProducer?
 
@@ -30,7 +45,7 @@ that are bad on purpose, send with a plain `KafkaProducer`.**
 - Quarkus manages the lifecycle, health checks, metrics, tracing and Dev Services.
 - Supports message metadata, acknowledgement (`send` returns a `CompletionStage`) and backpressure.
 - In the Triptych architecture it belongs in an outbound adapter: a `*Service` in an `outbound-kafka` module that
-  implements an `*SPI` interface from `core` (see "Adding an outbound message" below).
+  implements an `*SPI` interface from `core` (`OrderPublishService`; see "Adding another message" below).
 
 ### KafkaProducer: you need Kafka itself, not the messaging abstraction
 
@@ -45,36 +60,23 @@ that are bad on purpose, send with a plain `KafkaProducer`.**
 
 ### In tests
 
-- **Emitter** (on a test-only outgoing channel) or SmallRye's `InMemoryConnector`: fine for the app's own happy path
+- **The app's own Emitter** (as `OrderRoundTripTest` does through `OrderHandler.submit`) or SmallRye's `InMemoryConnector`: fine for the app's own happy path
   with well-formed messages; short and inside the framework.
-- **Plain `KafkaProducer`:** better when the test plays the outside world. `ReservationMessageReceiverTest` does this: it
+- **Plain `KafkaProducer`:** better when the test plays the outside world. `OrderMessageReceiverTest` does this: it
   builds a producer from `kafka.bootstrap.servers` (set by Dev Services) with `StringSerializer`s, so it needs no
-  extra config, can send `{not json` and tombstones, and reads `reservation-dlq` with a plain
+  extra config, can send `{not json` and tombstones, and reads `orders-dlq` with a plain
   `KafkaConsumer`.
 - **`KafkaCompanion`** (`quarkus-test-kafka-companion`) wraps a plain producer and consumer for tests and would shorten
   topic-reading helpers. This project does not use it, to avoid the extra dependency.
 
-## Adding an outbound message
+## Adding another message
 
-What sending a message from a use case takes, e.g. publishing every reservation the UI submits:
+Follow the order slice:
 
-1. **Port in `core`:** a public interface `ReservationSPI` (e.g. `void publish(Reservation reservation)`) that the handler
-   calls. `ArchitectureTest` already checks `*SPI` names; the rule allows none to exist yet.
-2. **Adapter module `outbound-kafka`:** a `ReservationPublishService implements ReservationSPI` with an injected
-   `@Channel("reservation-out") Emitter<...>`. The message type is its own record in that module: modules do not
-   depend on each other, so it cannot reuse `ReservationMessage` from `inbound-kafka`; keep the JSON shape the same.
-3. **Config:** `mp.messaging.outgoing.reservation-out.connector=smallrye-kafka`, `.topic=...` and a JSON serializer
-   (e.g. `io.quarkus.kafka.client.serialization.ObjectMapperSerializer`).
-4. **Tests:** the adapter's test reads the topic with a plain `KafkaConsumer`; the receiving side keeps its
-   `KafkaProducer` test.
-
-### Round trip through Kafka (UI → topic → receiver → UI)
-
-If the application consumes its own messages, e.g. a UI submission is published and only shown once
-`ReservationMessageReceiver` has accepted it:
-
-- Split the use case: `submit(Reservation)` (inbound HTTP → publish via the SPI) and `accept(Reservation)` (inbound Kafka →
-  store). Decide whether the JSON API goes through Kafka too.
-- The UI can no longer re-fetch on the 204: the message arrives asynchronously, so an immediate re-fetch usually
-  misses it. Push the update instead (server-sent events from Quarkus plus htmx's SSE extension, fired when the
-  receiver has accepted), poll, or show the entry as pending until it arrives.
+1. **Port in `core`:** a public interface `*SPI` that the handler calls. `ArchitectureTest` keeps inbound adapters
+   from injecting it: they go through the handler.
+2. **Adapter in `outbound-kafka`:** a `*Service` implementing the SPI with an injected `@Channel("...-out") Emitter<...>`
+   and its own message record.
+3. **Config:** `mp.messaging.outgoing.<channel>.connector=smallrye-kafka`, `.topic=...` and a JSON serializer
+   (`io.quarkus.kafka.client.serialization.ObjectMapperSerializer`).
+4. **Tests:** read the topic with a plain `KafkaConsumer`; the receiving side keeps its `KafkaProducer` test.

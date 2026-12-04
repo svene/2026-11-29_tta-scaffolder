@@ -46,7 +46,7 @@ class PrompterTest {
                 "Group ID: ", "Group ID: ", "Group ID: ",
                 "Java package [org.acme.shop]: ",
                 "Java version (21 or 25) [25]: ", "Java version (21 or 25) [25]: ",
-                "Kafka consumers (inbound-kafka)? (y/n) ", "Kafka consumers (inbound-kafka)? (y/n) ",
+                "Kafka (inbound-kafka, outbound-kafka)? (y/n) ", "Kafka (inbound-kafka, outbound-kafka)? (y/n) ",
                 "HTML UI with htmx + Hono? (y/n) ",
                 "Input validation (parse, don't validate)? (y/n) ",
                 "Playwright browser tests? (y/n) ");
@@ -74,7 +74,7 @@ class PrompterTest {
         p.kafka = null;
         Script s = new Script("y", "n");
         Choices c = prompter(s).askMissing(p, "x").complete();
-        assertThat(s.prompts).containsExactly("Kafka consumers (inbound-kafka)? (y/n) ", "Playwright browser tests? (y/n) ");
+        assertThat(s.prompts).containsExactly("Kafka (inbound-kafka, outbound-kafka)? (y/n) ", "Playwright browser tests? (y/n) ");
         assertThat(c.kafka()).isTrue();
     }
 

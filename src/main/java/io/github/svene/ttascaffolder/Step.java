@@ -27,7 +27,7 @@ public enum Step {
         return switch (this) {
             case BARE -> "Bare project " + c.artifactId() + " (Quarkus " + QUARKUS_VERSION + ", Java " + c.java() + ")";
             case TRIPTYCH -> "Apply triptych architecture";
-            case KAFKA -> "Add Kafka (inbound-kafka)";
+            case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
             case HTMX_HONO -> "Add htmx + Hono frontend";
             case VALIDATION -> "Apply validation";
             case PLAYWRIGHT -> "Add Playwright browser tests";

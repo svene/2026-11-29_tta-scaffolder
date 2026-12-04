@@ -18,4 +18,4 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 
 - [Triptych concepts](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/concepts.md)
 - [Hexagonal → Triptych naming](https://github.com/svene/2026-07-03_quarkus_triptych-architecture-demo-sm/blob/bab55362b7d2d8cbbae539e7e1e8f9ff6e0075af/readme.md#L7-L11)
-- [Kafka messaging](docs/kafka-messaging.md): `inbound-kafka` consumes topic `reservation`; when to send with an `Emitter` and when with a plain `KafkaProducer`, and what an outbound message or a round trip through Kafka takes
+- [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`

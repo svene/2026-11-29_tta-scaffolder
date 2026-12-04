@@ -29,7 +29,7 @@ class GitFlowTest {
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
                 "Bare project shop (Quarkus 3.40.1.2, Java 21)",
                 "Apply triptych architecture",
-                "Add Kafka (inbound-kafka)",
+                "Add Kafka (inbound-kafka, outbound-kafka)",
                 "Add htmx + Hono frontend",
                 "Apply validation",
                 "Add Playwright browser tests");
@@ -73,7 +73,7 @@ class GitFlowTest {
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
                 "Bare project shop (Quarkus 3.40.1.2, Java 21)",
                 "Apply triptych architecture",
-                "Add Kafka (inbound-kafka)");
+                "Add Kafka (inbound-kafka, outbound-kafka)");
         assertThat(git.run("status", "--porcelain")).contains("partial.txt");
         assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta " + States.VERSION,
                 "delete " + env.cwd.resolve("shop"),

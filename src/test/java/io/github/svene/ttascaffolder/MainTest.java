@@ -97,7 +97,7 @@ class MainTest {
                 "New project org.acme:shop, package org.acme.shop, Java 21, in " + dir + "\n"
                         + "  1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 21)\n"
                         + "  2. Triptych               commit: Apply triptych architecture\n"
-                        + "  3. Kafka                  commit: Add Kafka (inbound-kafka)\n"
+                        + "  3. Kafka                  commit: Add Kafka (inbound-kafka, outbound-kafka)\n"
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
                         + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
