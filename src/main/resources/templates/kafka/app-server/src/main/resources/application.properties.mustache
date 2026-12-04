@@ -2,7 +2,6 @@
 # Example consumer (inbound-kafka). kafka.bootstrap.servers stays unset on purpose:
 {{/validation}}
 {{#validation}}
-
 # Example consumer (validation Technique): invalid messages are logged and skipped, unprocessable ones
 # (undeserializable, tombstone) go to the dead-letter topic. kafka.bootstrap.servers stays unset on purpose:
 {{/validation}}
@@ -15,10 +14,3 @@ mp.messaging.incoming.example-in.failure-strategy=dead-letter-queue
 mp.messaging.incoming.example-in.dead-letter-queue.topic=example-dlq
 mp.messaging.incoming.example-in.dead-letter-queue.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer
 %test.mp.messaging.incoming.example-in.auto.offset.reset=earliest
-{{^validation}}
-
-# Test-only producer on the same topic, used by ExampleMessageReceiverTest.
-%test.mp.messaging.outgoing.example-test-out.connector=smallrye-kafka
-%test.mp.messaging.outgoing.example-test-out.topic=example
-%test.mp.messaging.outgoing.example-test-out.value.serializer=org.apache.kafka.common.serialization.StringSerializer
-{{/validation}}

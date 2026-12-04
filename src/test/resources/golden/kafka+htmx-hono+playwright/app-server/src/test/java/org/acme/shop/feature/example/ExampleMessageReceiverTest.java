@@ -2,30 +2,65 @@ package org.acme.shop.feature.example;
 
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.reactive.messaging.Channel;
-import org.eclipse.microprofile.reactive.messaging.Emitter;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.eclipse.microprofile.config.ConfigProvider;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
-/** Sends a JSON message to topic "example" through a real broker (Dev Services, needs Docker). */
+/**
+ * Drives the example consumer through a real broker (Dev Services, needs Docker). A plain Kafka producer with raw
+ * String serdes, so the test sends exactly the bytes a foreign producer would, and needs no channel config.
+ */
 @QuarkusTest
 class ExampleMessageReceiverTest {
 
-    @Inject
-    @Channel("example-test-out")
-    Emitter<String> emitter;
+    static final String TOPIC = "example";
+
+    static KafkaProducer<String, String> producer;
+    static String bootstrap;
 
     @Inject
     ExampleHandler exampleHandler;
 
-    @Test
-    void message_reaches_the_handler() {
-        emitter.send("{\"name\": \"kafka-widget\", \"count\": 3}");
+    @BeforeAll
+    static void createProducer() {
+        bootstrap = ConfigProvider.getConfig().getValue("kafka.bootstrap.servers", String.class);
+        producer = new KafkaProducer<>(Map.of(
+            ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap,
+            ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+            ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class));
+    }
 
+    @AfterAll
+    static void closeProducer() {
+        producer.close();
+    }
+
+    @Test
+    void valid_message_reaches_the_handler() throws Exception {
+        send("{\"name\": \"kafka-widget\", \"count\": 3}");
+
+        awaitAccepted("kafka-widget");
+        assertThat(exampleHandler.accepted()).extracting(Example::name, Example::count).contains(tuple("kafka-widget", 3));
+    }
+
+    private static void send(String value) throws Exception {
+        producer.send(new ProducerRecord<>(TOPIC, value)).get();
+    }
+
+    private void awaitAccepted(String name) {
         await().atMost(30, SECONDS).untilAsserted(() ->
-            assertThat(exampleHandler.accepted()).contains(new Example("kafka-widget", 3)));
+            assertThat(exampleHandler.accepted()).extracting(Example::name).contains(name));
     }
 }

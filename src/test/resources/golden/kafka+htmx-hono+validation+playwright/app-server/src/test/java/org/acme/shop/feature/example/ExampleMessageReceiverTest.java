@@ -26,12 +26,16 @@ import java.util.function.Predicate;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
 /**
- * Drives the example consumer through a real broker (Dev Services, needs Docker). Each case sends bad message(s),
- * then a valid one that still has to be accepted: a bad message must never stop the channel. Raw String serdes,
- * so the test can send what no well-behaved producer would.
+ * Drives the example consumer through a real broker (Dev Services, needs Docker). A plain Kafka producer with raw
+ * String serdes, so the test sends exactly the bytes a foreign producer would, and needs no channel config.
+ * <p>
+ * Validation: each bad-input case sends bad message(s), then a valid one that still has to be accepted: a bad
+ * message must never stop the channel. The raw serdes let the test send what no well-behaved producer would, and a
+ * plain consumer reads the dead-letter topic.
  */
 @QuarkusTest
 class ExampleMessageReceiverTest {
@@ -57,6 +61,14 @@ class ExampleMessageReceiverTest {
     @AfterAll
     static void closeProducer() {
         producer.close();
+    }
+
+    @Test
+    void valid_message_reaches_the_handler() throws Exception {
+        send("{\"name\": \"kafka-widget\", \"count\": 3}");
+
+        awaitAccepted("kafka-widget");
+        assertThat(exampleHandler.accepted()).extracting(Example::name, Example::count).contains(tuple("kafka-widget", 3));
     }
 
     @Test
