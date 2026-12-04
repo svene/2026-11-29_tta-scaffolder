@@ -2,8 +2,8 @@ import {RouteDefinition} from "../infra/route-types";
 import {nameUrl} from "./api";
 import {UiRouteName} from "../generated/types/vm-types";
 import {ExamplePage} from "../../../feature/example/example-page";
-import {ExampleGuestList} from "../../../feature/example/example-guest-list";
-import {ExampleSignForm} from "../../../feature/example/example-sign-form";
+import {ExampleList} from "../../../feature/example/example-list";
+import {ExampleForm} from "../../../feature/example/example-form";
 
 /**
  * Every component route: the URL a template uses in `hx-get`, and the template that renders the route's view model.
@@ -13,6 +13,6 @@ import {ExampleSignForm} from "../../../feature/example/example-sign-form";
  */
 export const routes = {
 	ExamplePage: {url: () => nameUrl("ExamplePage"), render: ExamplePage},
-	ExampleGuestList: {url: () => nameUrl("ExampleGuestList"), render: ExampleGuestList},
-	ExampleSignForm: {url: () => nameUrl("ExampleSignForm"), render: ExampleSignForm},
+	ExampleList: {url: () => nameUrl("ExampleList"), render: ExampleList},
+	ExampleForm: {url: () => nameUrl("ExampleForm"), render: ExampleForm},
 } satisfies Record<UiRouteName, RouteDefinition>;

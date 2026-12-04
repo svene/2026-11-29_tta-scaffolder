@@ -18,7 +18,8 @@ class ExampleUiTest {
 			.when().get("/uiroute/ExamplePage")
 			.then().statusCode(200)
 			.body("route", equalTo("ExamplePage"))
-			.body("vm.form.name", equalTo(""));
+			.body("vm.form.name", equalTo(""))
+			.body("vm.form.count", equalTo(""));
 	}
 
 	@Test
@@ -27,22 +28,25 @@ class ExampleUiTest {
 	}
 
 	@Test
-	void blankNameIs400WithTheFormEnvelope() {
-		given().contentType(ContentType.URLENC).formParam("name", " ")
-			.when().post("/example/guests")
+	void invalidInputIs400WithTheFormEnvelope() {
+		given().contentType(ContentType.URLENC).formParam("name", " ").formParam("count", "x")
+			.when().post("/example")
 			.then().statusCode(400)
-			.body("route", equalTo("ExampleSignForm"))
-			.body("vm.errors.name", equalTo("must not be blank"));
+			.body("route", equalTo("ExampleForm"))
+			.body("vm.count", equalTo("x"))
+			.body("vm.errors.name", equalTo("must not be blank"))
+			.body("vm.errors.count", equalTo("must be a number"));
 	}
 
 	@Test
-	void signingIs204WithTheEvent() {
-		given().contentType(ContentType.URLENC).formParam("name", "Ada")
-			.when().post("/example/guests")
+	void acceptingIs204WithTheEvent() {
+		given().contentType(ContentType.URLENC).formParam("name", "Ada").formParam("count", "3")
+			.when().post("/example")
 			.then().statusCode(204)
-			.header("HX-Trigger", "ExampleGuestSigned");
-		given().when().get("/uiroute/ExampleGuestList")
+			.header("HX-Trigger", "ExampleAccepted");
+		given().when().get("/uiroute/ExampleList")
 			.then().statusCode(200)
-			.body("vm.names", hasItem("Ada"));
+			.body("vm.items.name", hasItem("Ada"))
+			.body("vm.items.count", hasItem(3));
 	}
 }

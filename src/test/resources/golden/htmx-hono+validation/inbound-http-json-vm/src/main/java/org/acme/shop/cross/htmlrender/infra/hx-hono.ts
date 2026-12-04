@@ -7,7 +7,7 @@ declare const htmx: any;
  * Registers the `hono` htmx 4 extension, which renders the Hono `html` templates of `routes` in the browser. Called
  * once, by the esbuild entry app/main.ts.
  *
- * `/uiroute/*` endpoints (and an action resource's 400) answer a JSON envelope `{route, vm}` instead of an HTML
+ * `/uiroute/*` endpoints (and an action receiver's 400) answer a JSON envelope `{route, vm}` instead of an HTML
  * fragment. `htmx_after_request` (htmx 4's place to rewrite the body before the swap) runs the template for `route`
  * on `vm` and replaces `ctx.text` with the HTML, so the normal htmx swap proceeds unchanged.
  *

@@ -1,6 +1,6 @@
 package org.acme.shop.cross.htmlrender.infra;
 
-/** The htmx response headers an action resource sets. */
+/** The htmx response headers an action receiver sets. */
 public final class HtmxHeaders {
 
     /** Fires the named event (the app's {@code UiEventName}) on the requesting element; it bubbles to {@code body}. */

@@ -1,7 +1,7 @@
 package org.acme.shop.cross.htmlrender.infra;
 
 /**
- * The JSON envelope every {@code /uiroute/*} endpoint returns, and every 400 of an action resource:
+ * The JSON envelope every {@code /uiroute/*} endpoint returns, and every 400 of an action receiver:
  * {@code {"route":"ExamplePage","vm":{…}}}.
  * <p>
  * The route name travels with the data, so the browser-side {@code hono} htmx extension (infra/hx-hono.ts) knows which

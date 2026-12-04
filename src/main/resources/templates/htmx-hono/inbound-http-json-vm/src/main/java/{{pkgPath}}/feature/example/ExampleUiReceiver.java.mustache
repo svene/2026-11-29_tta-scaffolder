@@ -14,17 +14,17 @@ import java.util.function.Function;
 public class ExampleUiReceiver implements UiRouteSource {
 
 	@Inject
-	ExampleGuestbookHandler guestbook;
+	ExampleHandler exampleHandler;
 
 	@Override
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
-			UiRouteName.ExamplePage, query -> new ExamplePageVM(guestList(), ExampleSignFormVM.empty()),
-			UiRouteName.ExampleGuestList, query -> guestList(),
-			UiRouteName.ExampleSignForm, query -> ExampleSignFormVM.empty());
+			UiRouteName.ExamplePage, query -> new ExamplePageVM(list(), ExampleFormVM.empty()),
+			UiRouteName.ExampleList, query -> list(),
+			UiRouteName.ExampleForm, query -> ExampleFormVM.empty());
 	}
 
-	private ExampleGuestListVM guestList() {
-		return new ExampleGuestListVM(guestbook.names());
+	private ExampleListVM list() {
+		return ExampleListVM.of(exampleHandler.accepted());
 	}
 }

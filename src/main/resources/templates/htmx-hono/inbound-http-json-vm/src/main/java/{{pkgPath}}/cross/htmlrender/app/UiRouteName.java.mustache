@@ -18,8 +18,8 @@ import java.util.List;
  */
 public enum UiRouteName implements UiRoute {
     ExamplePage,
-    ExampleGuestList,
-    ExampleSignForm,
+    ExampleList,
+    ExampleForm,
     ;
 
     /** Hands every value to the infra side ({@link UiRouteReceiver}), which cannot name this enum. */

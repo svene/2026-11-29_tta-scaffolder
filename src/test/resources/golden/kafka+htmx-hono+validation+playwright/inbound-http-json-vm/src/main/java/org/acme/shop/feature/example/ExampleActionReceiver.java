@@ -18,9 +18,10 @@ import org.jboss.logging.Logger;
 import java.util.Map;
 
 /**
- * The example slice's mutations. The form's text becomes an {@link ExampleGuest} only through
- * {@link ExampleGuest#parse}. A success is 204 plus an HX-Trigger event the affected components re-fetch on;
- * invalid input is a 400 whose {route, vm} envelope re-renders the form with the submitted value and its errors.
+ * The example slice's mutations, for the htmx UI: the same use case as ExampleReceiver (JSON, for other clients),
+ * here fed by a form. The form's text becomes an {@link Example} only through {@link Example#parse(String, String)}.
+ * A success is 204 plus an HX-Trigger event the affected components re-fetch on; invalid input is a 400 whose
+ * {route, vm} envelope re-renders the form with the submitted values and their errors.
  */
 @Path("/example")
 public class ExampleActionReceiver {
@@ -28,27 +29,26 @@ public class ExampleActionReceiver {
 	private static final Logger LOG = Logger.getLogger(ExampleActionReceiver.class);
 
 	@Inject
-	ExampleGuestbookHandler guestbook;
+	ExampleHandler exampleHandler;
 
 	@POST
-	@Path("/guests")
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 	@Produces(MediaType.APPLICATION_JSON)
-	public Response sign(@FormParam("name") String name) {
-		LOG.infof("EXAMPLE_GUEST_RECEIVED name=%s", name);
-		return switch (ExampleGuest.parse(name)) {
-			case ExampleGuest guest -> {
-				guestbook.sign(guest);
+	public Response accept(@FormParam("name") String name, @FormParam("count") String count) {
+		LOG.infof("EXAMPLE_FORM_RECEIVED name=%s count=%s", name, count);
+		return switch (Example.parse(name, count)) {
+			case Example example -> {
+				exampleHandler.accept(example);
 				yield Response.noContent()
-					.header(HtmxHeaders.HX_TRIGGER, UiEventName.ExampleGuestSigned.name())
+					.header(HtmxHeaders.HX_TRIGGER, UiEventName.ExampleAccepted.name())
 					.build();
 			}
-			case ParsedExampleGuest.Invalid invalid -> {
+			case ParsedExample.Invalid invalid -> {
 				Map<String, String> errors = FormErrors.of(invalid.violations());
-				LOG.warnf("EXAMPLE_GUEST_INVALID %s", errors);
-				var form = new ExampleSignFormVM(name == null ? "" : name, errors);
+				LOG.warnf("EXAMPLE_FORM_INVALID %s", errors);
+				var form = new ExampleFormVM(name == null ? "" : name, count == null ? "" : count, errors);
 				yield Response.status(Response.Status.BAD_REQUEST)
-					.entity(new UiResponse(UiRouteName.ExampleSignForm, form))
+					.entity(new UiResponse(UiRouteName.ExampleForm, form))
 					.build();
 			}
 		};
