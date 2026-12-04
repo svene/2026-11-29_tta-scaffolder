@@ -1,6 +1,6 @@
 import {html} from "hono/html";
 import {ExamplePageVM} from "../../cross/htmlrender/generated/types/vm-types";
-import {HtmlResult} from "../../cross/htmlrender/route-types";
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {ExampleGuestList} from "./example-guest-list";
 import {ExampleSignForm} from "./example-sign-form";
 

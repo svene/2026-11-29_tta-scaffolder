@@ -1,6 +1,6 @@
 package org.acme.shop.devsupport;
 
-// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 app-server/.../devsupport/TriptychArchitecture.java (seswdevskills triptych skill); owned by this project from here on.
+// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 app-server/.../devsupport/TriptychArchitecture.java; owned by this project from here on.
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;

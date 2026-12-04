@@ -52,7 +52,7 @@ public class ExampleReceiver {
         if (request == null) {
             return BadRequest.of(LOG, "EXAMPLE_INVALID", List.of(new ViolationJson("body", "must not be empty")));
         }
-        // A demo check on plain Strings. The validation skill, applied afterwards, replaces it with Example.parse();
+        // A demo check on plain Strings. The validation Technique replaces it with Example.parse();
         // a real feature parses its input into a domain value the same way.
         List<ViolationJson> violations = new ArrayList<>();
         String count = request.count() == null ? "" : request.count().strip();

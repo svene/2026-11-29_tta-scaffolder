@@ -1,7 +1,7 @@
 import {html} from "hono/html";
 import {ExampleGuestListVM} from "../../cross/htmlrender/generated/types/vm-types";
-import {HtmlResult} from "../../cross/htmlrender/route-types";
-import {eventName, nameUrl} from "../../cross/htmlrender/routes";
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
 
 /** The ExampleGuestList route. Re-fetches itself whenever a guest has signed (HX-Trigger of the sign action). */
 export const ExampleGuestList = (vm: ExampleGuestListVM): HtmlResult => html`

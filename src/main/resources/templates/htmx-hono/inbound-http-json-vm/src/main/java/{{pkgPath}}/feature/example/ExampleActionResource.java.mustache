@@ -1,9 +1,9 @@
 package {{package}}.feature.example;
 
-import {{package}}.cross.htmlrender.HtmxHeaders;
-import {{package}}.cross.htmlrender.UiEventName;
-import {{package}}.cross.htmlrender.UiResponse;
-import {{package}}.cross.htmlrender.UiRouteName;
+import {{package}}.cross.htmlrender.app.UiEventName;
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.infra.HtmxHeaders;
+import {{package}}.cross.htmlrender.infra.UiResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -34,7 +34,7 @@ public class ExampleActionResource {
 	@Produces(MediaType.APPLICATION_JSON)
 	public Response sign(@FormParam("name") String name) {
 		LOG.infof("EXAMPLE_GUEST_RECEIVED name=%s", name);
-		// A demo check on a plain String. The validation skill, applied afterwards, replaces it with ExampleGuest.parse();
+		// A demo check on a plain String. The validation Technique replaces it with ExampleGuest.parse();
 		// a real feature's form parses its input into a domain value the same way.
 		if (name == null || name.isBlank()) {
 			Map<String, String> errors = Map.of("name", "must not be blank");

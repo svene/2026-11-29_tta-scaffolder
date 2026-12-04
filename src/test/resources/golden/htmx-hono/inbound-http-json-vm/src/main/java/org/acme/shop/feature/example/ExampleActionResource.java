@@ -1,9 +1,9 @@
 package org.acme.shop.feature.example;
 
-import org.acme.shop.cross.htmlrender.HtmxHeaders;
-import org.acme.shop.cross.htmlrender.UiEventName;
-import org.acme.shop.cross.htmlrender.UiResponse;
-import org.acme.shop.cross.htmlrender.UiRouteName;
+import org.acme.shop.cross.htmlrender.app.UiEventName;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -34,7 +34,7 @@ public class ExampleActionResource {
 	@Produces(MediaType.APPLICATION_JSON)
 	public Response sign(@FormParam("name") String name) {
 		LOG.infof("EXAMPLE_GUEST_RECEIVED name=%s", name);
-		// A demo check on a plain String. The validation skill, applied afterwards, replaces it with ExampleGuest.parse();
+		// A demo check on a plain String. The validation Technique replaces it with ExampleGuest.parse();
 		// a real feature's form parses its input into a domain value the same way.
 		if (name == null || name.isBlank()) {
 			Map<String, String> errors = Map.of("name", "must not be blank");

@@ -1,8 +1,7 @@
 import {html} from "hono/html";
 import {ExampleSignFormVM} from "../../cross/htmlrender/generated/types/vm-types";
-import {HtmlResult} from "../../cross/htmlrender/route-types";
-import {eventName, nameUrl} from "../../cross/htmlrender/routes";
-import {exampleApi} from "../../cross/htmlrender/api";
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {eventName, exampleApi, nameUrl} from "../../cross/htmlrender/app/api";
 
 type Errors = Partial<Record<keyof ExampleSignFormVM, string>>;
 

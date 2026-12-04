@@ -1,6 +1,6 @@
 package org.acme.shop.cross.validation;
 
-// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 core/.../cross/validation/ConstructorValidation.java (seswdevskills validation skill); owned by this project from here on.
+// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 core/.../cross/validation/ConstructorValidation.java; owned by this project from here on.
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;

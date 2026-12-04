@@ -1,7 +1,7 @@
 package org.acme.shop.feature.example;
 
-import org.acme.shop.cross.htmlrender.UiRouteName;
-import org.acme.shop.cross.htmlrender.UiRouteSource;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.infra.UiRouteSource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.MultivaluedMap;

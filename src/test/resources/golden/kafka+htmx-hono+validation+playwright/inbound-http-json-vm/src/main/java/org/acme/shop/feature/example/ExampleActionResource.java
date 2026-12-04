@@ -1,10 +1,10 @@
 package org.acme.shop.feature.example;
 
-import org.acme.shop.cross.htmlrender.FormErrors;
-import org.acme.shop.cross.htmlrender.HtmxHeaders;
-import org.acme.shop.cross.htmlrender.UiEventName;
-import org.acme.shop.cross.htmlrender.UiResponse;
-import org.acme.shop.cross.htmlrender.UiRouteName;
+import org.acme.shop.cross.htmlrender.app.UiEventName;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.infra.FormErrors;
+import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;

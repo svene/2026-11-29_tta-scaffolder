@@ -1,7 +1,5 @@
 package org.acme.shop.cross.validation;
 
-// seswdevskills validation skill; owned by this project from here on.
-
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Path.Node;
 

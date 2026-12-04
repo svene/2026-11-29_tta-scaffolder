@@ -82,8 +82,8 @@
                 <pattern>{{package}}.**.*VM</pattern>
               </classPatterns>
               <classes>
-                <class>{{package}}.cross.htmlrender.UiRouteName</class>
-                <class>{{package}}.cross.htmlrender.UiEventName</class>
+                <class>{{package}}.cross.htmlrender.app.UiRouteName</class>
+                <class>{{package}}.cross.htmlrender.app.UiEventName</class>
               </classes>
               <outputFile>${htmlrender.dir}/generated/types/vm-types.d.ts</outputFile>
               <outputFileType>declarationFile</outputFileType>
@@ -92,7 +92,7 @@
               <mapEnum>asUnion</mapEnum>
             </configuration>
           </execution>
-          <!-- (b) Mutation URLs: one URL-building client class per *ActionResource -> web-api.ts (see api.ts) -->
+          <!-- (b) Mutation URLs: one URL-building client class per *ActionResource -> web-api.ts (see app/api.ts) -->
           <execution>
             <id>generate-web-api</id>
             <phase>process-classes</phase>

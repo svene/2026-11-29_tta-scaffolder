@@ -1,7 +1,5 @@
 package org.acme.shop.devsupport;
 
-// seswdevskills triptych skill; owned by this project from here on.
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;

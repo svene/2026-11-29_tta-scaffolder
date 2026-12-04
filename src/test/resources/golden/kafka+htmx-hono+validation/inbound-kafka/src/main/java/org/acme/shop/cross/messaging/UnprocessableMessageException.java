@@ -1,6 +1,6 @@
 package org.acme.shop.cross.messaging;
 
-// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 inbound-kafka/.../cross/kafka/UnprocessableMessageException.java (seswdevskills validation skill); owned by this project from here on.
+// Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 inbound-kafka/.../cross/kafka/UnprocessableMessageException.java; owned by this project from here on.
 
 /**
  * Thrown by a receiver for a message that can never be processed, however often it is retried (a tombstone, a
