@@ -2,15 +2,25 @@ package org.acme.shop.devsupport;
 
 // Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 app-server/.../devsupport/ArchitectureTest.java (the parse rule only); owned by this project from here on.
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.type;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.ArchConfiguration;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.domain.JavaFieldAccess;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +31,9 @@ import java.util.regex.Pattern;
  * Checks this project's input validation technique, "parse, don't validate" (see the "Input validation" link in
  * README.md): a domain value with constraints implements a {@code Parsed*} sealed interface, and untrusted input
  * reaches it only through its {@code parse(...)}, never through its constructor. The constructor throws on
- * invalid data; calling it at a boundary would turn bad input into a 500 instead of a reported violation.
+ * invalid data; calling it at a boundary would turn bad input into a 500 instead of a reported violation. The other
+ * rules keep the shape the same everywhere: constraints live on the domain value and are checked by
+ * {@code ConstructorValidation}, and every boundary reports violations through the shared mappers.
  * <p>
  * The scan is set up as in {@code ArchitectureTest}: project JARs included, the module taken from the class file's
  * location.
@@ -30,6 +42,9 @@ class ValidationArchitectureTest {
 	private static final String PKG_ROOT = "org.acme.shop";
 	private static final String PKG_ROOT_PATH = "/" + PKG_ROOT.replace('.', '/') + "/";
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
+	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
+	private static final String CONSTRUCTOR_VALIDATION = PKG_ROOT + ".cross.validation.ConstructorValidation";
+	private static final String BAD_REQUEST = PKG_ROOT + ".cross.jsonapi.BadRequest";
 
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
 		location -> !location.isJar() || location.contains(PKG_ROOT_PATH);
@@ -39,6 +54,20 @@ class ValidationArchitectureTest {
 		javaClass -> javaClass.getSource()
 			.map(source -> INBOUND_MODULE_PATH.matcher(source.getUri().toString()).find())
 			.orElse(false)
+	);
+
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = DescribedPredicate.describe(
+		"reside in inbound-http-jsonapi",
+		javaClass -> javaClass.getSource()
+			.map(source -> JSON_API_MODULE_PATH.matcher(source.getUri().toString()).find())
+			.orElse(false)
+	);
+
+	/** A domain value: implements a {@code Parsed*} interface, but is not that interface's own {@code Invalid}. */
+	private static final DescribedPredicate<JavaClass> ARE_PARSED_DOMAIN_VALUES = DescribedPredicate.describe(
+		"are domain values that implement a Parsed* interface",
+		javaClass -> implementsParsedInterface(javaClass)
+			&& javaClass.getEnclosingClass().map(enclosing -> !isParsedInterface(enclosing)).orElse(true)
 	);
 
 	JavaClasses importedClasses;
@@ -73,7 +102,105 @@ class ValidationArchitectureTest {
 			.check(importedClasses);
 	}
 
+	/**
+	 * The domain value owns its constraints. {@code @Valid} or a constraint on a receiver's parameter or a wire DTO
+	 * would check a second, drifting copy of them, and would answer with Bean Validation's own 400 instead of the
+	 * reported violations of {@code parse(...)}.
+	 */
+	@Test
+	void inbound_adapters_declare_no_constraints() {
+		noClasses().that(RESIDE_IN_INBOUND_MODULE)
+			.should().dependOnClassesThat(resideInAnyPackage("jakarta.validation.constraints..", "org.hibernate.validator.constraints..")
+				.or(type(jakarta.validation.Valid.class)))
+			.because("constraints sit on the domain value and are checked by its parse(), see the \"Input validation\" link in README.md")
+			.check(importedClasses);
+	}
+
+	/** Every domain value offers the way in that the inbound rule above demands. */
+	@Test
+	void domain_values_have_a_static_parse() {
+		classes().that(ARE_PARSED_DOMAIN_VALUES)
+			.should(declareAStaticParseReturningTheirParsedInterface())
+			.because("untrusted input reaches a domain value only through parse(), see the \"Input validation\" link in README.md")
+			.check(importedClasses);
+	}
+
+	/** One way to check constraints: the annotations on the constructor, read by {@code ConstructorValidation}. */
+	@Test
+	void domain_values_validate_with_constructor_validation() {
+		classes().that(ARE_PARSED_DOMAIN_VALUES)
+			.should(callConstructorValidation())
+			.because("hand-written checks in parse() drift from the constraints on the components; use ConstructorValidation.validateParameters")
+			.check(importedClasses);
+	}
+
+	/**
+	 * Boundaries turn violations into fields and messages only through {@code FieldViolation.of} (or
+	 * {@code ViolationJson.of} and {@code FormErrors.of}, which use it), so every boundary names the fields the same way
+	 * and in the same order.
+	 */
+	@Test
+	void inbound_adapters_map_violations_through_the_shared_mappers() {
+		noClasses().that(RESIDE_IN_INBOUND_MODULE)
+			.should().accessTargetWhere(DescribedPredicate.describe(
+				"a method of ConstraintViolation or of its property path, called or referenced",
+				(JavaAccess<?> access) -> access.getTargetOwner().getName().equals("jakarta.validation.ConstraintViolation")
+					|| access.getTargetOwner().getName().startsWith("jakarta.validation.Path")))
+			.because("violations are mapped by FieldViolation.of, ViolationJson.of or FormErrors.of")
+			.check(importedClasses);
+	}
+
+	/**
+	 * The JSON API answers invalid input with one shape and one log line, from {@code BadRequest.of}. Sees
+	 * {@code Response.Status.BAD_REQUEST} and {@code BadRequestException}; a literal {@code status(400)} is not seen.
+	 */
+	@Test
+	void json_api_answers_bad_requests_through_bad_request() {
+		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(BAD_REQUEST)
+			.should().accessFieldWhere(DescribedPredicate.describe(
+				"Response.Status.BAD_REQUEST",
+				(JavaFieldAccess access) -> access.getTargetOwner().isEquivalentTo(jakarta.ws.rs.core.Response.Status.class)
+					&& access.getName().equals("BAD_REQUEST")))
+			.orShould().callConstructorWhere(DescribedPredicate.describe(
+				"a constructor of BadRequestException",
+				(JavaConstructorCall call) -> call.getTargetOwner().isAssignableTo(jakarta.ws.rs.BadRequestException.class)))
+			.because("a 400 of the JSON API comes from BadRequest.of, which logs the <OP>_INVALID event and answers the violations")
+			.check(importedClasses);
+	}
+
+	private static ArchCondition<JavaClass> declareAStaticParseReturningTheirParsedInterface() {
+		return new ArchCondition<>("declare a public static parse(...) that returns their Parsed* interface") {
+			@Override
+			public void check(JavaClass javaClass, ConditionEvents events) {
+				boolean found = javaClass.getMethods().stream()
+					.filter(method -> method.getName().equals("parse"))
+					.filter(method -> method.getModifiers().containsAll(List.of(JavaModifier.PUBLIC, JavaModifier.STATIC)))
+					.map(JavaMethod::getRawReturnType)
+					.anyMatch(returnType -> isParsedInterface(returnType) && javaClass.isAssignableTo(returnType.getName()));
+				events.add(new SimpleConditionEvent(javaClass, found, javaClass.getName()
+					+ (found ? " declares" : " does not declare") + " a public static parse(...) returning its Parsed* interface"));
+			}
+		};
+	}
+
+	private static ArchCondition<JavaClass> callConstructorValidation() {
+		return new ArchCondition<>("call ConstructorValidation.validateParameters") {
+			@Override
+			public void check(JavaClass javaClass, ConditionEvents events) {
+				boolean found = javaClass.getMethodCallsFromSelf().stream()
+					.anyMatch(call -> call.getTargetOwner().getName().equals(CONSTRUCTOR_VALIDATION)
+						&& call.getName().equals("validateParameters"));
+				events.add(new SimpleConditionEvent(javaClass, found, javaClass.getName()
+					+ (found ? " calls" : " does not call") + " ConstructorValidation.validateParameters"));
+			}
+		};
+	}
+
 	private static boolean implementsParsedInterface(JavaClass javaClass) {
-		return javaClass.getAllRawInterfaces().stream().anyMatch(i -> i.getSimpleName().startsWith("Parsed"));
+		return javaClass.getAllRawInterfaces().stream().anyMatch(ValidationArchitectureTest::isParsedInterface);
+	}
+
+	private static boolean isParsedInterface(JavaClass javaClass) {
+		return javaClass.isInterface() && javaClass.getSimpleName().startsWith("Parsed");
 	}
 }

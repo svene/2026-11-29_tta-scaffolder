@@ -1,0 +1,3 @@
+# The parse rule for domain values fails, naming the planted value.
+domain_values_have_a_static_parse
+Table does not declare a public static parse

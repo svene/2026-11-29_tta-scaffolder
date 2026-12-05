@@ -1,0 +1,3 @@
+# The core-validator rule fails.
+core_brings_its_own_validator
+lacks quarkus-hibernate-validator

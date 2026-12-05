@@ -22,4 +22,4 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 
 - [Triptych concepts](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/concepts.md)
 - [Hexagonal → Triptych naming](https://github.com/svene/2026-07-03_quarkus_triptych-architecture-demo-sm/blob/bab55362b7d2d8cbbae539e7e1e8f9ff6e0075af/readme.md#L7-L11)
-- [Input validation](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/docs/architecture/validation.md): "parse, don't validate"; `ValidationArchitectureTest` in `app-server` keeps inbound adapters on `parse(...)`
+- [Input validation](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/docs/architecture/validation.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape

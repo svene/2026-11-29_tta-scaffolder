@@ -1,0 +1,3 @@
+# The disabled-test rule fails.
+validation_architecture_test_is_not_disabled
+ValidationArchitectureTest is @Disabled

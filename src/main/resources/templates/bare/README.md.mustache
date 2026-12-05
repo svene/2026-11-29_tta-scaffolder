@@ -30,7 +30,7 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 - [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`
 {{/kafka}}
 {{#validation}}
-- [Input validation](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/docs/architecture/validation.md): "parse, don't validate"; `ValidationArchitectureTest` in `app-server` keeps inbound adapters on `parse(...)`
+- [Input validation](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/docs/architecture/validation.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape
 {{/validation}}
 {{#playwright}}
 - [Playwright end-to-end tests](https://github.com/svene/2026-09-03_hypermedia-quarkus-browser-hono/blob/5b8da7f0d12eb125fd07c5138453c7b896d09a5a/development.md#end-to-end-tests): `e2e-playwright/` is its own npm project; `npm test` there builds and starts the app, then drives Chromium against it ({{^kafka}}`E2E_SERVER=dev` for `quarkus:dev`{{/kafka}}{{#kafka}}`quarkus:dev` by default, since Kafka comes from Dev Services; `E2E_SERVER=jar` for the packaged app{{/kafka}})
