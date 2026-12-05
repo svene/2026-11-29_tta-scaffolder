@@ -1,0 +1,2 @@
+# .gitignore lost node_modules/ and the generated TS types
+does not ignore build output.*\*\*/cross/htmlrender/generated/.*node_modules/

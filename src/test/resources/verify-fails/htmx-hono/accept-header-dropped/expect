@@ -1,0 +1,2 @@
+# hx-hono.ts no longer asks for JSON
+no longer sets the Accept header in htmx_config_request

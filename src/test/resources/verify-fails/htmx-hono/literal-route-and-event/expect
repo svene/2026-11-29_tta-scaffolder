@@ -1,0 +1,3 @@
+# a literal route URL in hx-get and a literal event name in hx-trigger
+literal route URLs or event names.*hx-get="/uiroute/ReservationList".*use nameUrl/nameIdUrl
+literal route URLs or event names.*hx-trigger="ReservationAccepted from:body".*use eventName

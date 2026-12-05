@@ -1,0 +1,2 @@
+# Bulma from a CDN instead of the vendored copy
+loads Bulma from elsewhere.*cdn.jsdelivr.net.* is not the vendored

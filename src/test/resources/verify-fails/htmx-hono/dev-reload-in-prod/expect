@@ -1,0 +1,2 @@
+# a dev reload bean without @IfBuildProfile("dev")
+cross.devreload classes without @IfBuildProfile\("dev"\).*DevReloadSSE

@@ -1,0 +1,2 @@
+# an action method returning an entity instead of a Response
+not return a jakarta.ws.rs.core.Response.*ReservationActionReceiver.count\(\) returns java.lang.String

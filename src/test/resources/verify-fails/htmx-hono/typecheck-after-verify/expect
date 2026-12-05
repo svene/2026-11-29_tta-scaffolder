@@ -1,0 +1,2 @@
+# typecheck bound to deploy, so ./mvnw verify skips tsc
+binds typecheck to phase deploy, after verify

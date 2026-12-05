@@ -1,0 +1,2 @@
+# the extension bundle is deferred
+load htmx, then the bundle.*<script defer src="/js/hono/hx-hono.js"> is deferred, async or a module

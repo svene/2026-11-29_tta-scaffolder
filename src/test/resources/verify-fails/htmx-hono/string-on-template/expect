@@ -1,0 +1,2 @@
+# a template stringified outside render.ts
+String\(\.\.\.\) on a template result outside infra/render.ts.*reservation-page.ts

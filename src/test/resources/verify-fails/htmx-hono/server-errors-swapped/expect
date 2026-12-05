@@ -1,0 +1,3 @@
+# 5xx no longer in noSwap, and no #error-banner
+server errors would be swapped.*no longer adds "5xx" to htmx.config.noSwap
+server errors would be swapped.*has no element with id="error-banner"

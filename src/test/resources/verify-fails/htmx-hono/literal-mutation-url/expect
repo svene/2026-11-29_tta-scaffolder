@@ -1,0 +1,2 @@
+# a literal URL in hx-post instead of the API client
+mutation attributes with a literal URL.*hx-post="/reservations"
