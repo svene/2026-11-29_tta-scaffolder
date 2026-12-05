@@ -89,17 +89,28 @@ Every generated project contains `.tta-scaffolder.properties`, which records its
 tta shop2 --choices shop/.tta-scaffolder.properties --no-kafka
 ```
 
-The Scaffolder only creates projects. To add a Technique to an existing project, use that Technique's skill (see below).
+### Adding a Technique to an existing project
+
+`tta diff` prints the patch that adds Techniques to a project. It never changes the project itself:
+
+```sh
+cd shop
+./ttaw diff --add kafka > add-kafka.patch            # ./ttaw runs the tta version that generated the project
+git apply add-kafka.patch                            # if you haven't changed the files it touches
+./ttaw diff --add validation --target /tmp/shop-new  # also writes the whole target tree
+```
+
+Techniques are `kafka`, `htmx-hono`, `validation` and `playwright` (which needs `htmx-hono`). If you have edited your code, the `tta` skills (marketplace `svenemarket`) apply the patch with judgment. `./ttaw` needs JBang and runs on POSIX shells only.
 
 ## Background
 
-The Triptych architecture and its Techniques were first worked out in demo projects. They were then turned into Claude Code skills. The [skills repo](https://github.com/svene/2026-11-17_ai-skills) has a **Setup guide** skill that asks the same questions as the Scaffolder and chains the Technique skills, with an AI agent doing the work. The Scaffolder does the same for new projects with plain templates. The output is reproducible, and there is no AI in the loop. The skills remain the way to apply a Technique to an existing project or to run a conformance check.
+The Triptych architecture and its Techniques were first worked out in demo projects. They were then turned into Claude Code skills. The [skills repo](https://github.com/svene/2026-11-17_ai-skills) has a **Setup guide** skill that asks the same questions as the Scaffolder and chains the Technique skills, with an AI agent doing the work. The Scaffolder does the same for new projects with plain templates. The output is reproducible, and there is no AI in the loop. The Setup guide is retired. The skills now add Techniques to existing tta projects, from the patch `tta diff` prints, and run conformance checks.
 
 The templates were imported once from the skills repo at commit `ccc6ad2`. Nothing is synced afterwards; this repo is the only source of truth for them. [src/main/resources/templates/SOURCE.md](src/main/resources/templates/SOURCE.md) maps each template layer to its skill.
 
 References:
 - [docs/SPEC.md](docs/SPEC.md): what the Scaffolder does, with links to the decision tickets. The map is [issue #1](https://github.com/svene/2026-11-29_tta-scaffolder/issues/1).
-- [svene/2026-11-17_ai-skills](https://github.com/svene/2026-11-17_ai-skills): the skills (Bare project, Triptych, htmx-hono, validation, Playwright, Setup guide). The templates were imported from here.
+- [svene/2026-11-17_ai-skills](https://github.com/svene/2026-11-17_ai-skills): the `tta` plugin's skills (Triptych, Kafka, htmx-hono, validation, Playwright). The templates were imported from here.
 - [svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech): the multi-module Triptych architecture with one module per technology, including Kafka and validation. See its [Triptych concepts](https://github.com/svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech/blob/b2f849396eb60a3aae38918c7fab3033c93bb1d9/concepts.md).
 - [svene/2026-07-03_quarkus_triptych-architecture-demo-sm](https://github.com/svene/2026-07-03_quarkus_triptych-architecture-demo-sm): the single-module variant, with the [hexagonal → Triptych naming](https://github.com/svene/2026-07-03_quarkus_triptych-architecture-demo-sm/blob/bab55362b7d2d8cbbae539e7e1e8f9ff6e0075af/readme.md#L7-L11).
 - [svene/2026-09-03_hypermedia-quarkus-browser-hono](https://github.com/svene/2026-09-03_hypermedia-quarkus-browser-hono): htmx + Hono templates in the browser, and its Playwright tests.
