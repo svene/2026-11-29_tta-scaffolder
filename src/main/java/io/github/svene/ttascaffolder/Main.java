@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,7 +25,8 @@ import picocli.CommandLine.Parameters;
 
 /** The {@code tta-scaffolder} command: collects the Choices, confirms, generates, optionally verifies, reports. */
 @Command(name = "tta", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
-        description = "Creates a new Triptych Quarkus project, one git commit per step.")
+        description = {"Creates a new Triptych Quarkus project, one git commit per step.",
+                "tta diff --add <technique> prints the patch that adds a Technique to an existing project (see tta diff --help)."})
 public final class Main {
 
     public static final int OK = 0;
@@ -66,6 +68,7 @@ public final class Main {
     }
 
     public static int run(String[] args, Env env) {
+        if (args.length > 0 && args[0].equals("diff")) return Diff.run(Arrays.copyOfRange(args, 1, args.length), env);
         Main m = new Main();
         CommandLine cl = new CommandLine(m);
         try {
