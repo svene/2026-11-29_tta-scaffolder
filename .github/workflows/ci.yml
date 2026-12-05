@@ -60,6 +60,15 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
+      # The generated project's Maven and its dependencies, so a Maven Central hiccup does not fail the job.
+      # Keyed on the templates that name versions; a stale cache is restored and topped up.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-${{ matrix.state }}-java${{ matrix.java }}-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: m2-${{ matrix.state }}-java${{ matrix.java }}-
       - uses: actions/setup-node@v7
         if: contains(matrix.state, 'playwright')
         with:
