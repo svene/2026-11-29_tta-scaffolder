@@ -1,0 +1,3 @@
+# The offset rule fails, naming the missing key.
+consumers_read_from_the_earliest_offset_in_dev_and_test
+%dev\.mp\.messaging\.incoming\.orders-in\.auto\.offset\.reset

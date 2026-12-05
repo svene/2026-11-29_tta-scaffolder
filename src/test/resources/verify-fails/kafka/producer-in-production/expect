@@ -1,0 +1,3 @@
+# The sending rule fails, naming the planted class.
+only_outbound_services_send_messages
+OrderRawSender

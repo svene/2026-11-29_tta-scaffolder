@@ -1,0 +1,3 @@
+# The abortOn rule fails, naming the method.
+retried_consumers_do_not_retry_unprocessable_messages
+OrderMessageReceiver\.receive

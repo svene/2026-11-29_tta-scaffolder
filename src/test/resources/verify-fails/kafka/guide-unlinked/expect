@@ -1,0 +1,3 @@
+# The guide rule fails.
+kafka_messaging_guide_stays_linked
+no longer links docs/kafka-messaging\.md

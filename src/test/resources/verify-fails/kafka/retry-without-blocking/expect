@@ -1,0 +1,3 @@
+# The blocking rule fails, naming the method.
+retried_consumers_are_blocking
+OrderMessageReceiver\.receive

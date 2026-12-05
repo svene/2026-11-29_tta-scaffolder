@@ -25,6 +25,11 @@ till. Delete it with the slice, keep this guide.
   in tests (needs Docker). In production set it to your cluster.
 - **Tests:** `OrderRoundTripTest` submits an order and waits until it was received, and reads topic `orders` with a
   plain `KafkaConsumer` to check the JSON. `OrderMessageReceiverTest` plays a foreign producer (see below).
+- **Conventions:** `KafkaConventionsTest` in `app-server` fails the build when a consumer lacks the dead-letter
+  config or `earliest` in dev and test, a `@Retry` consumer is not `@Blocking` or retries unprocessable
+  messages, a broker address hides Dev Services, a class other than an outbound
+  `*Service` sends, core uses a Kafka type, a message type comes from another module, or this guide loses its README
+  link. Each failure message says what to change.
 
 ## Emitter or KafkaProducer?
 
