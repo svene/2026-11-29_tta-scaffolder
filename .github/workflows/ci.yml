@@ -73,6 +73,10 @@ jobs:
         if: contains(matrix.state, 'playwright')
         with:
           node-version: 22
+      # Maven Central refuses some of the matrix's simultaneous downloads. tta's wrapper names the same
+      # Maven as the generated project's, so fetching it here, with retries, leaves the project's ./mvnw nothing to fetch.
+      - name: Fetch Maven, retrying if Maven Central refuses
+        run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
       - run: bin/matrix --java ${{ matrix.java }} '${{ matrix.state }}'
 
