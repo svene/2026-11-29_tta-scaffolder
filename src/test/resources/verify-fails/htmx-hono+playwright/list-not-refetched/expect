@@ -1,0 +1,4 @@
+# The reservation list no longer re-fetches on ReservationAccepted: only the browser test can see that.
+# The 5xx test fails as well, since it waits for that re-fetch.
+[0-9]+ failed
+adding re-fetches the list

@@ -1,0 +1,3 @@
+# The app fails to boot, so the boot test fails.
+PLANTED-BOOT-FAILURE
+AppServerBootTest

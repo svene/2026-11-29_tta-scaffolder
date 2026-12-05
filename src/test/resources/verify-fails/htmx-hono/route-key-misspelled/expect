@@ -1,0 +1,3 @@
+# tsc rejects the planted route name (TS2820 when it can suggest the right one).
+TS2(322|820)
+ReservationPag

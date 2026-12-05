@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Build matrix (SPEC §7.5): generate each state with the jar, non-interactively,
 # and run its own ./mvnw verify, plus the Playwright npm steps where chosen.
+# Then each planted violation in src/test/resources/verify-fails/<state>/<case>/
+# is copied onto the clean project: the same steps must fail, and every regex
+# line of the case's expect file (# starts a comment) must match their output.
 #
 #   bin/matrix                    all 13 states, --java 21
 #   bin/matrix kafka+validation   one or more named states
@@ -20,7 +23,7 @@ states=()
 while [[ $# -gt 0 ]]; do
   case $1 in
     --java) java=$2; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) states+=("$1"); shift ;;
   esac
 done
@@ -38,6 +41,19 @@ if command -v docker >/dev/null && docker info >/dev/null 2>&1; then docker_ok=t
 work=${MATRIX_WORK:-$(mktemp -d)}
 mkdir -p "$work"
 passed=() skipped=() failed=()
+
+# run_steps <dir> <playwright flag> [install]: verify, plus the Playwright tests where chosen.
+# $mvnq is -q, except for the planted cases, whose logs need tsc's output (it is Maven INFO).
+mvnq=-q
+run_steps() {
+  (cd "$1" && ./mvnw $mvnq -B verify) || return 1
+  if [[ $2 == --playwright ]]; then
+    if [[ ${3-} == install ]]; then
+      (cd "$1/e2e-playwright" && npm ci && npm run install:browsers) || return 1
+    fi
+    (cd "$1/e2e-playwright" && npm test) || return 1
+  fi
+}
 
 for state in "${states[@]}"; do
   [[ $state == all-yes ]] && state=kafka+htmx-hono+validation+playwright
@@ -70,12 +86,26 @@ for state in "${states[@]}"; do
     git -C "$dir" checkout -q "$(git -C "$dir" rev-list --max-parents=0 HEAD)"
   fi
 
-  ok=true
-  (cd "$dir" && ./mvnw -q -B verify) || ok=false
-  if $ok && [[ ${p[*]-} == --playwright ]]; then
-    (cd "$dir/e2e-playwright" && npm ci && npm run install:browsers && npm test) || ok=false
-  fi
-  if $ok; then passed+=("$state"); else failed+=("$state"); fi
+  if run_steps "$dir" "${p[*]-}" install; then passed+=("$state"); else failed+=("$state"); continue; fi
+
+  for case in "$root/src/test/resources/verify-fails/$state"/*/; do
+    [[ -d $case ]] || continue
+    name="$state/$(basename "$case")"
+    echo "== verify-fails $name"
+    git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
+    # -m: fresh mtimes, else Maven takes a replaced .java as older than its .class and skips it
+    (cd "$case" && tar --exclude=./expect -cf - .) | tar -C "$dir" -xmf -
+    log="$dir.$(basename "$case").log"
+    if mvnq= run_steps "$dir" "${p[*]-}" >"$log" 2>&1; then
+      echo "   passed, but must fail: $log"; failed+=("$name"); continue
+    fi
+    missing=$(grep -v -e '^#' -e '^$' "$case/expect" | while IFS= read -r re; do
+      grep -Eq -- "$re" "$log" || echo "$re"; done)
+    if [[ -n $missing ]]; then
+      echo "   failed, but not with: $missing ($log)"; failed+=("$name")
+    else passed+=("$name"); fi
+  done
+  git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
 done
 
 echo

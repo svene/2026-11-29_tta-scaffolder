@@ -1,0 +1,3 @@
+# tsc rejects an event name the Java UiEventName enum does not have.
+TS2345
+OrderReceivd
