@@ -1,0 +1,4 @@
+# A spec names the server itself instead of using baseURL.
+server addresses outside e2e-playwright/server.ts
+reservation.spec.ts: http://
+reservation.spec.ts: localhost

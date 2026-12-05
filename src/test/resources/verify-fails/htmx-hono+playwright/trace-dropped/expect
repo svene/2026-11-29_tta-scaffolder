@@ -1,0 +1,2 @@
+# The trace is no longer kept for a failed test.
+use lost trace: "retain-on-failure"

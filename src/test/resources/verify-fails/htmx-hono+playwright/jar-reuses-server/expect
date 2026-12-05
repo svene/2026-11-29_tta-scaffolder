@@ -1,0 +1,2 @@
+# The jar mode reuses a running server, which may be a stale one.
+the jar mode must not reuse a running server

@@ -1,0 +1,3 @@
+# CI retries hide a flaky test, and so does a fixed wait.
+playwright.config.ts: retries process.env.CI \? 2 : 0
+reservation.spec.ts: waitForTimeout

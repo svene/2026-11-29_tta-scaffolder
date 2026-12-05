@@ -1,0 +1,2 @@
+# readyURL names a route that was renamed.
+readyURL names ReservationsPage, which is not in UiRouteName

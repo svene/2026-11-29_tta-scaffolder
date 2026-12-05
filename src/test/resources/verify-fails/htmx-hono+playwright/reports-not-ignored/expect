@@ -1,0 +1,2 @@
+# Playwright's HTML report is not git-ignored.
+not git-ignored: \[playwright-report\]

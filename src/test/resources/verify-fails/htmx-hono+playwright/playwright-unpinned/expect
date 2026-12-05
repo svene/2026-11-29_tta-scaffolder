@@ -1,0 +1,2 @@
+# A version range for @playwright/test.
+pin @playwright/test to an exact version
