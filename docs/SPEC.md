@@ -183,7 +183,7 @@ A **state** is one valid combination of Choices: the 12 Technique combos plus th
 
 The callers are people, scripts, CI and the skills (§10). Skills call only `./ttaw diff`.
 
-- **`./ttaw`:** a POSIX shell script generated into every project (`bare` layer, executable). It runs the tta version recorded as `scaffolder-version` in `.tta-scaffolder.properties`, through JBang, from that version's GitHub release jar, e.g. `./ttaw diff --add kafka`. It exits 2 when the file, the version or JBang is missing. No Windows script for now.
+- **`./ttaw`:** a POSIX shell script generated into every project (`bare` layer, executable). It runs the tta version recorded as `scaffolder-version` in `.tta-scaffolder.properties`, through JBang, from that version's GitHub release jar, e.g. `./ttaw diff --add kafka`. It exits 2 when the file, the version or JBang is missing. No Windows script for now. `docs/tta.md` (`bare` layer, static text) tells the project's users how to add a Technique with `./ttaw diff` and `git apply`, with and without conflicts; it is written for the tta version that generated the project.
 - **`tta diff --add <technique>[,…] [--choices <file>] [--target <dir>]`:** prints the patch that adds Techniques to an existing project. It never touches the project.
   - `<technique>`: `kafka`, `htmx-hono`, `validation`, `playwright`; `playwright` needs `htmx-hono`, present or added in the same call.
   - `--choices` defaults to `./.tta-scaffolder.properties`.

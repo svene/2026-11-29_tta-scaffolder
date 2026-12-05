@@ -148,6 +148,8 @@ To give up and go back to where you started: `git reset --hard`.
 
 For larger edits, `./ttaw diff --add <technique> --target <dir>` also writes the complete target project to `<dir>`, so you can compare whole files. The `tta` skills (marketplace `svenemarket`) do these steps for you, including the judgment in step 3.
 
+Every generated project has these steps in its own `docs/tta.md`, written for the tta version that generated it.
+
 ## Background
 
 The Triptych architecture and its Techniques were first worked out in demo projects. They were then turned into Claude Code skills. The [skills repo](https://github.com/svene/2026-11-17_ai-skills) has a **Setup guide** skill that asks the same questions as the Scaffolder and chains the Technique skills, with an AI agent doing the work. The Scaffolder does the same for new projects with plain templates. The output is reproducible, and there is no AI in the loop. The Setup guide is retired. The skills now add Techniques to existing tta projects, from the patch `tta diff` prints, and run conformance checks.
