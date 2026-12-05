@@ -47,6 +47,7 @@ class GitFlowTest {
                 assertThat(tree.get(e.getKey())).as(states.get(i) + "/" + e.getKey()).isEqualTo(e.getValue());
         }
         assertThat(git.run("ls-files", "-s", "mvnw")).startsWith("100755");
+        assertThat(git.run("ls-files", "-s", "ttaw")).startsWith("100755");
         assertThat(env.out()).contains("Created " + dir, "Add Playwright browser tests", "./mvnw verify",
                 "cd e2e-playwright && npm test", "Docker");
     }
