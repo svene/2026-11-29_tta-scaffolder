@@ -75,7 +75,7 @@ generated project's `.tta-scaffolder.properties`.
 | Bump | When |
 |------|------|
 | major | a flag is removed or renamed, an exit code's meaning changes, a Choices file key changes, or `./ttaw` or `tta diff` changes incompatibly (the skills build on both) |
-| minor | a new flag, a new Technique, or another change to generated code |
+| minor | a new flag, a new Technology or Technique, or another change to generated code |
 | patch | a release with only version bumps |
 
 Wording (prompts, screens, reports, errors) is not part of the stable interface.

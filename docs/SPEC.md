@@ -4,7 +4,7 @@ A **Scaffolder**: a program that creates a new TTA (Triptych architecture) Quark
 
 Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Each section links the decision ticket that holds the detail and the reasoning; the map is [Spec a non-AI Scaffolder for TTA projects](https://github.com/svene/2026-11-29_tta-scaffolder/issues/1).
 
-Out of scope: upgrading already-generated projects to a newer tta version (an open item) and Technology modules beyond Kafka. Adding Techniques to an existing project is split between tta, which prints the reference patch (§9), and the skills, which apply it (§10).
+Out of scope: upgrading already-generated projects to a newer tta version (an open item) and Technology modules beyond Kafka. Adding Technologies and Techniques to an existing project is split between tta, which prints the reference patch (§9), and the skills, which apply it (§10).
 
 ## 1. Stack and distribution
 
@@ -42,7 +42,7 @@ The Choices match the Setup guide:
   - an answer starting with `<groupId>.` is the whole package; any other answer is appended to the group ID;
   - it must be dot-separated Java identifiers.
 - **Java:** 21 or 25. Interactive runs default to 25. Non-interactive runs require `--java`. `--java 25` on a JDK 21 runtime only warns.
-- **Techniques:** yes/no, no defaults, in chain order: Kafka, htmx + Hono, validation, Playwright. Playwright is only asked after a yes to htmx + Hono; `--playwright` with `--no-htmx-hono` is a usage error.
+- **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): yes/no, no defaults, in chain order: Kafka, htmx + Hono, validation, Playwright. Playwright is only asked after a yes to htmx + Hono; `--playwright` with `--no-htmx-hono` is a usage error.
 - **Input validation:** group ID and artifact ID match `[A-Za-z0-9_.-]+` and are neither `.` nor `..`.
 
 **Interactive or not:** prompts appear only when stdin is a TTY and `--non-interactive` is absent. Otherwise every missing Choice is listed and the run exits 2; nothing is ever silently defaulted. `--yes` skips the confirm screen; non-interactive runs skip it automatically.
@@ -102,7 +102,7 @@ The Choices match the Setup guide:
 - **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.
 - **Shared files** (parent pom, app-server pom, `application.properties`, `README.md`, `.gitignore`) are whole templates in the layer that creates them, with sections such as `{{#kafka}}…{{/kafka}}`. There are no fragments and no anchors.
 - **Render or copy:** only `*.mustache` files are rendered, with the suffix stripped. Everything else is copied byte-for-byte. Folder names are always rendered.
-- **Conditional files:** a `*.mustache` file that renders to nothing produces no file and replaces nothing. A layer's file that only exists with another Technique is wrapped whole in that section (the `validation` layer's Kafka-only files in `{{#kafka}}…{{/kafka}}`, its htmx-only files in `{{#htmxHono}}…{{/htmxHono}}`).
+- **Conditional files:** a `*.mustache` file that renders to nothing produces no file and replaces nothing. A layer's file that only exists with another Technology or Technique is wrapped whole in that section (the `validation` layer's Kafka-only files in `{{#kafka}}…{{/kafka}}`, its htmx-only files in `{{#htmxHono}}…{{/htmxHono}}`).
 - **Dotfiles and permissions:** dotfiles use the `dot-` prefix (`dot-gitignore` → `.gitignore`), and the executable bit is preserved.
 - **Path guard:** besides input validation (§2), every rendered path must normalise to inside the target directory; otherwise exit 1.
 - **Kafka + validation:** in a Kafka + validation run, the Kafka commit is the kafka-only state, Kafka-only example consumer included, and the validation commit replaces it. This knowingly differs from the Setup guide's `adapter=none`.
@@ -127,7 +127,7 @@ The Choices match the Setup guide:
 
 ([How is the Scaffolder tested?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/8))
 
-A **state** is one valid combination of Choices: the 12 Technique combos plus the bare project, per Java version.
+A **state** is one valid combination of Choices: the 12 combinations of Technologies and Techniques plus the bare project, per Java version.
 
 1. **Unit tests (JUnit 5)** of `model(choices)` and the CLI. They cover:
    - package derivation;
@@ -183,33 +183,33 @@ A **state** is one valid combination of Choices: the 12 Technique combos plus th
 
 The callers are people, scripts, CI and the skills (§10). Skills call only `./ttaw diff`.
 
-- **`./ttaw`:** a POSIX shell script generated into every project (`bare` layer, executable). It runs the tta version recorded as `scaffolder-version` in `.tta-scaffolder.properties`, through JBang, from that version's GitHub release jar, e.g. `./ttaw diff --add kafka`. It exits 2 when the file, the version or JBang is missing. No Windows script for now. `docs/tta.md` (`bare` layer, static text) tells the project's users how to add a Technique with `./ttaw diff` and `git apply`, with and without conflicts; it is written for the tta version that generated the project.
-- **`tta diff --add <technique>[,…] [--choices <file>] [--target <dir>]`:** prints the patch that adds Techniques to an existing project. It never touches the project.
+- **`./ttaw`:** a POSIX shell script generated into every project (`bare` layer, executable). It runs the tta version recorded as `scaffolder-version` in `.tta-scaffolder.properties`, through JBang, from that version's GitHub release jar, e.g. `./ttaw diff --add kafka`. It exits 2 when the file, the version or JBang is missing. No Windows script for now. `docs/tta.md` (`bare` layer, static text) tells the project's users how to add a Technology or Technique with `./ttaw diff` and `git apply`, with and without conflicts; it is written for the tta version that generated the project.
+- **`tta diff --add <technique>[,…] [--choices <file>] [--target <dir>]`:** prints the patch that adds Technologies or Techniques to an existing project. It never touches the project.
   - `<technique>`: `kafka`, `htmx-hono`, `validation`, `playwright`; `playwright` needs `htmx-hono`, present or added in the same call.
   - `--choices` defaults to `./.tta-scaffolder.properties`.
-  - stdout is a git-format unified diff (`a/` and `b/` prefixes, paths relative to the project root, binary hunks, no renames) from the render of the file's Choices to the render of those Choices plus the Techniques. It includes the `.tta-scaffolder.properties` change.
+  - stdout is a git-format unified diff (`a/` and `b/` prefixes, paths relative to the project root, binary hunks, no renames) from the render of the file's Choices to the render of those Choices plus the added ones. It includes the `.tta-scaffolder.properties` change.
   - `--target <dir>` (new or empty) also writes the target render there, for copying files verbatim.
   - A different `scaffolder-version` only warns on stderr.
-  - Exit 2: unknown or already-present Technique, `playwright` without `htmx-hono`, missing or incomplete Choices file, non-empty `--target`.
+  - Exit 2: unknown or already-present Technology or Technique, `playwright` without `htmx-hono`, missing or incomplete Choices file, non-empty `--target`.
 - **Exit codes:** 0 success; 1 any other failure (`n` at the confirm screen, git prerequisites, render error, path guard, `--verify` failure); 2 a usage error or a missing Choice.
 - **Stable:** flag names and meanings, exit code meanings, the Choices file's keys, the commit messages, `./ttaw`'s behaviour and the `tta diff` interface above (arguments, output format, exit codes). The skills build on the last two.
 - **Not stable:** human-readable text (prompt wording, screen layout, report and error wording). There is no machine-readable output.
 - **Semver:**
   - **major:** a flag removed or renamed, an exit code's meaning changed, a Choices file key changed, or an incompatible change to `./ttaw` or `tta diff`;
-  - **minor:** a new flag, a new Technique, or other changes to generated code;
+  - **minor:** a new flag, a new Technology or Technique, or other changes to generated code;
   - **patch:** a release with only version bumps.
 - **Not provided:** `--dry-run` and a `--templates` override. `./ttaw` is the version pin; there is no pinned JBang catalog alias.
 - **`tta diff` and a target directory named `diff`:** `tta diff` always means the subcommand. To generate into a directory called `diff`, pass `./diff`.
 
 ## 10. The skills
 
-The skills repo (`svene/2026-11-17_ai-skills`, plugin `tta` in the `svenemarket` marketplace) adds Techniques to existing tta projects and runs conformance checks. tta is the only source of Technique code.
+The skills repo (`svene/2026-11-17_ai-skills`, plugin `tta` in the `svenemarket` marketplace) adds Technologies and Techniques to existing tta projects and runs conformance checks. tta is the only source of their code.
 
 | | tta | Skills |
 |---|---|---|
 | Creating a project | the only way | nothing |
-| Technique code | the only source (templates) | none: it comes from `./ttaw diff` |
-| Adding a Technique to an existing project | prints the reference patch | applies it with judgment (renamed or deleted files, user rules to move, behaviour changes to report) |
+| Technology and Technique code | the only source (templates) | none: it comes from `./ttaw diff` |
+| Adding a Technology or Technique to an existing project | prints the reference patch | applies it with judgment (renamed or deleted files, user rules to move, behaviour changes to report) |
 | Rules that tests can check | generated tests, plus §7's planted violations | run `./mvnw verify` |
 | Rules that need judgment | – | conformance checks |
 

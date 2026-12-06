@@ -26,7 +26,7 @@ import picocli.CommandLine.Parameters;
 /** The {@code tta-scaffolder} command: collects the Choices, confirms, generates, optionally verifies, reports. */
 @Command(name = "tta", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
         description = {"Creates a new Triptych Quarkus project, one git commit per step.",
-                "tta diff --add <technique> prints the patch that adds a Technique to an existing project (see tta diff --help)."})
+                "tta diff --add <technique> prints the patch that adds a Technology or Technique to an existing project (see tta diff --help)."})
 public final class Main {
 
     public static final int OK = 0;

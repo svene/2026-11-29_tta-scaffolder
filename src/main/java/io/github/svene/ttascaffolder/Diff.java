@@ -16,19 +16,19 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 /**
- * {@code tta diff --add <technique>[,…]}: the patch that adds Techniques to an existing project, as a git-format
- * diff from the render of its Choices to the render of its Choices plus the Techniques. A stable interface the
+ * {@code tta diff --add <technique>[,…]}: the patch that adds Technologies or Techniques to an existing project, as a git-format
+ * diff from the render of its Choices to the render of its Choices plus them. A stable interface the
  * skills build on (SPEC §9): change it only in backwards-compatible ways. It never touches the project.
  */
 @Command(name = "diff", mixinStandardHelpOptions = true, versionProvider = Main.Version.class,
-        description = {"Prints the patch that adds Techniques to an existing project: a git-format diff from the render",
-                "of its Choices to the render of its Choices plus the Techniques. Never touches the project."})
+        description = {"Prints the patch that adds Technologies or Techniques to an existing project: a git-format diff from the render",
+                "of its Choices to the render of its Choices plus them. Never touches the project."})
 final class Diff {
 
     static final List<String> TECHNIQUES = List.of("kafka", "htmx-hono", "validation", "playwright");
 
     @Option(names = "--add", required = true, split = ",", paramLabel = "<technique>",
-            description = "Techniques to add: kafka, htmx-hono, validation, playwright (needs htmx-hono, present or added).")
+            description = "Technologies and Techniques to add: kafka, htmx-hono, validation, playwright (needs htmx-hono, present or added).")
     List<String> add;
 
     @Option(names = "--choices", paramLabel = "<file>", description = "The project's Choices. Default: ./.tta-scaffolder.properties")
@@ -81,9 +81,9 @@ final class Diff {
         for (String t : add) {
             String name = t.trim();
             if (!TECHNIQUES.contains(name))
-                return Main.error(env, "unknown Technique " + name, "Techniques: " + String.join(", ", TECHNIQUES) + ".", Main.USAGE);
+                return Main.error(env, "unknown Technology or Technique " + name, "Known: " + String.join(", ", TECHNIQUES) + ".", Main.USAGE);
             if (has(base, name))
-                return Main.error(env, name + " is already in " + file, "Add only Techniques the project does not have yet.", Main.USAGE);
+                return Main.error(env, name + " is already in " + file, "Add only Technologies or Techniques the project does not have yet.", Main.USAGE);
             adding.add(name);
         }
         Choices.Partial p = base.toPartial();
