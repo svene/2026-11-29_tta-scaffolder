@@ -17,6 +17,13 @@ shows how this project realises them.
   modules do not depend on each other, so it cannot reuse `OrderMessage` from `inbound-kafka`; the JSON shape is the same.
 - **Inbound:** `inbound-kafka` holds `OrderMessageReceiver`, which consumes topic `orders` (channel `orders-in`) with
   `@Incoming` and hands an `Order` to `OrderHandler.receive`.
+- **Threads:** the Receiver is `@Blocking`, so it runs on a platform worker thread, one message at a time and in
+  order. This project does not adopt the
+  [virtual-threads Technique](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md),
+  which would put every blocking entry point on a virtual thread (`@RunOnVirtualThread`, Java 24 or later) and cap
+  each Kafka channel at one message at a time
+  ([with Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/quarkus.md#kafka)).
+  Adopting it means replacing `@Blocking` everywhere and `KafkaConventionsTest.retried_consumers_are_blocking`.
 - **Config:** `app-server/src/main/resources/application.properties` (`mp.messaging.outgoing.orders-out.*`,
   `mp.messaging.incoming.orders-in.*`). Dev Services creates topic `orders` up front, and dev and test read from the
   earliest offset, so a message sent before the consumer joined is not lost.
