@@ -4,6 +4,10 @@ How this project talks to Kafka, and which API to pick when you add to it. The o
 reference: an order is published to topic `orders`, consumed again and stored, like a kitchen picking up orders from a
 till. Delete it with the slice, keep this guide.
 
+The rules behind it (channels and topics, unprocessable and invalid messages, sending) are defined in the TTA
+repo: [Kafka](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#rules). This guide
+shows how this project realises them.
+
 ## What is generated
 
 - **Use case in `core`:** `OrderHandler.submit(Order)` publishes through the port `OrderSPI`;
@@ -17,7 +21,9 @@ till. Delete it with the slice, keep this guide.
   `mp.messaging.incoming.orders-in.*`). Dev Services creates topic `orders` up front, and dev and test read from the
   earliest offset, so a message sent before the consumer joined is not lost.
 - **Dead-letter topic:** messages that cannot be deserialized go to `orders-dlq` (`failure-strategy=dead-letter-queue`,
-  `fail-on-deserialization-failure=false`); a bad message never stops the channel.
+  `fail-on-deserialization-failure=false`); a bad message never stops the channel. A message whose retries run out
+  goes there too: this is the standard dead-letter queue, not fail-stop. When to choose which:
+  [Kafka: Trade-offs](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#trade-offs).
 {{#validation}}
 - **Validation:** a well-formed but invalid message (`Order.parse` returns `ParsedOrder.Invalid`) is logged as
   `ORDER_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)

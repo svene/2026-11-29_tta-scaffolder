@@ -319,8 +319,7 @@ class HtmxHonoConventionsTest {
 	@Test
 	void htmx_hono_guide_stays_linked_from_the_architecture_section() {
 		Matcher section = Pattern.compile("(?ms)^## Architecture$(.*?)(?=^## |\\z)").matcher(read(ROOT.resolve("README.md")));
-		assertTrue(section.find() && section.group(1).contains("2026-09-03_hypermedia-quarkus-browser-hono/")
-				&& section.group(1).contains("/architecture.md)"),
+		assertTrue(section.find() && section.group(1).contains("/docs/techniques/htmx-hono/README.md)"),
 			"README.md's ## Architecture section no longer links the htmx + Hono frontend guide; restore the link");
 	}
 

@@ -216,7 +216,7 @@ class PlaywrightConventionsTest {
 	@Test
 	void end_to_end_guide_stays_linked_from_the_architecture_section() {
 		Matcher section = Pattern.compile("(?ms)^## Architecture$(.*?)(?=^## |\\z)").matcher(read(ROOT.resolve("README.md")));
-		assertTrue(section.find() && section.group(1).contains("/development.md#end-to-end-tests)"),
+		assertTrue(section.find() && section.group(1).contains("/docs/techniques/e2e-testing/README.md)"),
 			"README.md's ## Architecture section no longer links the end-to-end tests guide; restore the link");
 	}
 
