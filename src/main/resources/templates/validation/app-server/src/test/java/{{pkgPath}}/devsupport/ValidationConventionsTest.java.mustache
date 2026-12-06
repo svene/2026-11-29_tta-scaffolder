@@ -42,7 +42,7 @@ class ValidationConventionsTest {
 	void validation_guide_stays_linked_from_the_architecture_section() throws IOException {
 		Matcher section = ARCHITECTURE_SECTION.matcher(Files.readString(ROOT.resolve("README.md")));
 		assertTrue(section.find(), "README.md has no \"## Architecture\" section; restore it");
-		assertTrue(section.group(1).contains("/validation.md)"),
-			"the \"## Architecture\" section of README.md no longer links the input validation guide (validation.md); restore the link");
+		assertTrue(section.group(1).contains("/docs/techniques/validation/README.md)"),
+			"the \"## Architecture\" section of README.md no longer links the input validation guide (docs/techniques/validation/README.md in the tta repo); restore the link");
 	}
 }
