@@ -1,0 +1,3 @@
+# The no-constraints rule fails, naming the planted Wire type.
+inbound_adapters_declare_no_constraints
+ReservationRequest

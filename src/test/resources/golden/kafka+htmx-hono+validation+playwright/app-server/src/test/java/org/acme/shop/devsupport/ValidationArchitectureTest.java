@@ -127,7 +127,7 @@ class ValidationArchitectureTest {
 	}
 
 	/**
-	 * The domain value owns its constraints. {@code @Valid} or a constraint on a receiver's parameter or a wire DTO
+	 * The domain value owns its constraints. {@code @Valid} or a constraint on a receiver's parameter or its Wire type
 	 * would check a second, drifting copy of them, and would answer with Bean Validation's own 400 instead of the
 	 * reported violations of {@code parse(...)}.
 	 */
