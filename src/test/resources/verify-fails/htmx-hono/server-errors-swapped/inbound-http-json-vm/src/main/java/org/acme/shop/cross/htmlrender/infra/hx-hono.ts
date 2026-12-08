@@ -36,9 +36,15 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 				failed(elt, `Server error (${status}). Please try again.`);
 				return;
 			}
+			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
+			// Problem details (a 404 or 405, say): htmx 4 swaps a 4xx, so stop it. The banner never shows `detail`.
+			if (contentType.includes("application/problem+json")) {
+				ctx.swap = "none";
+				failed(elt, `Request failed (${status}). Please try again.`);
+				return;
+			}
 			succeeded(elt);
 			if (!ctx.text) return;
-			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
 			if (!contentType.includes("application/json")) return;
 			const envelope = JSON.parse(ctx.text);
 			if (typeof envelope?.route !== "string") return; // JSON, but not an envelope: leave it alone

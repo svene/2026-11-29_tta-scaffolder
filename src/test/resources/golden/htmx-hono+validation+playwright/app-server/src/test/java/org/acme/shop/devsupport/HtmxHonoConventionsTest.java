@@ -221,14 +221,22 @@ class HtmxHonoConventionsTest {
 				+ " envelopes are JSON");
 	}
 
-	/** A 5xx body is an error page: swapped into a component it replaces the UI; the banner shows it instead. */
+	/**
+	 * A 5xx body is an error page, and problem details are JSON: swapped into a component either replaces the UI; the
+	 * banner shows them instead. For problem details this checks only that the extension names the media type and
+	 * stops a swap; that the two belong together is for review.
+	 */
 	@Test
 	void server_errors_show_the_error_banner() {
 		Path extension = HTMLRENDER.resolve("infra/hx-hono.ts");
 		Path index = WEB_RESOURCES.resolve("index.html");
 		List<String> problems = new ArrayList<>();
-		if (!Pattern.compile("noSwap\\s*=[^;]*[\"']5xx[\"']").matcher(withoutComments(read(extension))).find()) {
+		String code = withoutComments(read(extension));
+		if (!Pattern.compile("noSwap\\s*=[^;]*[\"']5xx[\"']").matcher(code).find()) {
 			problems.add(ROOT.relativize(extension) + " no longer adds \"5xx\" to htmx.config.noSwap");
+		}
+		if (!code.contains("\"application/problem+json\"") || !Pattern.compile("\\.swap\\s*=\\s*[\"']none[\"']").matcher(code).find()) {
+			problems.add(ROOT.relativize(extension) + " no longer stops the swap of an application/problem+json response");
 		}
 		if (!Pattern.compile("\\bid\\s*=\\s*\"error-banner\"").matcher(read(index)).find()) {
 			problems.add(ROOT.relativize(index) + " has no element with id=\"error-banner\"");
