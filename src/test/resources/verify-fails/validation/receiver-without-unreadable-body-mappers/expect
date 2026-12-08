@@ -1,0 +1,3 @@
+# A receiver that reads a body but declares no unreadable-body mappers fails, naming the planted class.
+json_api_receivers_map_unreadable_bodies
+EchoReceiver does not declare a @ServerExceptionMapper method for MismatchedInputException

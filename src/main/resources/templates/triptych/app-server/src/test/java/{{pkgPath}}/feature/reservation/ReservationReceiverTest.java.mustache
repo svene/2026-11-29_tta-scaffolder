@@ -88,4 +88,36 @@ class ReservationReceiverTest {
             .body("errors.pointer", contains("#"))
             .body("errors.detail", contains("must not be empty"));
     }
+
+    @Test
+    void rejects_invalidJson_asInvalidInput() {
+        given().contentType("application/json").body("{\"name\": \"guest\"")
+            .when().post("/api/reservations")
+            .then().statusCode(400)
+            .contentType("application/problem+json")
+            .body("type", is("https://example.org/problems/invalid-input"))
+            .body("errors.pointer", contains("#"))
+            .body("errors.detail", contains("must be valid JSON"));
+    }
+
+    @Test
+    void rejects_objectWhereAValueBelongs_withItsPointer() {
+        given().contentType("application/json").body("{\"name\": \"guest\", \"persons\": {}}")
+            .when().post("/api/reservations")
+            .then().statusCode(400)
+            .contentType("application/problem+json")
+            .body("type", is("https://example.org/problems/invalid-input"))
+            .body("errors.pointer", contains("#/persons"))
+            .body("errors.detail", contains("must be a single value"));
+    }
+
+    @Test
+    void rejects_topLevelArray_withPointerToTheWholeBody() {
+        given().contentType("application/json").body("[]")
+            .when().post("/api/reservations")
+            .then().statusCode(400)
+            .contentType("application/problem+json")
+            .body("errors.pointer", contains("#"))
+            .body("errors.detail", contains("must be a single value"));
+    }
 }

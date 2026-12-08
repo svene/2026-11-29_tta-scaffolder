@@ -1,15 +1,19 @@
 package {{package}}.feature.reservation;
 
+import {{package}}.cross.jsonapi.JsonInputErrors;
 import {{package}}.cross.jsonapi.ProblemResponse;
 import {{package}}.cross.validation.FieldViolation;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +50,20 @@ public class ReservationReceiver {
         return Response.status(Response.Status.CREATED)
             .entity(new AcceptedJson(reservationHandler.accept(new Reservation(request.name(), persons))))
             .build();
+    }
+
+    // Deserialization errors: the body never reached this class's methods. Not validation. Declared inside the class,
+    // so they apply to it only.
+    @ServerExceptionMapper
+    public Response mapMismatchedInput(MismatchedInputException e) {
+        return ProblemResponse.invalidInput(LOG, "JSON_UNREADABLE", JsonInputErrors.of(e));
+    }
+
+    @ServerExceptionMapper
+    public Response mapWebApplicationException(WebApplicationException e) {
+        return JsonInputErrors.of(e)
+            .map(violations -> ProblemResponse.invalidInput(LOG, "JSON_UNREADABLE", violations))
+            .orElseGet(e::getResponse);
     }
 
     /**

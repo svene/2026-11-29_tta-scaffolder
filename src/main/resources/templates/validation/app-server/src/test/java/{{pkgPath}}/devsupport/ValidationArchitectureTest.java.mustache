@@ -51,6 +51,11 @@ class ValidationArchitectureTest {
 	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.jsonapi.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
+	private static final String SERVER_EXCEPTION_MAPPER = "org.jboss.resteasy.reactive.server.ServerExceptionMapper";
+	private static final String MISMATCHED_INPUT = "com.fasterxml.jackson.databind.exc.MismatchedInputException";
+	private static final String WEB_APPLICATION_EXCEPTION = "jakarta.ws.rs.WebApplicationException";
+	private static final List<String> BODY_METHODS = List.of("jakarta.ws.rs.POST", "jakarta.ws.rs.PUT", "jakarta.ws.rs.PATCH");
+
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
 		location -> !location.isJar() || location.contains(PKG_ROOT_PATH);
 
@@ -66,6 +71,20 @@ class ValidationArchitectureTest {
 		javaClass -> javaClass.getSource()
 			.map(source -> JSON_API_MODULE_PATH.matcher(source.getUri().toString()).find())
 			.orElse(false)
+	);
+
+	/**
+	 * Has a {@code @POST}, {@code @PUT} or {@code @PATCH} method with a parameter that has no JAX-RS annotation:
+	 * the request body.
+	 */
+	private static final DescribedPredicate<JavaClass> READ_A_REQUEST_BODY = DescribedPredicate.describe(
+		"read a request body",
+		javaClass -> javaClass.getMethods().stream()
+			.filter(method -> BODY_METHODS.stream().anyMatch(method::isAnnotatedWith))
+			.flatMap(method -> method.getParameters().stream())
+			.anyMatch(parameter -> parameter.getAnnotations().stream()
+				.map(annotation -> annotation.getRawType().getName())
+				.noneMatch(name -> name.startsWith("jakarta.ws.rs.") || name.startsWith("org.jboss.resteasy.reactive.")))
 	);
 
 	/** A domain value: implements a {@code Parsed*} interface, but is not that interface's own {@code Invalid}. */
@@ -190,6 +209,34 @@ class ValidationArchitectureTest {
 					.orElse(false);
 				events.add(new SimpleConditionEvent(javaClass, names, javaClass.getName()
 					+ (names ? " names " : " does not name ") + PROBLEM_JSON));
+			}
+		};
+	}
+
+	/**
+	 * A body Jackson cannot read fails before the method runs, so only an exception mapper can answer it. Each
+	 * receiver that reads a body declares the two unreadable-body mappers inside the class (a global one would also
+	 * catch the HTML modules' errors), so the answer is the same problem details as its invalid branch.
+	 */
+	@Test
+	void json_api_receivers_map_unreadable_bodies() {
+		classes().that(RESIDE_IN_JSON_API_MODULE).and(READ_A_REQUEST_BODY)
+			.should(declareAServerExceptionMapperFor(MISMATCHED_INPUT))
+			.andShould(declareAServerExceptionMapperFor(WEB_APPLICATION_EXCEPTION))
+			.because("an unreadable body is answered by JsonInputErrors through ProblemResponse.invalidInput, see the \"Input validation\" link in README.md")
+			.check(importedClasses);
+	}
+
+	private static ArchCondition<JavaClass> declareAServerExceptionMapperFor(String exceptionType) {
+		String simpleName = exceptionType.substring(exceptionType.lastIndexOf('.') + 1);
+		return new ArchCondition<>("declare a @ServerExceptionMapper method for " + simpleName) {
+			@Override
+			public void check(JavaClass javaClass, ConditionEvents events) {
+				boolean found = javaClass.getMethods().stream()
+					.filter(method -> method.isAnnotatedWith(SERVER_EXCEPTION_MAPPER))
+					.anyMatch(method -> method.getRawParameterTypes().stream().anyMatch(type -> type.getName().equals(exceptionType)));
+				events.add(new SimpleConditionEvent(javaClass, found, javaClass.getName()
+					+ (found ? " declares" : " does not declare") + " a @ServerExceptionMapper method for " + simpleName));
 			}
 		};
 	}
