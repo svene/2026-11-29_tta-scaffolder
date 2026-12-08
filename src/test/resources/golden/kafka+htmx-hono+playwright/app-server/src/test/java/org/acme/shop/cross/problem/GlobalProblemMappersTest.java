@@ -62,9 +62,41 @@ class GlobalProblemMappersTest {
             .body("$", not(hasKey("detail")));
     }
 
+    /** A caller that accepts only problem details cannot get the endpoint's application/json, but gets its 406 as them. */
+    @Test
+    void problemJsonOnlyCaller_isNotAcceptable_asProblemDetails() {
+        given().accept("application/problem+json")
+            .when().get("/test/failing")
+            .then().statusCode(406)
+            .contentType("application/problem+json")
+            .body("type", is("about:blank"))
+            .body("title", is("Not Acceptable"))
+            .body("status", is(406));
+    }
+
+    @Test
+    void wrongContentType_isUnsupportedMediaType_forAJsonCaller() {
+        given().accept("application/json").contentType("text/plain").body("name=guest")
+            .when().post("/api/reservations")
+            .then().statusCode(415)
+            .contentType("application/problem+json")
+            .body("type", is("about:blank"))
+            .body("title", is("Unsupported Media Type"))
+            .body("status", is(415));
+    }
+
     @Test
     void htmlCaller_isLeftAlone() {
         given().accept("text/html,application/xhtml+xml,*/*;q=0.8")
+            .when().get("/api/no-such-resource")
+            .then().statusCode(404)
+            .header("Content-Type", not(startsWith("application/problem+json")));
+    }
+
+    /** curl's default: a wildcard alone is no JSON caller. */
+    @Test
+    void wildcardCaller_isLeftAlone() {
+        given().accept("*/*")
             .when().get("/api/no-such-resource")
             .then().statusCode(404)
             .header("Content-Type", not(startsWith("application/problem+json")));

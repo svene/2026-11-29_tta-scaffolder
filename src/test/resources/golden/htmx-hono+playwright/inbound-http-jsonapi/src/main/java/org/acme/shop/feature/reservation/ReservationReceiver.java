@@ -63,7 +63,7 @@ public class ReservationReceiver {
     public Response mapWebApplicationException(WebApplicationException e) {
         return JsonInputErrors.of(e)
             .map(violations -> ProblemResponse.invalidInput(LOG, "JSON_UNREADABLE", violations))
-            .orElseGet(e::getResponse);
+            .orElseGet(() -> ProblemResponse.aboutBlank(e.getResponse().getStatusInfo()));
     }
 
     /**

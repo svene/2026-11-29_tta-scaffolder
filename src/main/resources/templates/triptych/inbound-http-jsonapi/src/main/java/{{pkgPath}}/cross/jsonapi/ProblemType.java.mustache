@@ -5,7 +5,7 @@ import java.net.URI;
 /**
  * The closed set of the application's own problem types. A client switches on the type's URI, never on text, so a
  * URI never changes once published; no page needs to exist at it. Errors whose status says it all (404, 405, 500)
- * use {@code about:blank} instead. A new Business rule adds its constant here, with status 409.
+ * use {@code about:blank} instead, through {@link ProblemResponse#aboutBlank}. A new Business rule adds its constant here, with status 409.
  */
 public enum ProblemType {
     INVALID_INPUT(400, "invalid-input", "Invalid input");

@@ -1,8 +1,14 @@
 package {{package}}.feature.reservation;
 
+import {{package}}.cross.jsonapi.ProblemDetail;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -119,5 +125,20 @@ class ReservationReceiverTest {
             .contentType("application/problem+json")
             .body("errors.pointer", contains("#"))
             .body("errors.detail", contains("must be a single value"));
+    }
+
+    /**
+     * Any other WebApplicationException thrown inside the class reaches the class's own mapper, not the global one, so
+     * that mapper answers it as problem details too, whatever the caller accepts. No request makes this receiver
+     * throw one (an unknown sub-path or a wrong content type is answered by the global mappers), so the mapper is
+     * called directly.
+     */
+    @Test
+    void otherWebApplicationException_isAboutBlankProblemDetails() {
+        Response response = new ReservationReceiver().mapWebApplicationException(new NotFoundException());
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(response.getMediaType()).hasToString("application/problem+json");
+        assertThat(response.getEntity())
+            .isEqualTo(new ProblemDetail(URI.create("about:blank"), "Not Found", 404, null, null, Map.of()));
     }
 }

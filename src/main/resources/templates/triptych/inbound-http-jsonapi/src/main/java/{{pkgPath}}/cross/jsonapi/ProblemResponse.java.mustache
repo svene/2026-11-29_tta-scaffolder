@@ -5,6 +5,7 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jboss.logging.Logger;
 
+import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +13,7 @@ import java.util.Map;
 /**
  * The error branch of every receiver of the JSON API: logs the event at WARN on the receiver's logger, then answers
  * {@link ProblemDetail problem details} with the type's status. The only class of this module that builds an error
- * response.
+ * response; {@link #aboutBlank} is also the body of the application's global mappers.
  */
 public final class ProblemResponse {
 
@@ -47,6 +48,16 @@ public final class ProblemResponse {
         log.warnf("%s %s", event, extensions);
         ProblemDetail body = new ProblemDetail(type.uri(baseUri()), type.title(), type.status(), null, null, extensions);
         return Response.status(type.status()).type(MEDIA_TYPE).entity(body).build();
+    }
+
+    /**
+     * An error whose status says it all ({@code 404}, {@code 405}, {@code 406}, {@code 415}, {@code 500}, ...): the type
+     * {@code about:blank}, the reason phrase as title, no detail. Not logged here: the caller decides.
+     */
+    public static Response aboutBlank(Response.StatusType status) {
+        ProblemDetail body = new ProblemDetail(URI.create("about:blank"), status.getReasonPhrase(), status.getStatusCode(),
+            null, null, Map.of());
+        return Response.status(status.getStatusCode()).type(MEDIA_TYPE).entity(body).build();
     }
 
     /** A JSON Pointer in URI-fragment form: {@code #/persons}, {@code #/items/1/quantity}, {@code #} for the whole body. */

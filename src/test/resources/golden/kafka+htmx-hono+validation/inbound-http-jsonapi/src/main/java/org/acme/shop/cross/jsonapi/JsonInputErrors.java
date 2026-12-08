@@ -28,7 +28,8 @@ public final class JsonInputErrors {
 
     /**
      * Quarkus wraps JSON it cannot tokenize in a {@code WebApplicationException}: that is "must be valid JSON" for the
-     * whole body. Any other one (a 404, a 405, ...) is empty, so the caller keeps its own response.
+     * whole body. Any other one (a 404, a 406, ...) is empty, so the caller answers it with
+     * {@link ProblemResponse#aboutBlank}.
      */
     public static Optional<List<FieldViolation>> of(WebApplicationException e) {
         return switch (e.getCause()) {
