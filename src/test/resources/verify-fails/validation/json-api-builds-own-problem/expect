@@ -1,0 +1,3 @@
+# The ProblemResponse rule fails on the media type alone, naming the planted class.
+json_api_answers_errors_through_problem_response
+ReservationProblem.*application/problem\+json

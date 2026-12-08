@@ -24,6 +24,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -44,7 +48,8 @@ class ValidationArchitectureTest {
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
 	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
 	private static final String CONSTRUCTOR_VALIDATION = PKG_ROOT + ".cross.validation.ConstructorValidation";
-	private static final String BAD_REQUEST = PKG_ROOT + ".cross.jsonapi.BadRequest";
+	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.jsonapi.ProblemResponse";
+	private static final String PROBLEM_JSON = "application/problem+json";
 
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
 		location -> !location.isJar() || location.contains(PKG_ROOT_PATH);
@@ -135,9 +140,8 @@ class ValidationArchitectureTest {
 	}
 
 	/**
-	 * Boundaries turn violations into fields and messages only through {@code FieldViolation.of} (or
-	 * {@code ViolationJson.of} and {@code FormErrors.of}, which use it), so every boundary names the fields the same way
-	 * and in the same order.
+	 * Boundaries turn violations into paths and messages only through {@code FieldViolation.of} (or
+	 * {@code FormErrors.of}, which uses it), so every boundary names the values the same way and in the same order.
 	 */
 	@Test
 	void inbound_adapters_map_violations_through_the_shared_mappers() {
@@ -146,26 +150,48 @@ class ValidationArchitectureTest {
 				"a method of ConstraintViolation or of its property path, called or referenced",
 				(JavaAccess<?> access) -> access.getTargetOwner().getName().equals("jakarta.validation.ConstraintViolation")
 					|| access.getTargetOwner().getName().startsWith("jakarta.validation.Path")))
-			.because("violations are mapped by FieldViolation.of, ViolationJson.of or FormErrors.of")
+			.because("violations are mapped by FieldViolation.of or FormErrors.of")
 			.check(importedClasses);
 	}
 
 	/**
-	 * The JSON API answers invalid input with one shape and one log line, from {@code BadRequest.of}. Sees
-	 * {@code Response.Status.BAD_REQUEST} and {@code BadRequestException}; a literal {@code status(400)} is not seen.
+	 * The JSON API answers errors with one shape, problem details, and one log line, from {@code ProblemResponse}.
+	 * Sees {@code Response.Status.BAD_REQUEST} and {@code CONFLICT}, {@code BadRequestException} and the string
+	 * {@code "application/problem+json"}; a literal {@code status(400)} is not seen.
 	 */
 	@Test
-	void json_api_answers_bad_requests_through_bad_request() {
-		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(BAD_REQUEST)
+	void json_api_answers_errors_through_problem_response() {
+		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE)
 			.should().accessFieldWhere(DescribedPredicate.describe(
-				"Response.Status.BAD_REQUEST",
+				"Response.Status.BAD_REQUEST or CONFLICT",
 				(JavaFieldAccess access) -> access.getTargetOwner().isEquivalentTo(jakarta.ws.rs.core.Response.Status.class)
-					&& access.getName().equals("BAD_REQUEST")))
+					&& List.of("BAD_REQUEST", "CONFLICT").contains(access.getName())))
 			.orShould().callConstructorWhere(DescribedPredicate.describe(
 				"a constructor of BadRequestException",
 				(JavaConstructorCall call) -> call.getTargetOwner().isAssignableTo(jakarta.ws.rs.BadRequestException.class)))
-			.because("a 400 of the JSON API comes from BadRequest.of, which logs the <OP>_INVALID event and answers the violations")
+			.orShould(nameTheProblemJsonMediaType())
+			.because("an error of the JSON API comes from ProblemResponse, which logs the <OP>_… event and answers problem details")
 			.check(importedClasses);
+	}
+
+	/** The media type as a string constant in the class's constant pool, e.g. in {@code @Produces} or {@code type(...)}. */
+	private static ArchCondition<JavaClass> nameTheProblemJsonMediaType() {
+		return new ArchCondition<>("name \"" + PROBLEM_JSON + "\"") {
+			@Override
+			public void check(JavaClass javaClass, ConditionEvents events) {
+				boolean names = javaClass.getSource()
+					.map(source -> {
+						try (InputStream in = source.getUri().toURL().openStream()) {
+							return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains(PROBLEM_JSON);
+						} catch (IOException e) {
+							throw new UncheckedIOException(e);
+						}
+					})
+					.orElse(false);
+				events.add(new SimpleConditionEvent(javaClass, names, javaClass.getName()
+					+ (names ? " names " : " does not name ") + PROBLEM_JSON));
+			}
+		};
 	}
 
 	private static ArchCondition<JavaClass> declareAStaticParseReturningTheirParsedInterface() {

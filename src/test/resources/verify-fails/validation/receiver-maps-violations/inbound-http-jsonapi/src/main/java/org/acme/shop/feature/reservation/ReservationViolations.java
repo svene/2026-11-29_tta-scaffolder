@@ -5,7 +5,7 @@ import jakarta.validation.ConstraintViolation;
 import java.util.List;
 import java.util.Set;
 
-/** Planted: maps violations itself instead of through ViolationJson.of. */
+/** Planted: maps violations itself instead of through FieldViolation.of. */
 final class ReservationViolations {
 
     private ReservationViolations() {

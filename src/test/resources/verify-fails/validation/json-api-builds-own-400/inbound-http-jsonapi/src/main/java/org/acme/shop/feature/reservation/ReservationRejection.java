@@ -2,7 +2,7 @@ package org.acme.shop.feature.reservation;
 
 import jakarta.ws.rs.core.Response;
 
-/** Planted: a 400 built by hand instead of through BadRequest.of. */
+/** Planted: a 400 built by hand instead of through ProblemResponse.invalidInput. */
 final class ReservationRejection {
 
     private ReservationRejection() {

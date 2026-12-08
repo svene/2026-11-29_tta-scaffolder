@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 /** Drives the reservation slice end to end: HTTP -> ReservationReceiver (inbound-http-jsonapi) -> ReservationHandler (core). */
 @QuarkusTest
@@ -32,12 +34,19 @@ class ReservationReceiverTest {
     }
 
     @Test
-    void rejects_everyViolation_withFieldAndMessage() {
+    void rejects_everyViolation_withPointerAndDetail() {
         given().contentType("application/json").body("{\"name\": \" \", \"persons\": \"abc\"}")
             .when().post("/api/reservations")
             .then().statusCode(400)
-            .body("field", contains("name", "persons"))
-            .body("message", contains("must not be blank", "must be a number"));
+            .contentType("application/problem+json")
+            .body("type", is("https://example.org/problems/invalid-input"))
+            .body("title", is("Invalid input"))
+            .body("status", is(400))
+            .body("$", not(hasKey("detail")))
+            .body("$", not(hasKey("instance")))
+            .body("$", not(hasKey("extensions")))
+            .body("errors.pointer", contains("#/name", "#/persons"))
+            .body("errors.detail", contains("must not be blank", "must be a number"));
     }
 
     @Test
@@ -45,8 +54,9 @@ class ReservationReceiverTest {
         given().contentType("application/json").body("{\"name\": \"guest\", \"persons\": 0}")
             .when().post("/api/reservations")
             .then().statusCode(400)
-            .body("field", contains("persons"))
-            .body("message", contains("must be greater than 0"));
+            .contentType("application/problem+json")
+            .body("errors.pointer", contains("#/persons"))
+            .body("errors.detail", contains("must be greater than 0"));
     }
 
     @Test
@@ -54,8 +64,9 @@ class ReservationReceiverTest {
         given().contentType("application/json").body("{\"name\": \"rejected-guest\", \"persons\": \"abc\"}")
             .when().post("/api/reservations")
             .then().statusCode(400)
-            .body("field", contains("persons"))
-            .body("message", contains("must be a number"));
+            .contentType("application/problem+json")
+            .body("errors.pointer", contains("#/persons"))
+            .body("errors.detail", contains("must be a number"));
         assertThat(reservationHandler.accepted()).extracting(Reservation::name).doesNotContain("rejected-guest");
     }
 
@@ -64,6 +75,17 @@ class ReservationReceiverTest {
         given().contentType("application/json").body("{}")
             .when().post("/api/reservations")
             .then().statusCode(400)
-            .body("field", contains("name", "persons"));
+            .contentType("application/problem+json")
+            .body("errors.pointer", contains("#/name", "#/persons"));
+    }
+
+    @Test
+    void rejects_emptyBody_withPointerToTheWholeBody() {
+        given().contentType("application/json")
+            .when().post("/api/reservations")
+            .then().statusCode(400)
+            .contentType("application/problem+json")
+            .body("errors.pointer", contains("#"))
+            .body("errors.detail", contains("must not be empty"));
     }
 }

@@ -1,7 +1,7 @@
 package {{package}}.feature.reservation;
 
-import {{package}}.cross.jsonapi.BadRequest;
-import {{package}}.cross.jsonapi.ViolationJson;
+import {{package}}.cross.jsonapi.ProblemResponse;
+import {{package}}.cross.validation.FieldViolation;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Inbound adapter of the reservation slice: translates HTTP requests into calls on {@link ReservationHandler}.
- * Invalid input is a 400 with {@code [{"field": ..., "message": ...}]}.
+ * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}.
  */
 @Path("/api/reservations")
 public class ReservationReceiver {
@@ -26,7 +26,7 @@ public class ReservationReceiver {
     @Inject
     ReservationHandler reservationHandler;
 
-    /** The wire shape: everything is text, so a non-number persons value is reported as a violation, not a 400 from Jackson. */
+    /** The Text wire type: every value is text, so a non-number persons value is reported as a violation, not a 400 from Jackson. */
     public record ReservationJson(String name, String persons) {
     }
 
@@ -38,9 +38,9 @@ public class ReservationReceiver {
     @Produces(MediaType.APPLICATION_JSON)
     public Response accept(ReservationJson request) {
         LOG.infof("RESERVATION_RECEIVED %s", request);
-        List<ViolationJson> violations = validate(request);
+        List<FieldViolation> violations = validate(request);
         if (!violations.isEmpty()) {
-            return BadRequest.of(LOG, "RESERVATION_INVALID", violations);
+            return ProblemResponse.invalidInput(LOG, "RESERVATION_INVALID", violations);
         }
         int persons = Integer.parseInt(request.persons().strip());
         return Response.status(Response.Status.CREATED)
@@ -52,21 +52,21 @@ public class ReservationReceiver {
      * A demo check on plain Strings; empty means valid. The validation Technique replaces it with Reservation.parse();
      * a real feature parses its input into a domain value the same way.
      */
-    static List<ViolationJson> validate(ReservationJson request) {
+    static List<FieldViolation> validate(ReservationJson request) {
         if (request == null) {
-            return List.of(new ViolationJson("body", "must not be empty"));
+            return List.of(new FieldViolation(List.of(), "must not be empty"));
         }
-        List<ViolationJson> violations = new ArrayList<>();
+        List<FieldViolation> violations = new ArrayList<>();
         if (request.name() == null || request.name().isBlank()) {
-            violations.add(new ViolationJson("name", "must not be blank"));
+            violations.add(new FieldViolation(List.of("name"), "must not be blank"));
         }
         String persons = request.persons() == null ? "" : request.persons().strip();
         if (persons.isEmpty()) {
-            violations.add(new ViolationJson("persons", "must not be blank"));
+            violations.add(new FieldViolation(List.of("persons"), "must not be blank"));
         } else if (!persons.matches("[+-]?\\d{1,9}")) {
-            violations.add(new ViolationJson("persons", "must be a number"));
+            violations.add(new FieldViolation(List.of("persons"), "must be a number"));
         } else if (Integer.parseInt(persons) <= 0) {
-            violations.add(new ViolationJson("persons", "must be greater than 0"));
+            violations.add(new FieldViolation(List.of("persons"), "must be greater than 0"));
         }
         return violations;
     }

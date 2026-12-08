@@ -1,7 +1,7 @@
 package org.acme.shop.feature.reservation;
 
-import org.acme.shop.cross.jsonapi.BadRequest;
-import org.acme.shop.cross.jsonapi.ViolationJson;
+import org.acme.shop.cross.jsonapi.ProblemResponse;
+import org.acme.shop.cross.validation.FieldViolation;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Inbound adapter of the reservation slice: translates HTTP requests into calls on {@link ReservationHandler}.
  * Untrusted input becomes a {@link Reservation} only through {@link Reservation#parse}; a violation is a 400 with
- * {@code [{"field": ..., "message": ...}]}, never an exception. No {@code @Valid} here: the domain value owns
+ * problem details of the type {@code invalid-input}, built by {@link ProblemResponse}, never an exception. No {@code @Valid} here: the domain value owns
  * its constraints.
  */
 @Path("/api/reservations")
@@ -27,7 +27,7 @@ public class ReservationReceiver {
     @Inject
     ReservationHandler reservationHandler;
 
-    /** The wire shape: everything is text, so a non-number persons value is reported as a violation, not a 400 from Jackson. */
+    /** The Text wire type: every value is text, so a non-number persons value is reported as a violation, not a 400 from Jackson. */
     public record ReservationJson(String name, String persons) {
     }
 
@@ -40,13 +40,13 @@ public class ReservationReceiver {
     public Response accept(ReservationJson request) {
         LOG.infof("RESERVATION_RECEIVED %s", request);
         if (request == null) {
-            return BadRequest.of(LOG, "RESERVATION_INVALID", List.of(new ViolationJson("body", "must not be empty")));
+            return ProblemResponse.invalidInput(LOG, "RESERVATION_INVALID", List.of(new FieldViolation(List.of(), "must not be empty")));
         }
         return switch (Reservation.parse(request.name(), request.persons())) {
             case Reservation reservation -> Response.status(Response.Status.CREATED)
                 .entity(new AcceptedJson(reservationHandler.accept(reservation)))
                 .build();
-            case ParsedReservation.Invalid invalid -> BadRequest.of(LOG, "RESERVATION_INVALID", ViolationJson.of(invalid.violations()));
+            case ParsedReservation.Invalid invalid -> ProblemResponse.invalidInput(LOG, "RESERVATION_INVALID", FieldViolation.of(invalid.violations()));
         };
     }
 }
