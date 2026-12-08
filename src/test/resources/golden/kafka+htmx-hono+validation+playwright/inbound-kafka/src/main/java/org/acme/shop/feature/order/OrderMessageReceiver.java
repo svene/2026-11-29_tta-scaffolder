@@ -39,7 +39,8 @@ public class OrderMessageReceiver {
         rejectUnprocessable(message);
         switch (Order.parse(message.item(), message.quantity())) {
             case Order order -> orderHandler.receive(order);
-            case ParsedOrder.Invalid invalid -> LOG.warnf("ORDER_INVALID %s: %s", message, FieldViolation.of(invalid.violations()));
+            case ParsedOrder.Invalid invalid -> LOG.warnf("ORDER_INVALID %s: %s", message, FieldViolation.of(invalid.violations()).stream()
+                .map(v -> v.field() + ": " + v.message()).toList());
         }
     }
 
