@@ -7,15 +7,18 @@
   <!-- Bulma, vendored at a versioned path like htmx. Bulma 1 follows the OS dark mode; set data-theme="light" on
        <html> to opt out. -->
   <link rel="stylesheet" href="/css/bulma/1.0.4/bulma.min.css">
-  <!-- htmx, then the hono extension bundle: in this order and not deferred, so the extension is registered before
-       htmx processes the page (see cross/htmlrender/infra/hx-hono.ts). -->
+  <!-- A field the user has edited or submitted and that is invalid, whether the browser or the server found it
+       (the form-problems extension). -->
+  <style>.input:user-invalid { border-color: var(--bulma-danger); }</style>
+  <!-- htmx, then the bundle of the hono and form-problems extensions: in this order and not deferred, so the
+       extensions are registered before htmx processes the page (see cross/htmlrender/infra/hx-hono.ts). -->
   <script src="/js/htmx/4.0.2/htmx.js"></script>
   <script src="/js/hono/hx-hono.js"></script>
   <script src="/js/dev-reload.js"></script>
   <script src="/js/ui-events.js" defer></script>
 </head>
-<!-- hx-ext documents the extension; htmx 4 extensions apply to the whole page anyway -->
-<body hx-ext="hono">
+<!-- hx-ext documents the extensions; htmx 4 extensions apply to the whole page anyway -->
+<body hx-ext="hono, form-problems">
   <section class="section">
     <div class="container">
       <div id="error-banner" class="notification is-danger" role="alert" hidden></div>

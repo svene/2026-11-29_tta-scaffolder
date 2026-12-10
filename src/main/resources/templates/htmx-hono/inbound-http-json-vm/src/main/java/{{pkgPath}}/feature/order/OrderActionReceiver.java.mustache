@@ -2,9 +2,9 @@
 package {{package}}.feature.order;
 
 import {{package}}.cross.htmlrender.app.UiEventName;
-import {{package}}.cross.htmlrender.app.UiRouteName;
 import {{package}}.cross.htmlrender.infra.HtmxHeaders;
-import {{package}}.cross.htmlrender.infra.UiResponse;
+import {{package}}.cross.problem.ProblemResponse;
+import {{package}}.cross.validation.FieldViolation;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -15,14 +15,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The order slice's mutation, for the htmx UI: submits an order, which OrderHandler publishes to Kafka. A success is 204
  * plus an HX-Trigger event the form re-fetches on; the order only shows up in the kitchen's list once it comes back from
- * Kafka (OrderReceived, pushed over server-sent events). Invalid input is a 400 whose {route, vm} envelope re-renders the
- * form with the submitted values and their errors.
+ * Kafka (OrderReceived, pushed over server-sent events). Invalid input is a 400 with problem details of the type
+ * {@code invalid-input} from {@link ProblemResponse}; the browser's form-problems extension shows each violation on its
+ * field, and nothing is swapped. A Business rule would answer its own problem type, a 409, the same way.
  */
 @Path("/orders")
 public class OrderActionReceiver {
@@ -37,13 +38,9 @@ public class OrderActionReceiver {
 	@Produces(MediaType.APPLICATION_JSON)
 	public Response submit(@FormParam("item") String item, @FormParam("quantity") String quantity) {
 		LOG.infof("ORDER_FORM_RECEIVED item=%s quantity=%s", item, quantity);
-		Map<String, String> errors = validate(item, quantity);
-		if (!errors.isEmpty()) {
-			LOG.warnf("ORDER_FORM_INVALID %s", errors);
-			var form = new OrderFormVM(item == null ? "" : item, quantity == null ? "" : quantity, errors);
-			return Response.status(Response.Status.BAD_REQUEST)
-				.entity(new UiResponse(UiRouteName.OrderForm, form))
-				.build();
+		List<FieldViolation> violations = validate(item, quantity);
+		if (!violations.isEmpty()) {
+			return ProblemResponse.invalidInput(LOG, "ORDER_FORM_INVALID", violations);
 		}
 		orderHandler.submit(new Order(item, Integer.parseInt(quantity.strip())));
 		return Response.noContent()
@@ -55,20 +52,20 @@ public class OrderActionReceiver {
 	 * A demo check on plain Strings; empty means valid. The validation Technique replaces it with Order.parse(); a real
 	 * feature's form parses its input into a domain value the same way.
 	 */
-	static Map<String, String> validate(String item, String quantity) {
-		Map<String, String> errors = new LinkedHashMap<>();
+	static List<FieldViolation> validate(String item, String quantity) {
+		List<FieldViolation> violations = new ArrayList<>();
 		if (item == null || item.isBlank()) {
-			errors.put("item", "must not be blank");
+			violations.add(new FieldViolation(List.of("item"), "must not be blank"));
 		}
 		String text = quantity == null ? "" : quantity.strip();
 		if (text.isEmpty()) {
-			errors.put("quantity", "must not be blank");
+			violations.add(new FieldViolation(List.of("quantity"), "must not be blank"));
 		} else if (!text.matches("[+-]?\\d{1,9}")) {
-			errors.put("quantity", "must be a number");
+			violations.add(new FieldViolation(List.of("quantity"), "must be a number"));
 		} else if (Integer.parseInt(text) <= 0) {
-			errors.put("quantity", "must be greater than 0");
+			violations.add(new FieldViolation(List.of("quantity"), "must be greater than 0"));
 		}
-		return errors;
+		return violations;
 	}
 }
 {{/kafka}}

@@ -19,9 +19,9 @@ public class OrderUiReceiver implements UiRouteSource {
 	@Override
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
-			UiRouteName.OrderPage, query -> new OrderPageVM(list(), OrderFormVM.empty()),
+			UiRouteName.OrderPage, query -> new OrderPageVM(list(), OrderFormVM.EMPTY),
 			UiRouteName.OrderList, query -> list(),
-			UiRouteName.OrderForm, query -> OrderFormVM.empty());
+			UiRouteName.OrderForm, query -> OrderFormVM.EMPTY);
 	}
 
 	private OrderListVM list() {

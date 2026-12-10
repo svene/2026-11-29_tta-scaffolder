@@ -1,7 +1,5 @@
 package org.acme.shop.cross.problem;
 
-import org.acme.shop.cross.jsonapi.ProblemDetail;
-import org.acme.shop.cross.jsonapi.ProblemResponse;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;

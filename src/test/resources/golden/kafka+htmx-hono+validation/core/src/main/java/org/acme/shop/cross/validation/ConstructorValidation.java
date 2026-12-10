@@ -5,6 +5,7 @@ package org.acme.shop.cross.validation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.metadata.ConstructorDescriptor;
 
 import java.lang.reflect.Constructor;
 import java.util.Set;
@@ -33,5 +34,11 @@ public final class ConstructorValidation {
 	/** Validates {@code args} against {@code constructor}'s parameter constraints, without invoking it. */
 	public static <T> Set<ConstraintViolation<T>> validateParameters(Constructor<T> constructor, Object... args) {
 		return VALIDATOR.forExecutables().validateConstructorParameters(constructor, args);
+	}
+
+	/** The parameter constraints of {@code constructor}; null if it has none. */
+	public static ConstructorDescriptor describe(Constructor<?> constructor) {
+		return VALIDATOR.getConstraintsForClass(constructor.getDeclaringClass())
+			.getConstraintsForConstructor(constructor.getParameterTypes());
 	}
 }

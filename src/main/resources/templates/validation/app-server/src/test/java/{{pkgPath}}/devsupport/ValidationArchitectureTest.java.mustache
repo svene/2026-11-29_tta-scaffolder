@@ -126,8 +126,8 @@ class ValidationArchitectureTest {
 	}
 
 	/**
-	 * Boundaries turn violations into paths and messages only through {@code FieldViolation.of} (or
-	 * {@code FormErrors.of}, which uses it), so every boundary names the values the same way and in the same order.
+	 * Boundaries turn violations into paths and messages only through {@code FieldViolation.of}, so every boundary
+	 * names the values the same way and in the same order.
 	 */
 	@Test
 	void inbound_adapters_map_violations_through_the_shared_mappers() {
@@ -136,7 +136,7 @@ class ValidationArchitectureTest {
 				"a method of ConstraintViolation or of its property path, called or referenced",
 				(JavaAccess<?> access) -> access.getTargetOwner().getName().equals("jakarta.validation.ConstraintViolation")
 					|| access.getTargetOwner().getName().startsWith("jakarta.validation.Path")))
-			.because("violations are mapped by FieldViolation.of or FormErrors.of")
+			.because("violations are mapped by FieldViolation.of")
 			.check(importedClasses);
 	}
 

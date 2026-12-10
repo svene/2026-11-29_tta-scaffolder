@@ -32,8 +32,9 @@ import java.util.stream.Stream;
  * Checks this project's "Triptych" architecture (see {@link TriptychArchitecture}). The Maven module graph
  * already enforces the hexagonal layering (core depends on no adapter module, adapters not on each other), but
  * it cannot see across features inside the shared core module, nor stop an inbound adapter from injecting an SPI.
- * Those two concerns are checked here, and the JSON API's error rules: every error of {@code inbound-http-jsonapi} is
- * problem details from {@code ProblemResponse}, and every receiver that reads a body answers an unreadable one.
+ * Those two concerns are checked here, and the error rules: every error of {@code inbound-http-jsonapi} and of
+ * {@code inbound-http-json-vm} is problem details from {@code ProblemResponse} ({@code inbound-http-problem}),
+ * and every receiver of the JSON API that reads a body answers an unreadable one.
  * <p>
  * Every module reaches app-server as a JAR dependency, so the scan must include project JARs: the predefined
  * DO_NOT_INCLUDE_JARS option would leave only app-server's own classes and make every rule vacuous.
@@ -43,7 +44,8 @@ class ArchitectureTest {
 	private static final String PKG_ROOT_PATH = "/" + PKG_ROOT.replace('.', '/') + "/";
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
 	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
-	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.jsonapi.ProblemResponse";
+	private static final Pattern JSON_VM_MODULE_PATH = Pattern.compile("/inbound-http-json-vm/");
+	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.problem.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
 	private static final String SERVER_EXCEPTION_MAPPER = "org.jboss.resteasy.reactive.server.ServerExceptionMapper";
@@ -67,12 +69,8 @@ class ArchitectureTest {
 			.orElse(false)
 	);
 
-	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = DescribedPredicate.describe(
-		"reside in inbound-http-jsonapi",
-		javaClass -> javaClass.getSource()
-			.map(source -> JSON_API_MODULE_PATH.matcher(source.getUri().toString()).find())
-			.orElse(false)
-	);
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = resideIn("inbound-http-jsonapi", JSON_API_MODULE_PATH);
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_VM_MODULE = resideIn("inbound-http-json-vm", JSON_VM_MODULE_PATH);
 
 	/**
 	 * A class (not an interface) that has, or implements an interface that has, a {@code @POST}, {@code @PUT} or
@@ -125,6 +123,15 @@ class ArchitectureTest {
 			.check(importedClasses);
 	}
 
+	private static DescribedPredicate<JavaClass> resideIn(String module, Pattern modulePath) {
+		return DescribedPredicate.describe(
+			"reside in " + module,
+			javaClass -> javaClass.getSource()
+				.map(source -> modulePath.matcher(source.getUri().toString()).find())
+				.orElse(false)
+		);
+	}
+
 	/**
 	 * The JSON API answers errors with one shape, problem details, and one log line, from {@code ProblemResponse}.
 	 * Sees {@code Response.Status.BAD_REQUEST} and {@code CONFLICT}, {@code BadRequestException} and the string
@@ -132,7 +139,23 @@ class ArchitectureTest {
 	 */
 	@Test
 	void json_api_answers_errors_through_problem_response() {
-		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE).and().areNotInterfaces()
+		answerErrorsThroughProblemResponse(RESIDE_IN_JSON_API_MODULE,
+			"an error of the JSON API comes from ProblemResponse, which logs the <OP>_… event and answers problem details");
+	}
+
+	/**
+	 * A failed Action of the view-model module answers the same problem details as the JSON API, from
+	 * {@code ProblemResponse}; the browser's form-problems extension shows them on the form's fields. Sees what
+	 * {@link #json_api_answers_errors_through_problem_response} sees.
+	 */
+	@Test
+	void json_vm_answers_errors_through_problem_response() {
+		answerErrorsThroughProblemResponse(RESIDE_IN_JSON_VM_MODULE,
+			"a failed Action answers problem details from ProblemResponse, which logs the <OP>_FORM_INVALID event");
+	}
+
+	private void answerErrorsThroughProblemResponse(DescribedPredicate<JavaClass> module, String reason) {
+		noClasses().that(module).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE).and().areNotInterfaces()
 			.should().accessFieldWhere(DescribedPredicate.describe(
 				"Response.Status.BAD_REQUEST or CONFLICT",
 				(JavaFieldAccess access) -> access.getTargetOwner().isEquivalentTo(jakarta.ws.rs.core.Response.Status.class)
@@ -141,7 +164,7 @@ class ArchitectureTest {
 				"a constructor of BadRequestException",
 				(JavaConstructorCall call) -> call.getTargetOwner().isAssignableTo(jakarta.ws.rs.BadRequestException.class)))
 			.orShould(nameTheProblemJsonMediaType())
-			.because("an error of the JSON API comes from ProblemResponse, which logs the <OP>_… event and answers problem details")
+			.because(reason)
 			.check(importedClasses);
 	}
 

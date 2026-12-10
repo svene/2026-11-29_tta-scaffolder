@@ -19,9 +19,9 @@ public class ReservationUiReceiver implements UiRouteSource {
 	@Override
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
-			UiRouteName.ReservationPage, query -> new ReservationPageVM(list(), ReservationFormVM.empty()),
+			UiRouteName.ReservationPage, query -> new ReservationPageVM(list(), ReservationFormVM.EMPTY),
 			UiRouteName.ReservationList, query -> list(),
-			UiRouteName.ReservationForm, query -> ReservationFormVM.empty());
+			UiRouteName.ReservationForm, query -> ReservationFormVM.EMPTY);
 	}
 
 	private ReservationListVM list() {

@@ -1,7 +1,7 @@
 package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.contract.InvalidInput;
-import org.acme.shop.cross.jsonapi.ProblemDetail;
+import org.acme.shop.cross.problem.ProblemDetail;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;

@@ -7,9 +7,9 @@ declare const htmx: any;
  * Registers the `hono` htmx 4 extension, which renders the Hono `html` templates of `routes` in the browser. Called
  * once, by the esbuild entry app/main.ts.
  *
- * `/uiroute/*` endpoints (and an action receiver's 400) answer a JSON envelope `{route, vm}` instead of an HTML
- * fragment. `htmx_after_request` (htmx 4's place to rewrite the body before the swap) runs the template for `route`
- * on `vm` and replaces `ctx.text` with the HTML, so the normal htmx swap proceeds unchanged.
+ * `/uiroute/*` endpoints answer a JSON envelope `{route, vm}` instead of an HTML fragment. `htmx_after_request`
+ * (htmx 4's place to rewrite the body before the swap) runs the template for `route` on `vm` and replaces `ctx.text`
+ * with the HTML, so the normal htmx swap proceeds unchanged.
  *
  * Gotchas:
  * - htmx 4 extensions are global: these hooks run for every request, whatever `hx-ext` says. Hence the checks below.
@@ -39,9 +39,17 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 			}
 			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
 			// Problem details (a 404 or 405, say): htmx 4 swaps a 4xx, so stop it. The banner never shows `detail`.
+			// A form's are its Action's answer (invalid input, a Business rule): the form-problems extension shows them
+			// on the form, so the form does not count as failed. Never `return false` here: htmx would skip the other
+			// extensions' hooks (form-problems' among them) and htmx:response:error. An `hx-status:4xx` attribute would
+			// override `ctx.swap`, so forms must not have one (HtmxHonoConventionsTest).
 			if (contentType.includes("application/problem+json")) {
 				ctx.swap = "none";
-				failed(elt, `Request failed (${status}). Please try again.`);
+				if (elt instanceof HTMLFormElement) {
+					succeeded(elt);
+				} else {
+					failed(elt, `Request failed (${status}). Please try again.`);
+				}
 				return;
 			}
 			succeeded(elt);

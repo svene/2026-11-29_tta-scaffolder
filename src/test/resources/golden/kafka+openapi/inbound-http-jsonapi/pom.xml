@@ -22,6 +22,10 @@
       <artifactId>core</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>inbound-http-problem</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest</artifactId>
     </dependency>
@@ -80,8 +84,8 @@
               <schemaMappings>
                 ReservationRequest=org.acme.shop.feature.reservation.ReservationRequest,
                 ReservationAcceptance=org.acme.shop.feature.reservation.ReservationAcceptance,
-                ProblemDetail=org.acme.shop.cross.jsonapi.ProblemDetail,
-                InvalidInputProblem=org.acme.shop.cross.jsonapi.ProblemDetail
+                ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
+                InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail
               </schemaMappings>
               <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
               <configOptions>

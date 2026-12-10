@@ -1,5 +1,6 @@
 package org.acme.shop.cross.contract;
 
+import org.acme.shop.cross.problem.ProblemDetail;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -44,6 +45,9 @@ class WireTypeStructureTest {
     private static final String ROOT_PACKAGE = "org.acme.shop";
     private static final Path SPEC = Path.of("src/main/openapi/" + MODULE + ".yaml");
     private static final Path CLASSES = Path.of("target/classes");
+
+    /** Wire types this module answers but another module compiles: the problem details of inbound-http-problem. */
+    private static final List<Class<?>> SHARED_WIRE_TYPES = List.of(ProblemDetail.class);
 
     /** Records of the feature and cross slices that are not Wire types, by their joined name. */
     private static final Set<String> NOT_WIRE_TYPES = Set.of();
@@ -243,9 +247,20 @@ class WireTypeStructureTest {
         return schemas;
     }
 
-    /** The records of the feature and cross slices, compiled into this module, by joined name. */
+    /**
+     * The records of the feature and cross slices, compiled into this module, plus the {@link #SHARED_WIRE_TYPES} and
+     * their nested records, by joined name.
+     */
     private static Map<String, Class<?>> records() {
         Map<String, Class<?>> records = new LinkedHashMap<>();
+        Deque<Class<?>> shared = new ArrayDeque<>(SHARED_WIRE_TYPES);
+        while (!shared.isEmpty()) {
+            Class<?> type = shared.pop();
+            if (type.isRecord()) {
+                records.put(joinedName(type), type);
+            }
+            shared.addAll(List.of(type.getDeclaredClasses()));
+        }
         Path root = CLASSES.resolve(ROOT_PACKAGE.replace('.', '/'));
         for (String slice : List.of("feature", "cross")) {
             Path dir = root.resolve(slice);

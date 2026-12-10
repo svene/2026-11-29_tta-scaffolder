@@ -1,9 +1,9 @@
 package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
-import org.acme.shop.cross.htmlrender.app.UiRouteName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
-import org.acme.shop.cross.htmlrender.infra.UiResponse;
+import org.acme.shop.cross.problem.ProblemResponse;
+import org.acme.shop.cross.validation.FieldViolation;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -14,13 +14,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The reservation slice's mutations, for the htmx UI: the same use case as ReservationReceiver (JSON, for other clients),
- * here fed by a form. A success is 204 plus an HX-Trigger event the affected components re-fetch on; invalid input is
- * a 400 whose {route, vm} envelope re-renders the form with the submitted values and their errors.
+ * here fed by a form. A success is 204 plus an HX-Trigger event the affected components re-fetch on. Invalid input is
+ * a 400 with problem details of the type {@code invalid-input} from {@link ProblemResponse}; the browser's
+ * form-problems extension shows each violation on its field, and nothing is swapped. A Business rule would answer its
+ * own problem type, a 409, the same way.
  */
 @Path("/reservations")
 public class ReservationActionReceiver {
@@ -35,13 +37,9 @@ public class ReservationActionReceiver {
 	@Produces(MediaType.APPLICATION_JSON)
 	public Response accept(@FormParam("name") String name, @FormParam("persons") String persons) {
 		LOG.infof("RESERVATION_FORM_RECEIVED name=%s persons=%s", name, persons);
-		Map<String, String> errors = validate(name, persons);
-		if (!errors.isEmpty()) {
-			LOG.warnf("RESERVATION_FORM_INVALID %s", errors);
-			var form = new ReservationFormVM(name == null ? "" : name, persons == null ? "" : persons, errors);
-			return Response.status(Response.Status.BAD_REQUEST)
-				.entity(new UiResponse(UiRouteName.ReservationForm, form))
-				.build();
+		List<FieldViolation> violations = validate(name, persons);
+		if (!violations.isEmpty()) {
+			return ProblemResponse.invalidInput(LOG, "RESERVATION_FORM_INVALID", violations);
 		}
 		reservationHandler.accept(new Reservation(name, Integer.parseInt(persons.strip())));
 		return Response.noContent()
@@ -53,19 +51,19 @@ public class ReservationActionReceiver {
 	 * A demo check on plain Strings, the same rules as ReservationReceiver.validate; empty means valid. The validation
 	 * Technique replaces it with Reservation.parse(); a real feature's form parses its input into a domain value the same way.
 	 */
-	static Map<String, String> validate(String name, String persons) {
-		Map<String, String> errors = new LinkedHashMap<>();
+	static List<FieldViolation> validate(String name, String persons) {
+		List<FieldViolation> violations = new ArrayList<>();
 		if (name == null || name.isBlank()) {
-			errors.put("name", "must not be blank");
+			violations.add(new FieldViolation(List.of("name"), "must not be blank"));
 		}
 		String text = persons == null ? "" : persons.strip();
 		if (text.isEmpty()) {
-			errors.put("persons", "must not be blank");
+			violations.add(new FieldViolation(List.of("persons"), "must not be blank"));
 		} else if (!text.matches("[+-]?\\d{1,9}")) {
-			errors.put("persons", "must be a number");
+			violations.add(new FieldViolation(List.of("persons"), "must be a number"));
 		} else if (Integer.parseInt(text) <= 0) {
-			errors.put("persons", "must be greater than 0");
+			violations.add(new FieldViolation(List.of("persons"), "must be greater than 0"));
 		}
-		return errors;
+		return violations;
 	}
 }

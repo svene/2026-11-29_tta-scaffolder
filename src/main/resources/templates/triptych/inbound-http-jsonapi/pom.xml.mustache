@@ -22,6 +22,10 @@
       <artifactId>core</artifactId>
     </dependency>
     <dependency>
+      <groupId>{{groupId}}</groupId>
+      <artifactId>inbound-http-problem</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest</artifactId>
     </dependency>
@@ -83,8 +87,8 @@
               <schemaMappings>
                 ReservationRequest={{package}}.feature.reservation.ReservationRequest,
                 ReservationAcceptance={{package}}.feature.reservation.ReservationAcceptance,
-                ProblemDetail={{package}}.cross.jsonapi.ProblemDetail,
-                InvalidInputProblem={{package}}.cross.jsonapi.ProblemDetail
+                ProblemDetail={{package}}.cross.problem.ProblemDetail,
+                InvalidInputProblem={{package}}.cross.problem.ProblemDetail
               </schemaMappings>
               <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
               <configOptions>

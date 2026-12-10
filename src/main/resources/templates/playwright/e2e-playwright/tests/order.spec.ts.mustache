@@ -11,12 +11,14 @@ async function gotoOrders(page: Page) {
 	await expect(page.getByRole("heading", {name: "Orders"})).toBeVisible();
 }
 
-test("invalid input re-renders the order form with its errors and values", async ({page}) => {
+test("a field the server rejects shows its problem detail on the order form", async ({page}) => {
 	await gotoOrders(page);
-	await page.getByLabel("Quantity").fill("lots");
+	await page.getByLabel("Item").fill("   "); // passes `required`; only the server knows it is blank
+	await page.getByLabel("Quantity").fill("2");
 	await page.getByRole("button", {name: "Send to kitchen"}).click();
-	await expect(page.getByText("must be a number")).toBeVisible();
-	await expect(page.getByLabel("Quantity")).toHaveValue("lots");
+	const item = page.getByLabel("Item");
+	await expect.poll(() => item.evaluate((e: HTMLInputElement) => e.validationMessage)).toBe("must not be blank");
+	await expect(item).toHaveValue("   ");
 	await expect(page.locator("#error-banner")).toBeHidden();
 });
 

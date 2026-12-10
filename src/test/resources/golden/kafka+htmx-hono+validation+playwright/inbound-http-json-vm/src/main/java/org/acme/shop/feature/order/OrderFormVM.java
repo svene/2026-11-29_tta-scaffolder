@@ -1,14 +1,16 @@
 package org.acme.shop.feature.order;
 
+import org.acme.shop.cross.htmlrender.infra.FieldConstraints;
+
 import java.util.Map;
 
 /**
- * View model of the OrderForm route: the entered values as text (so an invalid quantity is shown back as typed), and an
- * error message per invalid field (keyed by the field name, which the template types as a key of this view model).
+ * View model of the OrderForm route: the Field constraints, input attributes per field name, which the template
+ * spreads onto each input with {@code attrs(...)} so the browser blocks what it can before a request is sent. Nothing
+ * else: a rejected submit keeps the form as typed, and the form-problems extension shows the server's violations on
+ * its fields. They are read from the constraints of {@link Order}, so the form and {@code parse()} cannot drift.
  */
-public record OrderFormVM(String item, String quantity, Map<String, String> errors) {
+public record OrderFormVM(Map<String, Map<String, String>> constraints) {
 
-	public static OrderFormVM empty() {
-		return new OrderFormVM("", "", Map.of());
-	}
+	public static final OrderFormVM EMPTY = new OrderFormVM(FieldConstraints.of(Order.class));
 }

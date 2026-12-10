@@ -28,6 +28,7 @@
 
   <modules>
     <module>core</module>
+    <module>inbound-http-problem</module>
     <module>inbound-http-jsonapi</module>
     <module>inbound-http-json-vm</module>
     <module>app-server</module>
@@ -60,6 +61,11 @@
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>inbound-http-problem</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

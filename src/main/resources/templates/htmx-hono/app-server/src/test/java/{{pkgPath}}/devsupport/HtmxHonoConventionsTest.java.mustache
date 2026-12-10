@@ -61,6 +61,9 @@ class HtmxHonoConventionsTest {
 		"(?m)^\\s*(?:export\\s+)?(?:declare\\s+)?(?:type|interface)\\s+(\\w*VM)\\b");
 	/** {@code String(} on a template result: a Hono {@code html`...`} or a component call like {@code Page(vm)}. */
 	private static final Pattern STRINGIFIED_TEMPLATE = Pattern.compile("\\bString\\(\\s*(?:html\\s*`|[A-Z]\\w*\\s*\\()");
+	/** A form's start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
+	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:\\$\\{[^}]*\\}|[^>])*>");
+	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
 	private static final Pattern VENDORED_BULMA = Pattern.compile("/css/bulma/[^/]+/bulma(\\.min)?\\.css");
@@ -163,7 +166,7 @@ class HtmxHonoConventionsTest {
 		assertTrue(problems.isEmpty(), "mutation attributes whose verb differs from the Java method: " + problems);
 	}
 
-	/** The extension reads the status and headers: 204 with HX-Trigger on success, a 400 envelope on invalid input. */
+	/** The extensions read the status and headers: 204 with HX-Trigger on success, 400 problem details on invalid input. */
 	@Test
 	void action_receivers_answer_with_a_response() {
 		List<String> problems = importedClasses.stream()
@@ -174,7 +177,7 @@ class HtmxHonoConventionsTest {
 			.map(method -> method.getFullName() + " returns " + method.getRawReturnType().getName())
 			.toList();
 		assertTrue(problems.isEmpty(), "*ActionReceiver methods that do not return a jakarta.ws.rs.core.Response (204 +"
-			+ " HX-Trigger on success, 400 with a {route, vm} envelope on invalid input): " + problems);
+			+ " HX-Trigger on success, 400 problem details from ProblemResponse on invalid input): " + problems);
 	}
 
 	/** Route URLs and event names through the helpers of app/api.ts break tsc when the Java enums change. */
@@ -242,6 +245,27 @@ class HtmxHonoConventionsTest {
 			problems.add(ROOT.relativize(index) + " has no element with id=\"error-banner\"");
 		}
 		assertTrue(problems.isEmpty(), "server errors would be swapped into the page or not shown: " + problems);
+	}
+
+	/**
+	 * A form's problem details are shown on its fields by the form-problems extension, not swapped: the form keeps what
+	 * was typed. So a form swaps nothing ({@code hx-swap="none"}), has a {@code [data-form-problems]} element for the
+	 * text that belongs to no field, and has no {@code hx-status}, which would override the extension's
+	 * {@code ctx.swap = "none"} and swap the JSON into the page.
+	 */
+	@Test
+	void forms_leave_problem_details_to_the_form_problems_extension() {
+		List<String> problems = new ArrayList<>();
+		typeScript.forEach((file, text) -> FORM_TAG.matcher(text).results().forEach(match -> {
+			String tag = match.group();
+			String where = " in " + ROOT.relativize(file);
+			if (tag.contains("hx-status")) problems.add(tag + where + " has hx-status");
+			if (!NO_SWAP.matcher(tag).find()) problems.add(tag + where + " lacks hx-swap=\"none\"");
+			if (!text.contains("data-form-problems")) problems.add(tag + where + ": the file has no [data-form-problems]");
+		}));
+		String main = withoutComments(read(HTMLRENDER.resolve("app/main.ts")));
+		if (!main.contains("registerFormProblemsExtension(")) problems.add("app/main.ts no longer registers form-problems");
+		assertTrue(problems.isEmpty(), "forms whose problem details would be swapped or not shown: " + problems);
 	}
 
 	/** Bulma is vendored at a versioned path like htmx: no CDN at runtime. Another CSS framework is fine. */
