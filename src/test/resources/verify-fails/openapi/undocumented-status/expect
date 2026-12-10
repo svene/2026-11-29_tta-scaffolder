@@ -1,0 +1,3 @@
+# A status the spec does not document is reported by ContractCoverageTest.
+exchanges no spec documents
+POST \S+ 200

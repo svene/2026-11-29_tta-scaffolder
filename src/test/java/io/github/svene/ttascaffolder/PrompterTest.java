@@ -50,7 +50,7 @@ class PrompterTest {
                 "HTML UI with htmx + Hono? (y/n) ",
                 "Input validation (parse, don't validate)? (y/n) ",
                 "Playwright browser tests? (y/n) ");
-        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false));
+        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false, false));
         assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
                 "  use letters, digits, '.', '-' and '_' only, try again.",
                 "  an answer is required, try again.",
@@ -60,11 +60,20 @@ class PrompterTest {
 
     @Test
     void java_defaults_to_25_and_package_answer_is_appended() {
-        Script s = new Script("", "org.acme", "web", "", "n", "n", "n");
+        Script s = new Script("", "org.acme", "web", "", "n", "n", "n", "n");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(c.pkg()).isEqualTo("org.acme.web");
         assertThat(c.java()).isEqualTo(25);
         assertThat(s.prompts).doesNotContain("Playwright browser tests? (y/n) ");
+    }
+
+    @Test
+    void openapi_is_asked_after_validation_only_without_htmx_hono() {
+        Script s = new Script("", "org.acme", "", "21", "n", "n", "y", "y");
+        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+        assertThat(s.prompts).endsWith("Input validation (parse, don't validate)? (y/n) ",
+                "OpenAPI spec for the JSON API (spec first)? (y/n) ");
+        assertThat(c.openapi()).isTrue();
     }
 
     @Test

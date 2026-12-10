@@ -10,6 +10,7 @@ public enum Step {
     KAFKA("kafka", "Kafka"),
     HTMX_HONO("htmx-hono", "htmx + Hono"),
     VALIDATION("validation", "Validation"),
+    OPENAPI("openapi", "OpenAPI"),
     PLAYWRIGHT("playwright", "Playwright");
 
     /** Quarkus version of generated projects; a literal in the bare parent pom, repeated here for the commit message. */
@@ -30,6 +31,7 @@ public enum Step {
             case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
             case HTMX_HONO -> "Add htmx + Hono frontend";
             case VALIDATION -> "Apply validation";
+            case OPENAPI -> "Apply OpenAPI";
             case PLAYWRIGHT -> "Add Playwright browser tests";
         };
     }
@@ -40,6 +42,7 @@ public enum Step {
             case KAFKA -> c.kafka();
             case HTMX_HONO -> c.htmxHono();
             case VALIDATION -> c.validation();
+            case OPENAPI -> c.openapi();
             case PLAYWRIGHT -> c.playwright();
         };
     }

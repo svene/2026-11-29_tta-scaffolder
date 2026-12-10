@@ -32,6 +32,9 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 {{#validation}}
 - [Input validation](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/validation/README.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape
 {{/validation}}
+{{#openapi}}
+- [OpenAPI, spec first](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/openapi/README.md): the hand-written spec `inbound-http-jsonapi/src/main/openapi/inbound-http-jsonapi.yaml` is the source of truth, served at `/openapi/inbound-http-jsonapi.yaml`, with Swagger UI at `/q/swagger-ui/` in dev mode. The build generates only the `*Contract` interfaces from it (into `cross.jsonapi`); the Receivers implement them. The Contract test checks the records against the schemas (`WireTypeStructureTest` in `inbound-http-jsonapi`) and every exchange of the `@QuarkusTest`s against the spec (`cross.contract` in `app-server`); a test that sends invalid input on purpose is marked `@InvalidInput`.
+{{/openapi}}
 {{#playwright}}
 - [Playwright end-to-end tests](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/e2e-testing/README.md): `e2e-playwright/` is its own npm project; `npm test` there builds and starts the app, then drives Chromium against it ({{^kafka}}`E2E_SERVER=dev` for `quarkus:dev`{{/kafka}}{{#kafka}}`quarkus:dev` by default, since Kafka comes from Dev Services; `E2E_SERVER=jar` for the packaged app{{/kafka}}); `PlaywrightConventionsTest` in `app-server` checks what running the suite cannot
 {{/playwright}}

@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Checks this project's "Triptych" architecture (see {@link TriptychArchitecture}). The Maven module graph
@@ -74,12 +75,14 @@ class ArchitectureTest {
 	);
 
 	/**
-	 * Has a {@code @POST}, {@code @PUT} or {@code @PATCH} method with a parameter that has no JAX-RS annotation:
-	 * the request body.
+	 * A class (not an interface) that has, or implements an interface that has, a {@code @POST}, {@code @PUT} or
+	 * {@code @PATCH} method with a parameter that has no JAX-RS annotation: the request body. A Receiver that
+	 * implements a generated Contract takes these annotations from it.
 	 */
 	private static final DescribedPredicate<JavaClass> READ_A_REQUEST_BODY = DescribedPredicate.describe(
 		"read a request body",
-		javaClass -> javaClass.getMethods().stream()
+		javaClass -> !javaClass.isInterface() && Stream.concat(Stream.of(javaClass), javaClass.getAllRawInterfaces().stream())
+			.flatMap(type -> type.getMethods().stream())
 			.filter(method -> BODY_METHODS.stream().anyMatch(method::isAnnotatedWith))
 			.flatMap(method -> method.getParameters().stream())
 			.anyMatch(parameter -> parameter.getAnnotations().stream()
@@ -129,7 +132,7 @@ class ArchitectureTest {
 	 */
 	@Test
 	void json_api_answers_errors_through_problem_response() {
-		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE)
+		noClasses().that(RESIDE_IN_JSON_API_MODULE).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE).and().areNotInterfaces()
 			.should().accessFieldWhere(DescribedPredicate.describe(
 				"Response.Status.BAD_REQUEST or CONFLICT",
 				(JavaFieldAccess access) -> access.getTargetOwner().isEquivalentTo(jakarta.ws.rs.core.Response.Status.class)

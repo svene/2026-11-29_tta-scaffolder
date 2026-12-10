@@ -26,6 +26,11 @@
 {{#triptych}}
     <archunit.version>1.4.2</archunit.version>
 {{/triptych}}
+{{#openapi}}
+    <openapi-generator.version>7.28.0</openapi-generator.version>
+    <swagger-parser.version>2.1.49</swagger-parser.version>
+    <swagger-request-validator.version>3.0.0</swagger-request-validator.version>
+{{/openapi}}
   </properties>
 
   <modules>
@@ -66,6 +71,21 @@
         <version>${archunit.version}</version>
         <scope>test</scope>
       </dependency>
+{{#openapi}}
+      <!-- OpenAPI: the spec parser for the structural test, the request/response validator for the traffic test -->
+      <dependency>
+        <groupId>io.swagger.parser.v3</groupId>
+        <artifactId>swagger-parser</artifactId>
+        <version>${swagger-parser.version}</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.atlassian.oai</groupId>
+        <artifactId>openapi-request-validator-restassured</artifactId>
+        <version>${swagger-request-validator.version}</version>
+        <scope>test</scope>
+      </dependency>
+{{/openapi}}
 
       <!-- Inter-module dependencies: every adapter and app-server depends on core -->
       <dependency>
@@ -109,6 +129,13 @@
           <artifactId>quarkus-maven-plugin</artifactId>
           <version>${quarkus.platform.version}</version>
         </plugin>
+{{#openapi}}
+        <plugin>
+          <groupId>org.openapitools</groupId>
+          <artifactId>openapi-generator-maven-plugin</artifactId>
+          <version>${openapi-generator.version}</version>
+        </plugin>
+{{/openapi}}
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>

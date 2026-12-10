@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-/** The 13 states for {@code org.acme:shop} on Java 21, and helpers to compare trees with their golden copies. */
+/** The 17 states for {@code org.acme:shop} on Java 21, and helpers to compare trees with their golden copies. */
 final class States {
 
     static final String VERSION = "0.0.0";
@@ -27,7 +27,11 @@ final class States {
     }
 
     static Choices shop(boolean kafka, boolean htmxHono, boolean validation, boolean playwright) {
-        return new Choices("org.acme", "shop", "org.acme.shop", 21, kafka, htmxHono, validation, playwright);
+        return shop(kafka, htmxHono, validation, false, playwright);
+    }
+
+    static Choices shop(boolean kafka, boolean htmxHono, boolean validation, boolean openapi, boolean playwright) {
+        return new Choices("org.acme", "shop", "org.acme.shop", 21, kafka, htmxHono, validation, openapi, playwright);
     }
 
     static Choices allYes() {
@@ -44,10 +48,11 @@ final class States {
     static List<State> all() {
         List<State> l = new ArrayList<>();
         l.add(new State("bare", shop(false, false, false, false), Step.BARE));
-        for (int bits = 0; bits < 16; bits++) {
-            boolean k = (bits & 1) != 0, h = (bits & 2) != 0, v = (bits & 4) != 0, p = (bits & 8) != 0;
+        for (int bits = 0; bits < 32; bits++) {
+            boolean k = (bits & 1) != 0, h = (bits & 2) != 0, v = (bits & 4) != 0, p = (bits & 8) != 0, o = (bits & 16) != 0;
             if (p && !h) continue;
-            Choices c = shop(k, h, v, p);
+            if (o && h) continue; // not together yet
+            Choices c = shop(k, h, v, o, p);
             l.add(new State(name(Step.chosen(c)), c, Step.PLAYWRIGHT));
         }
         return l;

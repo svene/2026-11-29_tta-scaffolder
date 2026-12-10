@@ -1,0 +1,3 @@
+# WireTypeStructureTest names the response field the schema does not document.
+WireTypeStructureTest
+ticket: not in the schema

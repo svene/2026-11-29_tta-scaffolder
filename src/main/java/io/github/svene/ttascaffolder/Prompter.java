@@ -62,6 +62,7 @@ public final class Prompter {
         if (c.kafka == null) c.kafka = yesNo("Kafka (inbound-kafka, outbound-kafka)? (y/n) ");
         if (c.htmxHono == null) c.htmxHono = yesNo("HTML UI with htmx + Hono? (y/n) ");
         if (c.validation == null) c.validation = yesNo("Input validation (parse, don't validate)? (y/n) ");
+        if (c.openapi == null) c.openapi = !c.htmxHono && yesNo("OpenAPI spec for the JSON API (spec first)? (y/n) ");
         if (c.playwright == null) c.playwright = c.htmxHono ? yesNo("Playwright browser tests? (y/n) ") : false;
         return c;
     }

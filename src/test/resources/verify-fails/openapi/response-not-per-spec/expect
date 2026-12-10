@@ -1,0 +1,3 @@
+# The Contract test checks the response against the spec at runtime: required message is missing.
+does not conform to inbound-http-jsonapi\.yaml
+message

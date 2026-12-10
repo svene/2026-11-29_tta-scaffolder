@@ -1,5 +1,8 @@
 package {{package}}.feature.reservation;
 
+{{#openapi}}
+import {{package}}.cross.contract.InvalidInput;
+{{/openapi}}
 import {{package}}.cross.jsonapi.ProblemDetail;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -33,6 +36,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void accepts_personsAsText() {
         given().contentType("application/json").body("{\"name\": \"text-guest\", \"persons\": \"4\"}")
             .when().post("/api/reservations")
@@ -40,6 +46,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_everyViolation_withPointerAndDetail() {
         given().contentType("application/json").body("{\"name\": \" \", \"persons\": \"abc\"}")
             .when().post("/api/reservations")
@@ -56,6 +65,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_personsNotPositive() {
         given().contentType("application/json").body("{\"name\": \"guest\", \"persons\": 0}")
             .when().post("/api/reservations")
@@ -66,6 +78,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_nonNumericPersons() {
         given().contentType("application/json").body("{\"name\": \"rejected-guest\", \"persons\": \"abc\"}")
             .when().post("/api/reservations")
@@ -77,6 +92,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_missingFields() {
         given().contentType("application/json").body("{}")
             .when().post("/api/reservations")
@@ -86,6 +104,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_emptyBody_withPointerToTheWholeBody() {
         given().contentType("application/json")
             .when().post("/api/reservations")
@@ -96,6 +117,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_invalidJson_asInvalidInput() {
         given().contentType("application/json").body("{\"name\": \"guest\"")
             .when().post("/api/reservations")
@@ -107,6 +131,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_objectWhereAValueBelongs_withItsPointer() {
         given().contentType("application/json").body("{\"name\": \"guest\", \"persons\": {}}")
             .when().post("/api/reservations")
@@ -118,6 +145,9 @@ class ReservationReceiverTest {
     }
 
     @Test
+{{#openapi}}
+    @InvalidInput
+{{/openapi}}
     void rejects_topLevelArray_withPointerToTheWholeBody() {
         given().contentType("application/json").body("[]")
             .when().post("/api/reservations")

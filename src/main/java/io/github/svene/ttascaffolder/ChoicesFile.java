@@ -11,7 +11,7 @@ import java.util.Properties;
 public final class ChoicesFile {
 
     public static final List<String> KEYS = List.of("scaffolder-version", "group-id", "artifact-id", "package",
-            "java", "kafka", "htmx-hono", "validation", "playwright");
+            "java", "kafka", "htmx-hono", "validation", "openapi", "playwright");
 
     /** An unknown key or an invalid value; names the key. */
     public static final class InvalidException extends Exception {
@@ -51,8 +51,12 @@ public final class ChoicesFile {
         c.kafka = bool(p, "kafka", file);
         c.htmxHono = bool(p, "htmx-hono", file);
         c.validation = bool(p, "validation", file);
+        c.openapi = bool(p, "openapi", file);
         c.playwright = bool(p, "playwright", file);
-        return new Loaded(c, p.getProperty("scaffolder-version"));
+        String version = p.getProperty("scaffolder-version");
+        // A file the Scaffolder wrote before 0.10 has no openapi key: OpenAPI did not exist then.
+        if (c.openapi == null && version != null) c.openapi = false;
+        return new Loaded(c, version);
     }
 
     private static String id(Properties p, String key, Path file) throws InvalidException {

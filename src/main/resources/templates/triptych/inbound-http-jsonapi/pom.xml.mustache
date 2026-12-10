@@ -29,5 +29,79 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
     </dependency>
+{{#openapi}}
+    <dependency>
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+{{/openapi}}
   </dependencies>
+{{#openapi}}
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-jsonapi.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>contracts</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <inputSpec>${project.basedir}/src/main/openapi/inbound-http-jsonapi.yaml</inputSpec>
+              <generatorName>jaxrs-spec</generatorName>
+              <library>quarkus</library>
+              <apiPackage>{{package}}.cross.jsonapi</apiPackage>
+              <apiNameSuffix>Contract</apiNameSuffix>
+              <generateModels>false</generateModels>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <generateApiTests>false</generateApiTests>
+              <generateApiDocumentation>false</generateApiDocumentation>
+              <schemaMappings>
+                ReservationRequest={{package}}.feature.reservation.ReservationRequest,
+                ReservationAcceptance={{package}}.feature.reservation.ReservationAcceptance,
+                ProblemDetail={{package}}.cross.jsonapi.ProblemDetail,
+                InvalidInputProblem={{package}}.cross.jsonapi.ProblemDetail
+              </schemaMappings>
+              <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+              <configOptions>
+                <interfaceOnly>true</interfaceOnly>
+                <returnResponse>true</returnResponse>
+                <useTags>true</useTags>
+                <useJakartaEe>true</useJakartaEe>
+                <useBeanValidation>false</useBeanValidation>
+                <useSwaggerAnnotations>false</useSwaggerAnnotations>
+                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                <sourceFolder>src/gen/java</sourceFolder>
+              </configOptions>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+{{/openapi}}
 </project>

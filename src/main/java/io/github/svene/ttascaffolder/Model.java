@@ -34,6 +34,7 @@ public final class Model {
         m.put("kafka", layers.contains(Step.KAFKA));
         m.put("htmxHono", layers.contains(Step.HTMX_HONO));
         m.put("validation", layers.contains(Step.VALIDATION));
+        m.put("openapi", layers.contains(Step.OPENAPI));
         m.put("playwright", layers.contains(Step.PLAYWRIGHT));
         m.put("layers", layers.stream().map(s -> s.layer).toList());
         return m;

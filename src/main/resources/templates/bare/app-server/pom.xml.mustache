@@ -42,6 +42,13 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-arc</artifactId>
     </dependency>
+{{#openapi}}
+    <!-- Swagger UI only, in development and tests: the specs are the committed files, nothing is scanned -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-smallrye-openapi</artifactId>
+    </dependency>
+{{/openapi}}
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-junit</artifactId>
@@ -58,6 +65,13 @@
       <artifactId>rest-assured</artifactId>
       <scope>test</scope>
     </dependency>
+{{#openapi}}
+    <dependency>
+      <groupId>com.atlassian.oai</groupId>
+      <artifactId>openapi-request-validator-restassured</artifactId>
+      <scope>test</scope>
+    </dependency>
+{{/openapi}}
 {{#kafka}}
 {{^validation}}
     <dependency>

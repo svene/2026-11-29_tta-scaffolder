@@ -11,9 +11,12 @@ import javax.lang.model.SourceVersion;
  * still being collected from flags, a Choices file and prompts.
  */
 public record Choices(String groupId, String artifactId, String pkg, int java,
-                      boolean kafka, boolean htmxHono, boolean validation, boolean playwright) {
+                      boolean kafka, boolean htmxHono, boolean validation, boolean openapi, boolean playwright) {
 
     public static final List<Integer> JAVA_VERSIONS = List.of(21, 25);
+    /** Why --openapi and --htmx-hono do not go together yet. */
+    static final String OPENAPI_WITH_HTMX_HONO =
+            "openapi with htmx-hono comes in a later release; for now choose one of them";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -22,6 +25,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         requireValid(validPackage(pkg), "package");
         requireValid(validJava(java), "java");
         if (playwright && !htmxHono) throw new IllegalArgumentException("playwright needs htmx-hono");
+        if (openapi && htmxHono) throw new IllegalArgumentException(OPENAPI_WITH_HTMX_HONO);
     }
 
     private static void requireValid(String problem, String key) {
@@ -63,6 +67,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         public Boolean kafka;
         public Boolean htmxHono;
         public Boolean validation;
+        public Boolean openapi;
         public Boolean playwright;
 
         /** Copies every non-null value of {@code over} onto this. */
@@ -74,6 +79,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (over.kafka != null) kafka = over.kafka;
             if (over.htmxHono != null) htmxHono = over.htmxHono;
             if (over.validation != null) validation = over.validation;
+            if (over.openapi != null) openapi = over.openapi;
             if (over.playwright != null) playwright = over.playwright;
             return this;
         }
@@ -81,6 +87,11 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         /** Playwright is only a question after a yes to htmx + Hono; otherwise it is simply off. */
         boolean playwrightNeeded() {
             return !Boolean.FALSE.equals(htmxHono);
+        }
+
+        /** OpenAPI does not go with htmx + Hono yet: after a yes to htmx + Hono it is simply off. */
+        boolean openapiNeeded() {
+            return !Boolean.TRUE.equals(htmxHono);
         }
 
         /** The given values that are invalid together or on their own, as usage-error messages. */
@@ -92,6 +103,8 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             check(l, "--java", java == null ? null : validJava(java));
             if (Boolean.TRUE.equals(playwright) && Boolean.FALSE.equals(htmxHono))
                 l.add("--playwright needs --htmx-hono: Playwright tests the htmx + Hono UI");
+            if (Boolean.TRUE.equals(openapi) && Boolean.TRUE.equals(htmxHono))
+                l.add("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
             return l;
         }
 
@@ -109,13 +122,14 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (kafka == null) l.add("--kafka | --no-kafka");
             if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
             if (validation == null) l.add("--validation | --no-validation");
+            if (openapi == null && openapiNeeded()) l.add("--openapi | --no-openapi");
             if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
             return l;
         }
 
         public Choices complete() {
             return new Choices(groupId, artifactId, pkg, java, kafka, htmxHono, validation,
-                    playwright != null ? playwright : false);
+                    openapi != null ? openapi : false, playwright != null ? playwright : false);
         }
     }
 
@@ -132,6 +146,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         flag(sb, "kafka", c.kafka);
         flag(sb, "htmx-hono", c.htmxHono);
         flag(sb, "validation", c.validation);
+        if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
         return sb.toString();
     }
@@ -149,6 +164,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         p.kafka = kafka;
         p.htmxHono = htmxHono;
         p.validation = validation;
+        p.openapi = openapi;
         p.playwright = playwright;
         return p;
     }

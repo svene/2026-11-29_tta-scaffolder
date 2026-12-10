@@ -32,7 +32,7 @@ class ChoicesTest {
         assertThat(Choices.validPackage("org.acme.class")).isNotNull();
         assertThat(Choices.validPackage("org.1acme")).isNotNull();
         assertThat(Choices.validJava(17)).isNotNull();
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, true))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, false, true))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -54,9 +54,11 @@ class ChoicesTest {
         Choices.Partial p = new Choices.Partial();
         assertThat(p.missingFlags()).containsExactly("--artifact-id <artifact-id>", "--group-id <group-id>",
                 "--package <package>", "--java 21|25", "--kafka | --no-kafka", "--htmx-hono | --no-htmx-hono",
-                "--validation | --no-validation", "--playwright | --no-playwright");
+                "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
         p.htmxHono = false;
-        assertThat(p.missingFlags()).doesNotContain("--playwright | --no-playwright");
+        assertThat(p.missingFlags()).doesNotContain("--playwright | --no-playwright").contains("--openapi | --no-openapi");
+        p.htmxHono = true;
+        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi");
     }
 
     @Test
@@ -66,9 +68,18 @@ class ChoicesTest {
         p.kafka = true;
         p.htmxHono = false;
         assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
-                + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]validation");
+                + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]validation --[no-]openapi");
         assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
                 + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --playwright");
+    }
+
+    @Test
+    void openapi_with_htmx_hono_is_refused_until_a_later_release() {
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, true, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.OPENAPI_WITH_HTMX_HONO);
+        Choices.Partial p = States.shop(false, true, false, false).toPartial();
+        p.openapi = true;
+        assertThat(p.problems()).contains("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
     }
 
     @Test
@@ -95,8 +106,8 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_13_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(13);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(13);
+    void there_are_17_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(17);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(17);
     }
 }

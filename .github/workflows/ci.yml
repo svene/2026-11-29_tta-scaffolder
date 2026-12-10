@@ -46,9 +46,15 @@ jobs:
           - kafka+htmx-hono+playwright
           - htmx-hono+validation+playwright
           - kafka+htmx-hono+validation+playwright
+          - openapi
+          - kafka+openapi
+          - validation+openapi
+          - kafka+validation+openapi
         include:
           - java: 25
             state: kafka+htmx-hono+validation+playwright
+          - java: 25
+            state: kafka+validation+openapi
     name: matrix (${{ matrix.state }}, Java ${{ matrix.java }})
     steps:
       - uses: actions/checkout@v7
