@@ -4,12 +4,24 @@ A Quarkus multi-module project. The runnable application is the `app-server` mod
 
 ## Build and run
 
-Pick up the pinned JDK with `sdk env` (see `.sdkmanrc`), then:
+Pick up the pinned JDK with `sdk env` (see `.sdkmanrc`).
+
+Build and run all tests:
 
 ```sh
-./mvnw verify                                       # build and run all tests
-./mvnw quarkus:dev -pl app-server -am               # dev mode with live reload
-java -jar app-server/target/quarkus-app/quarkus-run.jar   # run the packaged app
+./mvnw verify
+```
+
+Dev mode with live reload:
+
+```sh
+./mvnw quarkus:dev -pl app-server -am
+```
+
+Run the packaged app:
+
+```sh
+java -jar app-server/target/quarkus-app/quarkus-run.jar
 ```
 
 ## The tta Scaffolder
