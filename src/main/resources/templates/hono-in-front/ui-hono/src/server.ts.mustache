@@ -6,10 +6,10 @@ import {serveStatic} from "@hono/node-server/serve-static";
 import {getConnInfo} from "@hono/node-server/conninfo";
 import {render, routes} from "./inbound";
 {{^openapi}}
-import {pageList, type PageEntry} from "./pages";
+import {defaultPage, pageList} from "./pages";
 {{/openapi}}
 {{#openapi}}
-import {pageList} from "./pages";
+import {defaultPage, pageList} from "./pages";
 {{/openapi}}
 import {errorHtml, pageFragment, shell} from "./shell";
 
@@ -39,13 +39,14 @@ const HOP_ANSWER_HEADERS = ["connection", "keep-alive", "transfer-encoding", "co
 const CONDITIONAL_HEADERS = ["if-none-match", "if-modified-since", "if-match", "if-unmodified-since", "if-range", "range"];
 
 /**
- * The Front server: one Hono app, four kinds of handler, in this order.
+ * The Front server: one Hono app, five kinds of handler, in this order.
  *
  * 1. `GET /assets/<version>/*`: htmx, Bulma and the bundle, immutable.
  * 2. `GET /uiroute/:name`: fetches the component's `{route, vm}` envelope from Quarkus and answers its HTML.
  * 3. `GET <Page URL>` (one per row of the Page table): fetches the page's routes in parallel and answers the fragment
  *    (an htmx request) or the full shell (anything else), with `Vary: HX-Request, HX-Request-Type`.
- * 4. Everything else (Actions, SSE, /q/*): passed to Quarkus verbatim, method, body, status and headers.
+ * 4. `GET /`: a 302 to the default page, the first entry of the Page table.
+ * 5. Everything else (Actions, SSE, /q/*): passed to Quarkus verbatim, method, body, status and headers.
  *
  * Quarkus decides what a user may see: a redirect, 401 or 403 from it is passed on unchanged, never rendered.
  */
@@ -84,7 +85,7 @@ export function createApp(options: FrontOptions): Hono {
 		});
 	}
 
-	if (pageList.length > 0) app.get("/", (c) => c.redirect(pageList[0]!.path));
+	if (defaultPage) app.get("/", (c) => c.redirect(defaultPage.path, 302));
 
 	const devReload = options.devReload;
 	if (devReload) {

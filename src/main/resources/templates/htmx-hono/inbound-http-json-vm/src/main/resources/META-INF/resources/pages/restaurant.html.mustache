@@ -1,0 +1,8 @@
+<title>Restaurant - {{artifactId}}</title>
+<!-- The Restaurant page: the default page, which index.html loads into main#app, and the target of its menu entry.
+     A page is a static fragment of route placeholders; each loads its route's envelope, which the hono extension
+     renders. htmx takes the <title> out and sets document.title. -->
+<div hx-get="/uiroute/ReservationPage" hx-trigger="load"></div>
+{{#kafka}}
+<section id="orders" hx-get="/uiroute/OrderPage" hx-trigger="load"></section>
+{{/kafka}}

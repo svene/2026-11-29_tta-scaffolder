@@ -21,7 +21,7 @@ export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
 	>
 		<form hx-post="${orderApi.submit()}" hx-swap="none">
 			<div class="field">
-				<label class="label" for="order-item">Item</label>
+				<label class="label" for="order-item">Meal or beverage</label>
 				<div class="control">
 					<input id="order-item" class="input" name="item" ${attrs(vm.constraints.item)}>
 				</div>

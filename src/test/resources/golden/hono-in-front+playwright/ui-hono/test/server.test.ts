@@ -7,7 +7,7 @@ import {join} from "node:path";
 import type {AddressInfo} from "node:net";
 import type {ServerType} from "@hono/node-server";
 import {serveFront} from "../src/server";
-import {pageList} from "../src/pages";
+import {defaultPage, pageList} from "../src/pages";
 
 /*
  * The Front server against a stub upstream: real sockets on both sides, no Quarkus. The stub answers every envelope
@@ -221,8 +221,9 @@ describe("assets", () => {
 	});
 });
 
-test("/ redirects to the first page", async () => {
+test("/ redirects to the default page, the first entry of the Page table", async () => {
 	const res = await fetch(`${base}/`, {redirect: "manual"});
 	assert.equal(res.status, 302);
-	assert.equal(res.headers.get("location"), page.path);
+	assert.equal(defaultPage, pageList[0]);
+	assert.equal(res.headers.get("location"), defaultPage!.path);
 });

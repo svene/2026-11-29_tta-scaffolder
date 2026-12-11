@@ -4,9 +4,10 @@ import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {ReservationList} from "./reservation-list";
 import {ReservationForm} from "./reservation-form";
 
-/** The ReservationPage route: the whole page, composed of the two components. */
+/** The ReservationPage route: the table reservation, composed of the two components, under the restaurant's heading. */
 export const ReservationPage = (vm: VmOf<"ReservationPage">): HtmlResult => html`
-	<h1 class="title">Reservations</h1>
+	<h1 class="title">Restaurant</h1>
+	<h2 class="subtitle">Table reservation</h2>
 	<div class="columns">
 		<div class="column is-half">${ReservationForm(vm.form)}</div>
 		<div class="column is-half">${ReservationList(vm.list)}</div>

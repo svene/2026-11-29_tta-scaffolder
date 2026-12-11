@@ -34,9 +34,9 @@ shows how this project realises them.
 - **Validation:** a well-formed but invalid message (`Order.parse` returns `ParsedOrder.Invalid`) is logged as
   `ORDER_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
   throws `UnprocessableMessageException`, which skips the retries and goes to `orders-dlq`.
-- **UI:** the "Orders" section below the reservations. `OrderActionReceiver` (POST `/orders`) calls `submit` and answers
-  204 + `HX-Trigger: OrderSubmitted`, which only resets the form: the order is not in the list yet. Once it came back
-  from Kafka, `OrderEventReceiver` observes `OrderReceived` and broadcasts it over server-sent events
+- **UI:** the "Order (meals and beverages)" section of the Restaurant page, below the table reservation.
+  `OrderActionReceiver` (POST `/orders`) calls `submit` and answers 204 + `HX-Trigger: OrderSubmitted`, which only
+  resets the form: the order is not in the list yet. Once it came back from Kafka, `OrderEventReceiver` observes `OrderReceived` and broadcasts it over server-sent events
   (`UiEventsSSE`, GET `/ui-events`); `js/ui-events.js` turns each message into an event on `document.body`, and the
   "Kitchen: received orders" list re-fetches on it (`hx-trigger="OrderReceived from:body"`). An immediate re-fetch on
   the 204 would usually miss the order, since it arrives asynchronously.

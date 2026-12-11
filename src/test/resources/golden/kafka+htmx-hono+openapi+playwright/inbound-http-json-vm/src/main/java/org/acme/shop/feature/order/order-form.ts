@@ -20,7 +20,7 @@ export const OrderForm = (vm: VmOf<"OrderForm">): HtmlResult => html`
 	>
 		<form hx-post="${action.post("/orders")}" hx-swap="none">
 			<div class="field">
-				<label class="label" for="order-item">Item</label>
+				<label class="label" for="order-item">Meal or beverage</label>
 				<div class="control">
 					<input id="order-item" class="input" name="${field("post", "/orders", "item")}" ${attrs(vm.constraints.item)}>
 				</div>

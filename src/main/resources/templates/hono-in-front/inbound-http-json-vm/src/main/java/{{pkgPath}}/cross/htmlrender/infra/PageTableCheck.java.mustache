@@ -17,8 +17,9 @@ import java.util.Set;
 
 /**
  * Checks the Page table at boot, as {@link UiRouteReceiver} checks its route table: every route a page names is served
- * by a {@link UiRouteSource}, no two pages share a path, and every path is a plain Page URL. A broken table fails the
- * boot (and AppServerBootTest); the Front server would otherwise answer a page with a 404 fragment.
+ * by a {@link UiRouteSource}, no two pages share a path, every path is a plain Page URL, and there is a page at all: the
+ * first is the default page, which the Front server redirects {@code /} to. A broken table fails the boot (and
+ * AppServerBootTest); the Front server would otherwise answer a page with a 404 fragment.
  */
 @Singleton
 public class PageTableCheck {
@@ -42,6 +43,9 @@ public class PageTableCheck {
         sources.forEach(source -> served.addAll(source.routes().keySet()));
         Map<String, String> pageOfPath = new HashMap<>();
         List<String> problems = new ArrayList<>();
+        if (pages.isEmpty()) {
+            problems.add("no page; the first is the default page, which / redirects to");
+        }
         for (UiPageDefinition page : pages) {
             String path = page.path();
             if (path == null || !path.startsWith("/") || path.contains("?") || path.contains("#")

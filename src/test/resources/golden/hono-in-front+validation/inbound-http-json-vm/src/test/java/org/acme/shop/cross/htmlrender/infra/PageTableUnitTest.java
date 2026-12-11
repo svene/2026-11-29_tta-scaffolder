@@ -68,6 +68,13 @@ class PageTableUnitTest {
 	}
 
 	@Test
+	void anEmptyTable_failsTheBoot_forItHasNoDefaultPage() {
+		assertThatThrownBy(() -> PageTableCheck.check(List.of(), List.of(serving(EnumSet.allOf(Route.class)))))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("no page; the first is the default page");
+	}
+
+	@Test
 	void theTypeScriptTable_isKeyedByPage_withRoutesAndQueries() {
 		var pages = List.of(
 			Page.of("One", "/one", Route.First),

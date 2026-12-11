@@ -8,13 +8,15 @@ import type {PageEntry, RedirectTarget} from "../infra/spec";
  * Typed against the spec (infra/spec.ts): a page naming an unknown route, a route without its required query or with
  * an unknown query parameter, and a Page URL an Action redirects to (an `HX-Redirect` enum) without its page each fail
  * the type check. Two pages with the same path are a duplicate key, also a type error.
+ *
+ * The first entry is the default page: the Front server answers `/` with a redirect to it. The entries are also the
+ * Front server's menu, in this order.
  */
 export const pages = {
-	"/reservations": {title: "Reservations", routes: [{name: "ReservationPage"}]},
-	"/reservations/new": {title: "New reservation", routes: [{name: "ReservationForm"}]},
+	"/restaurant": {title: "Restaurant", routes: [{name: "ReservationPage"}]},
 } satisfies Record<string, PageEntry> & Record<RedirectTarget, PageEntry>;
 
 export type PageUrl = keyof typeof pages;
 
-/** A link to a page: `hx-get="${pageUrl("/reservations")}" hx-target="#app" hx-push-url="true"`. */
+/** A link to a page: `hx-get="${pageUrl("/restaurant")}" hx-target="#app" hx-push-url="true"`. */
 export const pageUrl = <P extends PageUrl>(path: P) => path;
