@@ -83,8 +83,7 @@ class WireTypeStructureTest {
     }
 
     /**
-     * The Java constants of UiEventName against the spec's events: the {@code HX-Trigger} enums of the responses and
-     * the {@code UiPushEvent} enum (events pushed over server-sent events), both ways.
+     * The Java constants of UiEventName against the spec's events: the {@code HX-Trigger} enums of the responses, both ways.
      */
     @Test
     void uiEventNameMatchesTheSpecsEvents() {
@@ -97,15 +96,11 @@ class WireTypeStructureTest {
                     resolved.getHeaders().get("HX-Trigger").getSchema().getEnum().forEach(e -> events.add(String.valueOf(e)));
                 }
             })));
-        Schema<?> pushed = schemas.get("UiPushEvent");
-        if (pushed != null) {
-            pushed.getEnum().forEach(e -> events.add(String.valueOf(e)));
-        }
         Set<String> constants = new TreeSet<>();
         for (UiEventName event : UiEventName.values()) {
             constants.add(event.name());
         }
-        assertThat(constants).as("UiEventName against the HX-Trigger enums and UiPushEvent of " + MODULE + "'s spec")
+        assertThat(constants).as("UiEventName against the HX-Trigger enums of " + MODULE + "'s spec")
             .isEqualTo(events);
     }
 

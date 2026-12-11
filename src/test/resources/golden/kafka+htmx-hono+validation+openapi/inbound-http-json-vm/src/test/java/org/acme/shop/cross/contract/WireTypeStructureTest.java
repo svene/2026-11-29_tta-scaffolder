@@ -97,10 +97,7 @@ class WireTypeStructureTest {
                     resolved.getHeaders().get("HX-Trigger").getSchema().getEnum().forEach(e -> events.add(String.valueOf(e)));
                 }
             })));
-        Schema<?> pushed = schemas.get("UiPushEvent");
-        if (pushed != null) {
-            pushed.getEnum().forEach(e -> events.add(String.valueOf(e)));
-        }
+        schemas.get("UiPushEvent").getEnum().forEach(e -> events.add(String.valueOf(e)));
         Set<String> constants = new TreeSet<>();
         for (UiEventName event : UiEventName.values()) {
             constants.add(event.name());

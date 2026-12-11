@@ -18,11 +18,22 @@ jobs:
           java-version: 21
           cache: maven
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      - name: Fetch Maven, retrying if Maven Central refuses
+        run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
       - run: ./mvnw -B verify
       - uses: actions/upload-artifact@v7
         with:
           name: tta-scaffolder-jar
           path: target/tta-scaffolder.jar
+      # The Maven distribution the wrapper fetched, for the matrix jobs: tta's wrapper names the same Maven as the
+      # generated project's, so each matrix job unpacks it instead of asking Maven Central again. A tar keeps bin/mvn
+      # executable, which an artifact alone would not.
+      - run: tar -C ~/.m2/wrapper -cf "$RUNNER_TEMP/maven-dist.tar" dists
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maven-dist
+          path: ${{ runner.temp }}/maven-dist.tar
+          retention-days: 1
 
   # Build matrix (SPEC §7.5): one job per state.
   matrix:
@@ -103,8 +114,14 @@ jobs:
         if: contains(matrix.state, 'playwright')
         with:
           node-version: 22
-      # Maven Central refuses some of the matrix's simultaneous downloads. tta's wrapper names the same
-      # Maven as the generated project's, so fetching it here, with retries, leaves the project's ./mvnw nothing to fetch.
+      # Maven Central refuses some of the matrix's simultaneous downloads, so the matrix takes the build job's Maven.
+      # tta's wrapper names the same Maven as the generated project's, which then has nothing to fetch. The retries
+      # are a fallback for a distribution the artifact does not hold.
+      - uses: actions/download-artifact@v8
+        with:
+          name: maven-dist
+          path: ${{ runner.temp }}
+      - run: mkdir -p ~/.m2/wrapper && tar -C ~/.m2/wrapper -xf "$RUNNER_TEMP/maven-dist.tar"
       - name: Fetch Maven, retrying if Maven Central refuses
         run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
