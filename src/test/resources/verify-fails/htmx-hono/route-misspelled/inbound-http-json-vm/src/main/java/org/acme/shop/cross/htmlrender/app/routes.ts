@@ -4,6 +4,9 @@ import {UiRouteName} from "../generated/types/vm-types";
 import {ReservationPage} from "../../../feature/reservation/reservation-page";
 import {ReservationList} from "../../../feature/reservation/reservation-list";
 import {ReservationForm} from "../../../feature/reservation/reservation-form";
+import {FrontendDemoPage} from "../../../feature/frontenddemo/frontend-demo-page";
+import {FrontendDemoForm} from "../../../feature/frontenddemo/frontend-demo-form";
+import {FrontendDemoNotice} from "../../../feature/frontenddemo/frontend-demo-notice";
 
 /**
  * Every component route: the URL a template uses in `hx-get`, and the template that renders the route's view model.
@@ -15,4 +18,7 @@ export const routes = {
 	ReservationPage: {url: () => nameUrl("ReservationPage"), render: ReservationPage},
 	ReservationLst: {url: () => nameUrl("ReservationList"), render: ReservationList},
 	ReservationForm: {url: () => nameUrl("ReservationForm"), render: ReservationForm},
+	FrontendDemoPage: {url: () => nameUrl("FrontendDemoPage"), render: FrontendDemoPage},
+	FrontendDemoForm: {url: () => nameUrl("FrontendDemoForm"), render: FrontendDemoForm},
+	FrontendDemoNotice: {url: () => nameUrl("FrontendDemoNotice"), render: FrontendDemoNotice},
 } satisfies Record<UiRouteName, RouteDefinition>;
