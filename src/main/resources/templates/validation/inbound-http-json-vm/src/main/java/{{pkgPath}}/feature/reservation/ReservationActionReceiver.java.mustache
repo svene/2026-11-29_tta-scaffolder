@@ -10,7 +10,9 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+{{^honoInFront}}
 import jakarta.ws.rs.Produces;
+{{/honoInFront}}
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -32,7 +34,13 @@ public class ReservationActionReceiver {
 
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+{{#honoInFront}}
+	// No @Produces: the browser's Accept (htmx sends text/html) reaches this method unchanged through the Front
+	// server, and the answer is a 204 or problem details whose media type ProblemResponse sets itself.
+{{/honoInFront}}
+{{^honoInFront}}
 	@Produces(MediaType.APPLICATION_JSON)
+{{/honoInFront}}
 	public Response accept(@FormParam("name") String name, @FormParam("persons") String persons) {
 		LOG.infof("RESERVATION_FORM_RECEIVED name=%s persons=%s", name, persons);
 		return switch (Reservation.parse(name, persons)) {
