@@ -15,12 +15,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
                       boolean playwright) {
 
     public static final List<Integer> JAVA_VERSIONS = List.of(21, 25);
-    /** Why --openapi and --htmx-hono do not go together yet. */
-    static final String OPENAPI_WITH_HTMX_HONO =
-            "openapi with htmx-hono comes in a later release; for now choose one of them";
-    /** Why --openapi and --hono-in-front do not go together yet. */
-    static final String OPENAPI_WITH_HONO_IN_FRONT =
-            "openapi with hono-in-front comes in a later release; for now choose one of them";
     /** The two HTML UIs exclude each other. */
     static final String TWO_HTML_UIS = "htmx-hono and hono-in-front are two HTML UIs; choose one of them";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
@@ -32,8 +26,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         requireValid(validJava(java), "java");
         if (htmxHono && honoInFront) throw new IllegalArgumentException(TWO_HTML_UIS);
         if (playwright && !htmxHono && !honoInFront) throw new IllegalArgumentException("playwright needs htmx-hono or hono-in-front");
-        if (openapi && htmxHono) throw new IllegalArgumentException(OPENAPI_WITH_HTMX_HONO);
-        if (openapi && honoInFront) throw new IllegalArgumentException(OPENAPI_WITH_HONO_IN_FRONT);
     }
 
     private static void requireValid(String problem, String key) {
@@ -104,11 +96,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             return !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront));
         }
 
-        /** OpenAPI does not go with an HTML UI yet: after a yes to either it is simply off. */
-        boolean openapiNeeded() {
-            return !Boolean.TRUE.equals(htmxHono) && !Boolean.TRUE.equals(honoInFront);
-        }
-
         /** The given values that are invalid together or on their own, as usage-error messages. */
         public List<String> problems() {
             List<String> l = new ArrayList<>();
@@ -120,10 +107,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
                 l.add("--htmx-hono and --hono-in-front are two HTML UIs; pass --no-htmx-hono or --no-hono-in-front");
             if (Boolean.TRUE.equals(playwright) && Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront))
                 l.add("--playwright needs --htmx-hono or --hono-in-front: Playwright tests the HTML UI");
-            if (Boolean.TRUE.equals(openapi) && Boolean.TRUE.equals(htmxHono))
-                l.add("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
-            if (Boolean.TRUE.equals(openapi) && Boolean.TRUE.equals(honoInFront))
-                l.add("--openapi with --hono-in-front comes in a later release; for now pass --no-openapi or --no-hono-in-front");
             return l;
         }
 
@@ -142,7 +125,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
             if (honoInFront == null && honoInFrontNeeded()) l.add("--hono-in-front | --no-hono-in-front");
             if (validation == null) l.add("--validation | --no-validation");
-            if (openapi == null && openapiNeeded()) l.add("--openapi | --no-openapi");
+            if (openapi == null) l.add("--openapi | --no-openapi");
             if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
             return l;
         }
@@ -167,7 +150,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         flag(sb, "htmx-hono", c.htmxHono);
         if (c.honoInFrontNeeded()) flag(sb, "hono-in-front", c.honoInFront);
         flag(sb, "validation", c.validation);
-        if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
+        flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
         return sb.toString();
     }

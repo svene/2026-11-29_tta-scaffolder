@@ -38,7 +38,7 @@ class PrompterTest {
 
     @Test
     void walks_every_prompt_with_defaults_and_retries() {
-        Script s = new Script("", "bad id", "", "org.acme", "", "17", "21", "maybe", "y", "yes", "N", "no");
+        Script s = new Script("", "bad id", "", "org.acme", "", "17", "21", "maybe", "y", "yes", "N", "n", "no");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
 
         assertThat(s.prompts).containsExactly(
@@ -49,6 +49,7 @@ class PrompterTest {
                 "Kafka (inbound-kafka, outbound-kafka)? (y/n) ", "Kafka (inbound-kafka, outbound-kafka)? (y/n) ",
                 "HTML UI with htmx + Hono? (y/n) ",
                 "Input validation (parse, don't validate)? (y/n) ",
+                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ",
                 "Playwright browser tests? (y/n) ");
         assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false, false, false));
         assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
@@ -68,24 +69,25 @@ class PrompterTest {
     }
 
     @Test
-    void openapi_is_asked_after_validation_only_without_htmx_hono() {
+    void openapi_is_asked_after_validation() {
         Script s = new Script("", "org.acme", "", "21", "n", "n", "n", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("Input validation (parse, don't validate)? (y/n) ",
-                "OpenAPI spec for the JSON API (spec first)? (y/n) ");
+                "OpenAPI spec first for the JSON API? (y/n) ");
         assertThat(c.openapi()).isTrue();
     }
 
     @Test
     void hono_in_front_is_asked_only_without_htmx_hono_and_then_offers_playwright() {
-        Script s = new Script("", "org.acme", "", "21", "n", "n", "y", "n", "y");
+        Script s = new Script("", "org.acme", "", "21", "n", "n", "y", "n", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("HTML UI with htmx + Hono? (y/n) ",
                 "HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ",
-                "Input validation (parse, don't validate)? (y/n) ", "Playwright browser tests? (y/n) ");
+                "Input validation (parse, don't validate)? (y/n) ",
+                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ", "Playwright browser tests? (y/n) ");
         assertThat(c.honoInFront()).isTrue();
+        assertThat(c.openapi()).isTrue();
         assertThat(c.playwright()).isTrue();
-        assertThat(c.openapi()).isFalse();
     }
 
     @Test

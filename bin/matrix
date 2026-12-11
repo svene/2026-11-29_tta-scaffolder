@@ -5,7 +5,7 @@
 # is copied onto the clean project: the same steps must fail, and every regex
 # line of the case's expect file (# starts a comment) must match their output.
 #
-#   bin/matrix                    all 25 states, --java 21
+#   bin/matrix                    all 41 states, --java 21
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix --java 25 all-yes  the JDK 25 job
 #
@@ -98,9 +98,9 @@ for state in "${states[@]}"; do
       esac
     done
   fi
-  # hono-in-front is asked only without htmx-hono; openapi only without either HTML UI
+  # hono-in-front is asked only without htmx-hono
   [[ $h == --no-htmx-hono && ${#f[@]} -eq 0 ]] && f=(--no-hono-in-front)
-  [[ $h == --no-htmx-hono && ${f[*]} == --no-hono-in-front && ${#o[@]} -eq 0 ]] && o=(--no-openapi)
+  [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
 
   if [[ $k == --kafka && $docker_ok == false ]]; then
     echo "== $state: skipped (no Docker)"; skipped+=("$state"); continue
