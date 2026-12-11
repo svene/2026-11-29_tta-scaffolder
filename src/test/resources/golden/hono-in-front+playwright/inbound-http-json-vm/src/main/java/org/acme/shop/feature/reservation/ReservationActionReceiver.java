@@ -9,7 +9,6 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -34,7 +33,8 @@ public class ReservationActionReceiver {
 
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-	@Produces(MediaType.APPLICATION_JSON)
+	// No @Produces: the browser's Accept (htmx sends text/html) reaches this method unchanged through the Front
+	// server, and the answer is a 204 or problem details whose media type ProblemResponse sets itself.
 	public Response accept(@FormParam("name") String name, @FormParam("persons") String persons) {
 		LOG.infof("RESERVATION_FORM_RECEIVED name=%s persons=%s", name, persons);
 		List<FieldViolation> violations = validate(name, persons);

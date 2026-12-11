@@ -26,15 +26,25 @@ class QuarkusConventionsTest {
 	 * Every module except app-server must be a bean archive, or Quarkus silently skips its CDI beans. A
 	 * {@code META-INF/beans.xml} does that whether Maven or an IDE compiled the module (a {@code jandex.idx} only
 	 * a Maven build writes). Reads the module list from the parent pom, so a module added later is covered too.
+	 * A module of packaging {@code pom} (ui-hono, the Node Front server) has no Java and is skipped.
 	 */
 	@Test
 	void every_module_is_a_bean_archive() throws IOException {
 		List<String> missing = modules().stream()
 			.filter(module -> !module.equals("app-server"))
+			.filter(module -> !isPomModule(module))
 			.filter(module -> !Files.isRegularFile(ROOT.resolve(module).resolve("src/main/resources/META-INF/beans.xml")))
 			.toList();
 		assertTrue(missing.isEmpty(), "modules without src/main/resources/META-INF/beans.xml (Quarkus would not"
 			+ " discover their beans; copy it from another module): " + missing);
+	}
+
+	private static boolean isPomModule(String module) {
+		try {
+			return Files.readString(ROOT.resolve(module).resolve("pom.xml")).contains("<packaging>pom</packaging>");
+		} catch (IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
 	}
 
 	/** The modules the parent pom lists. */

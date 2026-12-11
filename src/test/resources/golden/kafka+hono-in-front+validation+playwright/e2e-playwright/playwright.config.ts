@@ -1,27 +1,48 @@
 import path from "node:path";
 import {defineConfig, devices} from "@playwright/test";
-import {JAR_PORT, baseURL, mode, readyURL} from "./server";
+import {DEV_PORT, JAR_PORT, QUARKUS_JAR_PORT, baseURL, mode, readyURL, upstreamReadyURL, upstreamURL} from "./server";
 
 // -D flags for the app under test, e.g. to switch off scheduled jobs that would change data mid-test.
 const appFlags = "";
 
 const root = path.join(__dirname, "..");
 
+// Quarkus first, then the Front server in front of it: Playwright starts them in this order, each once the one before
+// answers its url, and stops both at the end.
 const webServer =
 	mode === "jar"
-		? {
-				command:
-					`./mvnw -B -q package -DskipTests && ` +
-					`java -Dquarkus.http.port=${JAR_PORT} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
-				reuseExistingServer: false,
-			}
-		: {
-				command:
-					`./mvnw -B -q install -DskipTests && ` +
-					`./mvnw -B quarkus:dev -pl app-server -Ddebug=false -Dquarkus.console.enabled=false ` +
-					`-Dquarkus.analytics.disabled=true ${appFlags}`,
-				reuseExistingServer: !process.env.CI,
-			};
+		? [
+				{
+					command:
+						`./mvnw -B -q package -DskipTests && ` +
+						`java -Dquarkus.http.port=${QUARKUS_JAR_PORT} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
+					url: upstreamReadyURL,
+					reuseExistingServer: false,
+				},
+				{
+					command: "node ui-hono/dist/server.mjs",
+					env: {PORT: String(JAR_PORT), UPSTREAM: upstreamURL},
+					url: readyURL,
+					reuseExistingServer: false,
+				},
+			]
+		: [
+				{
+					command:
+						`./mvnw -B -q install -DskipTests && ` +
+						`./mvnw -B quarkus:dev -pl app-server -Ddebug=false -Dquarkus.console.enabled=false ` +
+						`-Dquarkus.analytics.disabled=true ${appFlags}`,
+					url: upstreamReadyURL,
+					reuseExistingServer: !process.env.CI,
+				},
+				{
+					command: "npm run dev",
+					cwd: path.join(root, "ui-hono"),
+					env: {PORT: String(DEV_PORT), UPSTREAM: upstreamURL},
+					url: readyURL,
+					reuseExistingServer: !process.env.CI,
+				},
+			];
 
 export default defineConfig({
 	testDir: "tests",
@@ -38,11 +59,10 @@ export default defineConfig({
 		trace: "retain-on-failure",
 	},
 	projects: [{name: "chromium", use: {...devices["Desktop Chrome"]}}],
-	webServer: {
-		...webServer,
-		url: readyURL,
+	webServer: webServer.map((server) => ({
 		cwd: root,
 		timeout: 240_000,
-		stderr: "pipe",
-	},
+		stderr: "pipe" as const,
+		...server,
+	})),
 });

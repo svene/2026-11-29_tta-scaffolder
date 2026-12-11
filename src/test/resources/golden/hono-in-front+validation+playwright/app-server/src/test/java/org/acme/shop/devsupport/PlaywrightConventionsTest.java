@@ -2,6 +2,7 @@ package org.acme.shop.devsupport;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.acme.shop.cross.htmlrender.app.UiPage;
 import org.acme.shop.cross.htmlrender.app.UiRouteName;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,9 @@ class PlaywrightConventionsTest {
 	private static final Path FEATURES = ROOT.resolve("inbound-http-json-vm/src/main/java")
 		.resolve(PKG_ROOT.replace('.', '/') + "/feature");
 
-	private static final Pattern READY_URL = Pattern.compile("\\breadyURL\\s*=\\s*`\\$\\{baseURL\\}/uiroute/(\\w+)`");
+	private static final Pattern READY_URL = Pattern.compile("\\breadyURL\\s*=\\s*`\\$\\{baseURL\\}(/[^`]*)`");
+	private static final Pattern UPSTREAM_READY_URL =
+		Pattern.compile("\\bupstreamReadyURL\\s*=\\s*`\\$\\{upstreamURL\\}/uiroute/(\\w+)`");
 	private static final Pattern RETRIES = Pattern.compile("\\bretries\\s*:\\s*([^,\\n}]+)|--retries[=\\s]+(\\d+)");
 	/** Where a test or the config names the server: a URL, a host, or the port flag. */
 	private static final Pattern SERVER_ADDRESS = Pattern.compile("https?://|\\blocalhost\\b|127\\.0\\.0\\.1|quarkus\\.http\\.port=\\d");
@@ -84,16 +87,27 @@ class PlaywrightConventionsTest {
 			+ String.join("\n", problems));
 	}
 
-	/** The webServer and the dev warm-up wait for readyURL: a route that is gone never answers 2xx. */
+	/**
+	 * The webServers and the dev warm-up wait for readyURL, a Page URL of the Front server, and for upstreamReadyURL, a
+	 * component route of Quarkus: a page or route that is gone never answers 2xx.
+	 */
 	@Test
-	void ready_url_names_a_route() {
-		Matcher ready = READY_URL.matcher(withoutComments(read(E2E.resolve("server.ts"))));
-		assertTrue(ready.find(), "e2e-playwright/server.ts: readyURL is no longer `${baseURL}/uiroute/<UiRouteName>`;"
-			+ " point it at a page route that answers 2xx");
+	void ready_urls_name_a_page_and_a_route() {
+		String server = withoutComments(read(E2E.resolve("server.ts")));
+		Matcher ready = READY_URL.matcher(server);
+		assertTrue(ready.find(), "e2e-playwright/server.ts: readyURL is no longer `${baseURL}/<Page URL>`;"
+			+ " point it at a page that answers 2xx");
+		Set<String> pages = new HashSet<>();
+		Arrays.stream(UiPage.values()).forEach(page -> pages.add(page.path()));
+		assertTrue(pages.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
+			+ ", which is no path of UiPage; point it at a page that answers 2xx");
+		Matcher upstream = UPSTREAM_READY_URL.matcher(server);
+		assertTrue(upstream.find(), "e2e-playwright/server.ts: upstreamReadyURL is no longer"
+			+ " `${upstreamURL}/uiroute/<UiRouteName>`; point it at a page route that answers 2xx");
 		Set<String> routes = new HashSet<>();
 		Arrays.stream(UiRouteName.values()).forEach(route -> routes.add(route.name()));
-		assertTrue(routes.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
-			+ ", which is not in UiRouteName; point it at a page route that answers 2xx");
+		assertTrue(routes.contains(upstream.group(1)), "e2e-playwright/server.ts: upstreamReadyURL names "
+			+ upstream.group(1) + ", which is not in UiRouteName; point it at a page route that answers 2xx");
 	}
 
 	/** A retry or a fixed wait hides a flaky test: fix the test or the app instead. */
@@ -143,10 +157,11 @@ class PlaywrightConventionsTest {
 		}
 		files.forEach((file, text) -> SERVER_ADDRESS.matcher(text).results()
 			.forEach(match -> problems.add(ROOT.relativize(file) + ": " + match.group())));
-		Matcher url = Pattern.compile("(?m)^\\s*url\\s*:\\s*([^,\\n}]+)")
-			.matcher(withoutComments(read(E2E.resolve("playwright.config.ts"))));
-		if (!url.find() || !url.group(1).strip().equals("readyURL")) {
-			problems.add("e2e-playwright/playwright.config.ts: webServer.url is not readyURL");
+		List<String> urls = Pattern.compile("(?m)^\\s*url\\s*:\\s*([^,\\n}]+)")
+			.matcher(withoutComments(read(E2E.resolve("playwright.config.ts")))).results()
+			.map(match -> match.group(1).strip()).toList();
+		if (urls.isEmpty() || !urls.stream().allMatch(u -> u.equals("readyURL") || u.equals("upstreamReadyURL"))) {
+			problems.add("e2e-playwright/playwright.config.ts: a webServer url is neither readyURL nor upstreamReadyURL: " + urls);
 		}
 		assertTrue(problems.isEmpty(), "server addresses outside e2e-playwright/server.ts; import baseURL, readyURL"
 			+ " or the ports from there:\n" + String.join("\n", problems));

@@ -31,6 +31,7 @@
     <module>inbound-http-problem</module>
     <module>inbound-http-jsonapi</module>
     <module>inbound-http-json-vm</module>
+    <module>ui-hono</module>
     <module>app-server</module>
   </modules>
 
