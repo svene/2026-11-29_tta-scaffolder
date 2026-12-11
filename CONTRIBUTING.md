@@ -61,8 +61,11 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
    - For npm, regenerate the lock file with `npm install` in that template folder. The
      `inbound-http-json-vm` `package.json`, shared by `htmx-hono` and `hono-in-front`, is a template
      (`package.json.mustache`). Generate a project, run `npm install` in its `inbound-http-json-vm/`,
-     and copy the new `package-lock.json` back to
-     `src/main/resources/templates/http-json-vm/inbound-http-json-vm/`. The same goes for
+     and copy the new `package-lock.json` back into
+     `src/main/resources/templates/http-json-vm/inbound-http-json-vm/package-lock.json.mustache`.
+     That template holds two lock files, `{{^openapi}}…{{/openapi}}{{#openapi}}…{{/openapi}}`,
+     since OpenAPI adds openapi-typescript and drops typescript-generator's toolchain: regenerate
+     each from a project without and one with `--openapi`. The same goes for
      `hono-in-front`'s `ui-hono/` (`src/main/resources/templates/hono-in-front/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
    - For a vendored file, rename the folder and update every reference to it.

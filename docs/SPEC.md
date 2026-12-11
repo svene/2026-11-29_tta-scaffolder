@@ -100,7 +100,7 @@ The Choices match the Setup guide:
 
 - **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`. The two HTML UI steps first render the shared directory `http-json-vm` (`Step.templateDirs()`).
   - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
-  - Layers only add or replace, never delete.
+  - Layers only add or replace, never delete. A file that a later step makes obsolete is wrapped in a negated section of that step's Choice instead (the `UiRouteName`, `UiPage` and Page table classes in `{{^openapi}}…{{/openapi}}`: with OpenAPI the spec `inbound-http-json-vm.yaml` takes their place).
 - **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.
 - **Shared files** (parent pom, app-server pom, `application.properties`, `README.md`, `.gitignore`) are whole templates in the layer that creates them, with sections such as `{{#kafka}}…{{/kafka}}`. There are no fragments and no anchors.
 - **Render or copy:** only `*.mustache` files are rendered, with the suffix stripped. Everything else is copied byte-for-byte. Folder names are always rendered.
@@ -129,7 +129,7 @@ The Choices match the Setup guide:
 
 ([How is the Scaffolder tested?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/8))
 
-A **state** is one valid combination of Choices: the 12 combinations of Technologies and Techniques plus the bare project, per Java version.
+A **state** is one valid combination of Choices: the 40 combinations of Technologies and Techniques plus the bare project, per Java version.
 
 1. **Unit tests (JUnit 5)** of `model(choices)` and the CLI. They cover:
    - package derivation;
