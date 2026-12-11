@@ -14,6 +14,7 @@ import type {PageEntry, RedirectTarget} from "../infra/spec";
  */
 export const pages = {
 	"/restaurant": {title: "Restaurant", routes: [{name: "ReservationPage"}, {name: "OrderPage"}]},
+	"/frontend-demo": {title: "Frontend demo", routes: [{name: "FrontendDemoPage"}]},
 } satisfies Record<string, PageEntry> & Record<RedirectTarget, PageEntry>;
 
 export type PageUrl = keyof typeof pages;

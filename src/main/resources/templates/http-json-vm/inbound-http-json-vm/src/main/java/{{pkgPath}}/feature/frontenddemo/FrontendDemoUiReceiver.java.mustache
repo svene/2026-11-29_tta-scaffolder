@@ -1,0 +1,50 @@
+package {{package}}.feature.frontenddemo;
+
+{{^openapi}}
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.infra.UiRouteSource;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.core.MultivaluedMap;
+
+import java.util.Map;
+import java.util.function.Function;
+
+/** The Frontend demo slice's component routes: each builds the view model its template renders. Read only. */
+@ApplicationScoped
+public class FrontendDemoUiReceiver implements UiRouteSource {
+
+	@Override
+	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
+		return Map.of(
+			UiRouteName.FrontendDemoPage, query -> new FrontendDemoPageVM(FrontendDemoFormVM.EMPTY),
+			UiRouteName.FrontendDemoForm, query -> FrontendDemoFormVM.EMPTY,
+			UiRouteName.FrontendDemoNotice, query -> FrontendDemoNoticeVM.SUBMITTED);
+	}
+}
+{{/openapi}}
+{{#openapi}}
+import {{package}}.cross.htmlrender.app.FrontendDemoUiContract;
+import jakarta.ws.rs.core.Response;
+
+/**
+ * The Frontend demo slice's Component routes: each answers its route's Envelope, the view model its template renders.
+ * Read only. Paths, verbs and media types come from FrontendDemoUiContract, generated from inbound-http-json-vm.yaml.
+ */
+public class FrontendDemoUiReceiver implements FrontendDemoUiContract {
+
+	@Override
+	public Response frontendDemoPage() {
+		return Response.ok(new FrontendDemoPageEnvelope(new FrontendDemoPageVM(FrontendDemoFormVM.EMPTY))).build();
+	}
+
+	@Override
+	public Response frontendDemoForm() {
+		return Response.ok(new FrontendDemoFormEnvelope(FrontendDemoFormVM.EMPTY)).build();
+	}
+
+	@Override
+	public Response frontendDemoNotice() {
+		return Response.ok(new FrontendDemoNoticeEnvelope(FrontendDemoNoticeVM.SUBMITTED)).build();
+	}
+}
+{{/openapi}}

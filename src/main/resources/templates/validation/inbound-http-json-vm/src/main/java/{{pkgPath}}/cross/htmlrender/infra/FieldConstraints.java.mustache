@@ -8,6 +8,7 @@ import jakarta.validation.metadata.ParameterDescriptor;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.RecordComponent;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -26,6 +27,7 @@ import java.util.regex.Pattern;
  *   <caption>The mapping</caption>
  *   <tr><th>Constraint or type</th><th>Attributes</th></tr>
  *   <tr><td>integral type (int, long, Integer, Long)</td><td>type=number, inputmode=numeric, step=1</td></tr>
+ *   <tr><td>LocalDate</td><td>type=date</td></tr>
  *   <tr><td>@NotNull, @NotBlank, @NotEmpty</td><td>required</td></tr>
  *   <tr><td>@Min, @Max</td><td>min, max</td></tr>
  *   <tr><td>@Positive, @PositiveOrZero on an integral type</td><td>min=1, min=0</td></tr>
@@ -75,6 +77,9 @@ public final class FieldConstraints {
 				attributes.put("type", "number");
 				attributes.put("inputmode", "numeric");
 				attributes.put("step", "1");
+			}
+			if (types[i] == LocalDate.class) {
+				attributes.put("type", "date");
 			}
 			if (i < parameters.size()) {
 				parameters.get(i).getConstraintDescriptors().stream()

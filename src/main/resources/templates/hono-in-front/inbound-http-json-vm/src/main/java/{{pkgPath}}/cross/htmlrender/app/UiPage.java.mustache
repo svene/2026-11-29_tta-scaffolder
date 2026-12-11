@@ -28,6 +28,7 @@ public enum UiPage implements UiPageDefinition {
     Restaurant("/restaurant", "Restaurant",
         PageRoute.of(UiRouteName.ReservationPage){{#kafka}},
         PageRoute.of(UiRouteName.OrderPage){{/kafka}}),
+    FrontendDemo("/frontend-demo", "Frontend demo", PageRoute.of(UiRouteName.FrontendDemoPage)),
     ;
 
     private final String path;

@@ -6,7 +6,7 @@ import {expect, Page, Request, test} from "@playwright/test";
 // change.
 
 const restaurant = "/restaurant"; // UiPage.Restaurant, the default page
-const frontendDemo = "/frontend-demo"; // not in the Page table yet: the Frontend demo page (part 2)
+const frontendDemo = "/frontend-demo"; // UiPage.FrontendDemo
 
 const isPage = (path: string) => (url: URL) => url.pathname === path;
 const isFragmentRequest = (request: Request) => request.headers()["hx-request"] === "true";
@@ -40,6 +40,7 @@ async function expectRestaurantPage(page: Page) {
 }
 
 async function expectFrontendDemoPage(page: Page) {
+	await expect(page.getByRole("heading", {name: "Frontend demo"})).toBeVisible();
 	await expect(page.getByRole("heading", {name: "Restaurant"})).toHaveCount(0);
 	await expect(page).toHaveTitle(/^Frontend demo\b/);
 }
@@ -58,16 +59,14 @@ test("reload shows the page of the URL", async ({page}) => {
 	expect(await sameDocument(page)).toBe(false);
 });
 
-// re-enable with the Frontend demo page (part 2)
-test.fixme("a menu link swaps the page in place and pushes its Page URL", async ({page}) => {
+test("a menu link swaps the page in place and pushes its Page URL", async ({page}) => {
 	await gotoRestaurant(page);
 	await followMenuLink(page, "Frontend demo", frontendDemo);
 	await expectFrontendDemoPage(page);
 	expect(await sameDocument(page)).toBe(true);
 });
 
-// re-enable with the Frontend demo page (part 2)
-test.fixme("back, forward and reload show the page of the URL", async ({page}) => {
+test("back, forward and reload show the page of the URL", async ({page}) => {
 	await gotoRestaurant(page);
 	await followMenuLink(page, "Frontend demo", frontendDemo);
 	await page.goBack();

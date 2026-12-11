@@ -1,0 +1,18 @@
+import {html} from "hono/html";
+{{^openapi}}
+import {FrontendDemoNoticeVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+{{#openapi}}
+import {VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+
+/** The FrontendDemoNotice route: what the page shows after a successful submit, in its notice placeholder. */
+{{^openapi}}
+export const FrontendDemoNotice = (vm: FrontendDemoNoticeVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const FrontendDemoNotice = (vm: VmOf<"FrontendDemoNotice">): HtmlResult => html`
+{{/openapi}}
+	<div class="notification is-success" role="status">${vm.text}</div>
+`;

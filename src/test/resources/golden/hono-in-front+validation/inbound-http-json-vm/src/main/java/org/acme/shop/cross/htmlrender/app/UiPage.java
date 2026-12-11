@@ -26,6 +26,7 @@ import java.util.List;
 public enum UiPage implements UiPageDefinition {
     Restaurant("/restaurant", "Restaurant",
         PageRoute.of(UiRouteName.ReservationPage)),
+    FrontendDemo("/frontend-demo", "Frontend demo", PageRoute.of(UiRouteName.FrontendDemoPage)),
     ;
 
     private final String path;

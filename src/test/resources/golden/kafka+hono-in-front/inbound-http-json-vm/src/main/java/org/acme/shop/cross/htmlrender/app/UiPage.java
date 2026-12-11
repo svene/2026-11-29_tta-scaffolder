@@ -27,6 +27,7 @@ public enum UiPage implements UiPageDefinition {
     Restaurant("/restaurant", "Restaurant",
         PageRoute.of(UiRouteName.ReservationPage),
         PageRoute.of(UiRouteName.OrderPage)),
+    FrontendDemo("/frontend-demo", "Frontend demo", PageRoute.of(UiRouteName.FrontendDemoPage)),
     ;
 
     private final String path;

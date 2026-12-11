@@ -239,15 +239,19 @@
                 ReservationPageEnvelope={{package}}.feature.reservation.ReservationPageEnvelope,
                 ReservationListEnvelope={{package}}.feature.reservation.ReservationListEnvelope,
                 ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
+                FrontendDemoPageEnvelope={{package}}.feature.frontenddemo.FrontendDemoPageEnvelope,
+                FrontendDemoFormEnvelope={{package}}.feature.frontenddemo.FrontendDemoFormEnvelope,
+                FrontendDemoNoticeEnvelope={{package}}.feature.frontenddemo.FrontendDemoNoticeEnvelope,
 {{#kafka}}
                 OrderPageEnvelope={{package}}.feature.order.OrderPageEnvelope,
                 OrderListEnvelope={{package}}.feature.order.OrderListEnvelope,
                 OrderFormEnvelope={{package}}.feature.order.OrderFormEnvelope,
 {{/kafka}}
                 ProblemDetail={{package}}.cross.problem.ProblemDetail,
-                InvalidInputProblem={{package}}.cross.problem.ProblemDetail
+                InvalidInputProblem={{package}}.cross.problem.ProblemDetail,
+                NameTakenProblem={{package}}.cross.problem.ProblemDetail
               </schemaMappings>
-              <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+              <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
               <configOptions>
                 <interfaceOnly>true</interfaceOnly>
                 <returnResponse>true</returnResponse>

@@ -1,0 +1,97 @@
+import {html} from "hono/html";
+{{^openapi}}
+import {FrontendDemoFormVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {attrs} from "../../cross/htmlrender/infra/attrs";
+{{^openapi}}
+import {eventName, frontendDemoApi, nameUrl} from "../../cross/htmlrender/app/api";
+{{/openapi}}
+{{#openapi}}
+import {action, eventName, field, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
+
+/**
+ * The FrontendDemoForm route. The inputs carry the Field constraints (`type` too), so the browser blocks a submit it
+{{^openapi}}
+ * can tell is invalid. Submitting POSTs to FrontendDemoActionReceiver.submitEntry; nothing is swapped (`hx-swap="none"`):
+{{/openapi}}
+{{#openapi}}
+ * can tell is invalid. Submitting POSTs to FrontendDemoActionReceiver.submitEntry (`POST /frontend-demo/submit` in the
+ * spec); nothing is swapped (`hx-swap="none"`):
+{{/openapi}}
+ * - 204 + HX-Trigger FrontendDemoSubmitted: the wrapper re-fetches an empty form on the event, the notice shows.
+ * - 400 problem details (a Field constraint, or "to after from", which only the server checks) and 409 (the name is
+ *   taken, a Business rule): the form-problems extension shows each violation on its field. The input stays as typed.
+ */
+{{^openapi}}
+export const FrontendDemoForm = (vm: FrontendDemoFormVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const FrontendDemoForm = (vm: VmOf<"FrontendDemoForm">): HtmlResult => html`
+{{/openapi}}
+	<div
+		class="box"
+		hx-get="${nameUrl("FrontendDemoForm")}"
+		hx-trigger="${eventName("FrontendDemoSubmitted")} from:body"
+		hx-swap="outerHTML"
+	>
+{{^openapi}}
+		<form hx-post="${frontendDemoApi.submitEntry()}" hx-swap="none">
+{{/openapi}}
+{{#openapi}}
+		<form hx-post="${action.post("/frontend-demo/submit")}" hx-swap="none">
+{{/openapi}}
+			<div class="field">
+				<label class="label" for="frontend-demo-name">Name</label>
+				<div class="control">
+{{^openapi}}
+					<input id="frontend-demo-name" class="input" name="name" ${attrs(vm.constraints.name)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="frontend-demo-name" class="input" name="${field("post", "/frontend-demo/submit", "name")}" ${attrs(vm.constraints.name)}>
+{{/openapi}}
+				</div>
+			</div>
+			<div class="field">
+				<label class="label" for="frontend-demo-quantity">Quantity</label>
+				<div class="control">
+{{^openapi}}
+					<input id="frontend-demo-quantity" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="frontend-demo-quantity" class="input" name="${field("post", "/frontend-demo/submit", "quantity")}" ${attrs(vm.constraints.quantity)}>
+{{/openapi}}
+				</div>
+			</div>
+			<div class="field">
+				<label class="label" for="frontend-demo-from">From</label>
+				<div class="control">
+{{^openapi}}
+					<input id="frontend-demo-from" class="input" name="from" ${attrs(vm.constraints.from)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="frontend-demo-from" class="input" name="${field("post", "/frontend-demo/submit", "from")}" ${attrs(vm.constraints.from)}>
+{{/openapi}}
+				</div>
+			</div>
+			<div class="field">
+				<label class="label" for="frontend-demo-to">To</label>
+				<div class="control">
+{{^openapi}}
+					<input id="frontend-demo-to" class="input" name="to" ${attrs(vm.constraints.to)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="frontend-demo-to" class="input" name="${field("post", "/frontend-demo/submit", "to")}" ${attrs(vm.constraints.to)}>
+{{/openapi}}
+				</div>
+			</div>
+			<p class="help is-danger" data-form-problems></p>
+			<div class="field">
+				<div class="control">
+					<button type="submit" class="button is-primary">Submit</button>
+				</div>
+			</div>
+		</form>
+	</div>
+`;

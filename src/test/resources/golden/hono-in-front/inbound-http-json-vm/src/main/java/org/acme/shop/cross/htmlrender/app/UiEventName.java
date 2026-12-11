@@ -7,4 +7,5 @@ package org.acme.shop.cross.htmlrender.app;
  */
 public enum UiEventName {
     ReservationAccepted,
+    FrontendDemoSubmitted,
 }

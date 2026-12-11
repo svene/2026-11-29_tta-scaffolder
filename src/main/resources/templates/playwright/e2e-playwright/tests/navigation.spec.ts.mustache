@@ -8,11 +8,11 @@ import {expect, Page, Request, test} from "@playwright/test";
 
 {{^openapi}}
 const restaurant = "/restaurant"; // UiPage.Restaurant, the default page
-const frontendDemo = "/frontend-demo"; // not in the Page table yet: the Frontend demo page (part 2)
+const frontendDemo = "/frontend-demo"; // UiPage.FrontendDemo
 {{/openapi}}
 {{#openapi}}
 const restaurant = "/restaurant"; // a key of the Page table (app/pages.ts), the default page
-const frontendDemo = "/frontend-demo"; // not in the Page table yet: the Frontend demo page (part 2)
+const frontendDemo = "/frontend-demo"; // a key of the Page table
 {{/openapi}}
 
 const isPage = (path: string) => (url: URL) => url.pathname === path;
@@ -47,6 +47,7 @@ async function expectRestaurantPage(page: Page) {
 }
 
 async function expectFrontendDemoPage(page: Page) {
+	await expect(page.getByRole("heading", {name: "Frontend demo"})).toBeVisible();
 	await expect(page.getByRole("heading", {name: "Restaurant"})).toHaveCount(0);
 	await expect(page).toHaveTitle(/^Frontend demo\b/);
 }
@@ -65,16 +66,14 @@ test("reload shows the page of the URL", async ({page}) => {
 	expect(await sameDocument(page)).toBe(false);
 });
 
-// re-enable with the Frontend demo page (part 2)
-test.fixme("a menu link swaps the page in place and pushes its Page URL", async ({page}) => {
+test("a menu link swaps the page in place and pushes its Page URL", async ({page}) => {
 	await gotoRestaurant(page);
 	await followMenuLink(page, "Frontend demo", frontendDemo);
 	await expectFrontendDemoPage(page);
 	expect(await sameDocument(page)).toBe(true);
 });
 
-// re-enable with the Frontend demo page (part 2)
-test.fixme("back, forward and reload show the page of the URL", async ({page}) => {
+test("back, forward and reload show the page of the URL", async ({page}) => {
 	await gotoRestaurant(page);
 	await followMenuLink(page, "Frontend demo", frontendDemo);
 	await page.goBack();
@@ -128,5 +127,28 @@ test("a 403 shows the banner and keeps the page and its URL", async ({page}) => 
 	await expectRestaurantPage(page);
 	await expect(page.getByRole("heading", {name: "Forbidden"})).toHaveCount(0);
 	expect(await sameDocument(page)).toBe(true);
+});
+{{/honoInFront}}
+{{^honoInFront}}
+import {expect, test} from "@playwright/test";
+
+// Navigation in the htmx-hono shell: index.html is the one URL; a menu link swaps #app for another page and keeps the
+// URL, since no page has its own. Uses the menu of index.html: adapt it when its pages change.
+
+test("a menu link swaps the page in place and keeps the URL", async ({page}) => {
+	await page.goto("/");
+	await expect(page.getByRole("heading", {name: "Restaurant"})).toBeVisible();
+	await page.evaluate(() => ((window as any).__sameDocument = true));
+	await Promise.all([
+		page.waitForResponse((r) => /\/uiroute\/FrontendDemoPage(\?|$)/.test(r.url())),
+		page.getByRole("link", {name: "Frontend demo"}).click(),
+	]);
+	await expect(page.getByRole("heading", {name: "Frontend demo"})).toBeVisible();
+	await expect(page.getByRole("heading", {name: "Restaurant"})).toHaveCount(0);
+	expect(new URL(page.url()).pathname).toBe("/");
+	expect(await page.evaluate(() => (window as any).__sameDocument === true)).toBe(true);
+	await page.getByRole("link", {name: "Restaurant"}).click();
+	await expect(page.getByRole("heading", {name: "Restaurant"})).toBeVisible();
+	expect(new URL(page.url()).pathname).toBe("/");
 });
 {{/honoInFront}}
