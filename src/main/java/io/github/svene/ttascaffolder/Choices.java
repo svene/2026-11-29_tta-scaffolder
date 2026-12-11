@@ -11,12 +11,18 @@ import javax.lang.model.SourceVersion;
  * still being collected from flags, a Choices file and prompts.
  */
 public record Choices(String groupId, String artifactId, String pkg, int java,
-                      boolean kafka, boolean htmxHono, boolean validation, boolean openapi, boolean playwright) {
+                      boolean kafka, boolean htmxHono, boolean honoInFront, boolean validation, boolean openapi,
+                      boolean playwright) {
 
     public static final List<Integer> JAVA_VERSIONS = List.of(21, 25);
     /** Why --openapi and --htmx-hono do not go together yet. */
     static final String OPENAPI_WITH_HTMX_HONO =
             "openapi with htmx-hono comes in a later release; for now choose one of them";
+    /** Why --openapi and --hono-in-front do not go together yet. */
+    static final String OPENAPI_WITH_HONO_IN_FRONT =
+            "openapi with hono-in-front comes in a later release; for now choose one of them";
+    /** The two HTML UIs exclude each other. */
+    static final String TWO_HTML_UIS = "htmx-hono and hono-in-front are two HTML UIs; choose one of them";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -24,8 +30,10 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
         requireValid(validJava(java), "java");
-        if (playwright && !htmxHono) throw new IllegalArgumentException("playwright needs htmx-hono");
+        if (htmxHono && honoInFront) throw new IllegalArgumentException(TWO_HTML_UIS);
+        if (playwright && !htmxHono && !honoInFront) throw new IllegalArgumentException("playwright needs htmx-hono or hono-in-front");
         if (openapi && htmxHono) throw new IllegalArgumentException(OPENAPI_WITH_HTMX_HONO);
+        if (openapi && honoInFront) throw new IllegalArgumentException(OPENAPI_WITH_HONO_IN_FRONT);
     }
 
     private static void requireValid(String problem, String key) {
@@ -66,6 +74,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         public Integer java;
         public Boolean kafka;
         public Boolean htmxHono;
+        public Boolean honoInFront;
         public Boolean validation;
         public Boolean openapi;
         public Boolean playwright;
@@ -78,20 +87,26 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (over.java != null) java = over.java;
             if (over.kafka != null) kafka = over.kafka;
             if (over.htmxHono != null) htmxHono = over.htmxHono;
+            if (over.honoInFront != null) honoInFront = over.honoInFront;
             if (over.validation != null) validation = over.validation;
             if (over.openapi != null) openapi = over.openapi;
             if (over.playwright != null) playwright = over.playwright;
             return this;
         }
 
-        /** Playwright is only a question after a yes to htmx + Hono; otherwise it is simply off. */
-        boolean playwrightNeeded() {
-            return !Boolean.FALSE.equals(htmxHono);
+        /** Hono in front is the other HTML UI: only a question after a no to htmx + Hono; otherwise it is simply off. */
+        boolean honoInFrontNeeded() {
+            return !Boolean.TRUE.equals(htmxHono);
         }
 
-        /** OpenAPI does not go with htmx + Hono yet: after a yes to htmx + Hono it is simply off. */
+        /** Playwright tests an HTML UI: only a question unless both HTML UIs got a no; otherwise it is simply off. */
+        boolean playwrightNeeded() {
+            return !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront));
+        }
+
+        /** OpenAPI does not go with an HTML UI yet: after a yes to either it is simply off. */
         boolean openapiNeeded() {
-            return !Boolean.TRUE.equals(htmxHono);
+            return !Boolean.TRUE.equals(htmxHono) && !Boolean.TRUE.equals(honoInFront);
         }
 
         /** The given values that are invalid together or on their own, as usage-error messages. */
@@ -101,10 +116,14 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             check(l, "--artifact-id", artifactId == null ? null : validId(artifactId));
             check(l, "--package", pkg == null ? null : validPackage(pkg));
             check(l, "--java", java == null ? null : validJava(java));
-            if (Boolean.TRUE.equals(playwright) && Boolean.FALSE.equals(htmxHono))
-                l.add("--playwright needs --htmx-hono: Playwright tests the htmx + Hono UI");
+            if (Boolean.TRUE.equals(htmxHono) && Boolean.TRUE.equals(honoInFront))
+                l.add("--htmx-hono and --hono-in-front are two HTML UIs; pass --no-htmx-hono or --no-hono-in-front");
+            if (Boolean.TRUE.equals(playwright) && Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront))
+                l.add("--playwright needs --htmx-hono or --hono-in-front: Playwright tests the HTML UI");
             if (Boolean.TRUE.equals(openapi) && Boolean.TRUE.equals(htmxHono))
                 l.add("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
+            if (Boolean.TRUE.equals(openapi) && Boolean.TRUE.equals(honoInFront))
+                l.add("--openapi with --hono-in-front comes in a later release; for now pass --no-openapi or --no-hono-in-front");
             return l;
         }
 
@@ -121,6 +140,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (java == null) l.add("--java 21|25");
             if (kafka == null) l.add("--kafka | --no-kafka");
             if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
+            if (honoInFront == null && honoInFrontNeeded()) l.add("--hono-in-front | --no-hono-in-front");
             if (validation == null) l.add("--validation | --no-validation");
             if (openapi == null && openapiNeeded()) l.add("--openapi | --no-openapi");
             if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
@@ -128,8 +148,8 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         }
 
         public Choices complete() {
-            return new Choices(groupId, artifactId, pkg, java, kafka, htmxHono, validation,
-                    openapi != null ? openapi : false, playwright != null ? playwright : false);
+            return new Choices(groupId, artifactId, pkg, java, kafka, htmxHono,
+                    honoInFront != null ? honoInFront : false, validation, openapi != null ? openapi : false, playwright != null ? playwright : false);
         }
     }
 
@@ -145,6 +165,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         sb.append(" --java ").append(c.java != null ? c.java.toString() : "21|25");
         flag(sb, "kafka", c.kafka);
         flag(sb, "htmx-hono", c.htmxHono);
+        if (c.honoInFrontNeeded()) flag(sb, "hono-in-front", c.honoInFront);
         flag(sb, "validation", c.validation);
         if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
@@ -163,6 +184,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         p.java = java;
         p.kafka = kafka;
         p.htmxHono = htmxHono;
+        p.honoInFront = honoInFront;
         p.validation = validation;
         p.openapi = openapi;
         p.playwright = playwright;

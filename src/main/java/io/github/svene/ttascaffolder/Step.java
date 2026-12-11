@@ -9,6 +9,7 @@ public enum Step {
     TRIPTYCH("triptych", "Triptych"),
     KAFKA("kafka", "Kafka"),
     HTMX_HONO("htmx-hono", "htmx + Hono"),
+    HONO_IN_FRONT("hono-in-front", "Hono in front"),
     VALIDATION("validation", "Validation"),
     OPENAPI("openapi", "OpenAPI"),
     PLAYWRIGHT("playwright", "Playwright");
@@ -30,6 +31,7 @@ public enum Step {
             case TRIPTYCH -> "Apply triptych architecture";
             case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
             case HTMX_HONO -> "Add htmx + Hono frontend";
+            case HONO_IN_FRONT -> "Add Hono in front (ui-hono Front server)";
             case VALIDATION -> "Apply validation";
             case OPENAPI -> "Apply OpenAPI";
             case PLAYWRIGHT -> "Add Playwright browser tests";
@@ -41,6 +43,7 @@ public enum Step {
             case BARE, TRIPTYCH -> true;
             case KAFKA -> c.kafka();
             case HTMX_HONO -> c.htmxHono();
+            case HONO_IN_FRONT -> c.honoInFront();
             case VALIDATION -> c.validation();
             case OPENAPI -> c.openapi();
             case PLAYWRIGHT -> c.playwright();
@@ -54,7 +57,7 @@ public enum Step {
      */
     public List<String> templateDirs() {
         return switch (this) {
-            case HTMX_HONO -> List.of(SHARED_JSON_VM, layer);
+            case HTMX_HONO, HONO_IN_FRONT -> List.of(SHARED_JSON_VM, layer);
             default -> List.of(layer);
         };
     }
