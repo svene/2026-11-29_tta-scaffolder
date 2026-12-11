@@ -17,6 +17,9 @@
 {{#htmxHono}}
   <description>Inbound adapter: {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
 {{/htmxHono}}
+{{#honoInFront}}
+  <description>Inbound adapter: {route, vm} JSON envelopes and the Page table, which the Front server (ui-hono) renders with the Hono templates kept here.</description>
+{{/honoInFront}}
 
   <properties>
     <!-- Java is the source of truth for the view models, route and event names, and mutation URLs; the TS side is
@@ -26,6 +29,9 @@
     <typescript-generator.version>4.2.1</typescript-generator.version>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
+{{#honoInFront}}
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+{{/honoInFront}}
   </properties>
 
   <dependencies>
@@ -56,6 +62,15 @@
       <artifactId>quarkus-reactive-routes</artifactId>
     </dependency>
 {{/htmxHono}}
+{{#honoInFront}}
+{{#kafka}}
+    <!-- UiEventsSSE (/ui-events); the Front server passes the stream through -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-reactive-routes</artifactId>
+    </dependency>
+{{/kafka}}
+{{/honoInFront}}
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
     <dependency>
@@ -77,7 +92,7 @@
         <artifactId>typescript-generator-maven-plugin</artifactId>
         <version>${typescript-generator.version}</version>
         <executions>
-          <!-- (a) View models (records named *VM) and the route and event name enums -> vm-types.d.ts -->
+          <!-- (a) View models (records named *VM) and the route and event name enums{{#honoInFront}} and UiPage{{/honoInFront}} -> vm-types.d.ts -->
           <execution>
             <id>generate-vm-types</id>
             <phase>process-classes</phase>
@@ -92,6 +107,9 @@
               <classes>
                 <class>{{package}}.cross.htmlrender.app.UiRouteName</class>
                 <class>{{package}}.cross.htmlrender.app.UiEventName</class>
+{{#honoInFront}}
+                <class>{{package}}.cross.htmlrender.app.UiPage</class>
+{{/honoInFront}}
               </classes>
               <outputFile>${htmlrender.dir}/generated/types/vm-types.d.ts</outputFile>
               <outputFileType>declarationFile</outputFileType>
@@ -123,6 +141,34 @@
         </executions>
       </plugin>
 
+{{#honoInFront}}
+      <!-- (c) The Page table: UiPage's paths, titles and routes -> ui-pages.ts, which ui-hono checks with satisfies.
+           typescript-generator writes only the UiPage union, not the constants' data. Declared between the two other
+           plugins, so it runs after codegen and before typecheck in process-classes. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>generate-page-table</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <mainClass>{{package}}.cross.htmlrender.infra.PageTableWriter</mainClass>
+              <arguments>
+                <argument>{{package}}.cross.htmlrender.app.UiPage</argument>
+                <argument>${htmlrender.dir}/generated/types/ui-pages.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+{{/honoInFront}}
       <plugin>
         <groupId>com.github.eirslett</groupId>
         <artifactId>frontend-maven-plugin</artifactId>
