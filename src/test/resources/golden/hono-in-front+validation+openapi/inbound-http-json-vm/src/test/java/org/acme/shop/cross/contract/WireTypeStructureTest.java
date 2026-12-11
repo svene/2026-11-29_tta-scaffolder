@@ -50,7 +50,7 @@ class WireTypeStructureTest {
     private static final Path SPEC = Path.of("src/main/openapi/" + MODULE + ".yaml");
     private static final Path CLASSES = Path.of("target/classes");
 
-    /** Wire types this module answers but another module compiles: the problem details of inbound-http-problem. */
+    /** Wire types this module answers but another module compiles: the problem details of lib-http. */
     private static final List<Class<?>> SHARED_WIRE_TYPES = List.of(ProblemDetail.class);
 
     /** Records of the feature and cross slices that are not Wire types, by their joined name. */

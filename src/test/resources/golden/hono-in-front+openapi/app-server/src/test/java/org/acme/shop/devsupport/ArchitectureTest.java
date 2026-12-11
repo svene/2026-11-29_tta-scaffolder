@@ -32,8 +32,10 @@ import java.util.stream.Stream;
  * Checks this project's "Triptych" architecture (see {@link TriptychArchitecture}). The Maven module graph
  * already enforces the hexagonal layering (core depends on no adapter module, adapters not on each other), but
  * it cannot see across features inside the shared core module, nor stop an inbound adapter from injecting an SPI.
- * Those two concerns are checked here, and the error rules: every error of {@code inbound-http-jsonapi} and of
- * {@code inbound-http-json-vm} is problem details from {@code ProblemResponse} ({@code inbound-http-problem}),
+ * Those two concerns are checked here, the Library module rules (a {@code lib-<technology>} module such as
+ * {@code lib-http} holds only shared {@code cross} code, no Triptych role, and uses no Technology module), and
+ * the error rules: every error of {@code inbound-http-jsonapi} and of
+ * {@code inbound-http-json-vm} is problem details from {@code ProblemResponse} ({@code lib-http}),
  * and every receiver of the JSON API that reads a body answers an unreadable one.
  * <p>
  * Every module reaches app-server as a JAR dependency, so the scan must include project JARs: the predefined
@@ -43,11 +45,16 @@ class ArchitectureTest {
 	private static final String PKG_ROOT = "org.acme.shop";
 	private static final String PKG_ROOT_PATH = "/" + PKG_ROOT.replace('.', '/') + "/";
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
+	private static final Pattern TECHNOLOGY_MODULE_PATH = Pattern.compile("/(inbound|outbound)-[^/]+/");
+	private static final Pattern LIBRARY_MODULE_PATH = Pattern.compile("/lib-[^/]+/");
+	/** The four Triptych roles, by the naming {@link TriptychArchitecture} checks. */
+	private static final String TRIPTYCH_ROLE_NAME = ".*(SPI|Handler|Receiver|Service)";
 	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
 	private static final Pattern JSON_VM_MODULE_PATH = Pattern.compile("/inbound-http-json-vm/");
 	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.problem.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
+	private static final String JAX_RS_PATH = "jakarta.ws.rs.Path";
 	private static final String SERVER_EXCEPTION_MAPPER = "org.jboss.resteasy.reactive.server.ServerExceptionMapper";
 	private static final String MISMATCHED_INPUT = "com.fasterxml.jackson.databind.exc.MismatchedInputException";
 	private static final String WEB_APPLICATION_EXCEPTION = "jakarta.ws.rs.WebApplicationException";
@@ -69,6 +76,8 @@ class ArchitectureTest {
 			.orElse(false)
 	);
 
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_TECHNOLOGY_MODULE = resideIn("an inbound-* or outbound-* module", TECHNOLOGY_MODULE_PATH);
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_LIBRARY_MODULE = resideIn("a lib-* module", LIBRARY_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = resideIn("inbound-http-jsonapi", JSON_API_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_VM_MODULE = resideIn("inbound-http-json-vm", JSON_VM_MODULE_PATH);
 
@@ -120,6 +129,45 @@ class ArchitectureTest {
 		noClasses().that(RESIDE_IN_INBOUND_MODULE)
 			.should().dependOnClassesThat().haveSimpleNameEndingWith("SPI")
 			.because("inbound adapters must go through a Handler, not bypass it via an outbound port")
+			.check(importedClasses);
+	}
+
+	/**
+	 * A Library module ({@code lib-<technology>}) is no part of the triptych: it holds code the Technology modules
+	 * of one Technology share, so all of it is cross-cutting and lives under {@code cross}.
+	 */
+	@Test
+	void library_modules_hold_only_cross_code() {
+		classes().that(RESIDE_IN_LIBRARY_MODULE)
+			.should().resideInAPackage(PKG_ROOT + ".cross..")
+			.because("a Library module holds code shared by Technology modules, never a feature")
+			.check(importedClasses);
+	}
+
+	/**
+	 * Receivers, SPIs, Handlers and Services belong to core and the Technology modules, never to a Library module.
+	 * Seen by name, the convention {@link TriptychArchitecture} uses, and for Receivers also by a class-level
+	 * JAX-RS {@code @Path}.
+	 */
+	@Test
+	void library_modules_hold_no_triptych_role() {
+		noClasses().that(RESIDE_IN_LIBRARY_MODULE)
+			.should().haveNameMatching(TRIPTYCH_ROLE_NAME)
+			.orShould().beAnnotatedWith(JAX_RS_PATH)
+			.because("a Library module holds shared code only; Receivers, SPIs, Handlers and Services live elsewhere")
+			.check(importedClasses);
+	}
+
+	/**
+	 * A Library module may depend on core and on its Technology's framework, never on a Technology module (the
+	 * Technology modules depend on it), and it uses no SPI: driving or implementing a port is an adapter's job.
+	 */
+	@Test
+	void library_modules_use_no_technology_module_and_no_spi() {
+		noClasses().that(RESIDE_IN_LIBRARY_MODULE)
+			.should().dependOnClassesThat(RESIDE_IN_TECHNOLOGY_MODULE)
+			.orShould().dependOnClassesThat().haveSimpleNameEndingWith("SPI")
+			.because("a Library module serves the Technology modules of one Technology and is no adapter itself")
 			.check(importedClasses);
 	}
 

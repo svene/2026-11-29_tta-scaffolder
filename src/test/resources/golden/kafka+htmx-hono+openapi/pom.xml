@@ -31,7 +31,7 @@
 
   <modules>
     <module>core</module>
-    <module>inbound-http-problem</module>
+    <module>lib-http</module>
     <module>inbound-http-jsonapi</module>
     <module>inbound-kafka</module>
     <module>outbound-kafka</module>
@@ -83,7 +83,7 @@
       </dependency>
       <dependency>
         <groupId>${project.groupId}</groupId>
-        <artifactId>inbound-http-problem</artifactId>
+        <artifactId>lib-http</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
