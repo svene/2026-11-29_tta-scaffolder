@@ -1,6 +1,7 @@
 package {{package}}.cross.contract;
 
 import com.atlassian.oai.validator.model.Request;
+import com.atlassian.oai.validator.model.SimpleRequest;
 import com.atlassian.oai.validator.report.ValidationReport;
 import com.atlassian.oai.validator.restassured.RestAssuredRequest;
 import com.atlassian.oai.validator.restassured.RestAssuredResponse;
@@ -11,6 +12,9 @@ import io.restassured.specification.FilterableRequestSpecification;
 import io.restassured.specification.FilterableResponseSpecification;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -53,7 +57,7 @@ public final class ContractFilter implements Filter {
         Contract contract = match.get().getKey();
         String exchange = Contract.exchange(verb, match.get().getValue(), status);
         contract.seen.add(exchange);
-        Request validated = RestAssuredRequest.of(request);
+        Request validated = adapted(request);
         ValidationReport report = invalidInput
             ? contract.validator.validateResponse(path, Request.Method.valueOf(verb), RestAssuredResponse.of(response))
             : contract.validator.validate(validated, RestAssuredResponse.of(response));
@@ -64,5 +68,28 @@ public final class ContractFilter implements Filter {
                 .collect(Collectors.joining("\n")));
         }
         return response;
+    }
+
+    /**
+     * The request as the validator sees it. Its RestAssured adapter drops form parameters, so a form request is handed
+     * over as a {@link SimpleRequest} with the urlencoded body.
+     */
+    private static Request adapted(FilterableRequestSpecification request) {
+        Request adapted = RestAssuredRequest.of(request);
+        Map<String, String> form = request.getFormParams();
+        if (form.isEmpty()) {
+            return adapted;
+        }
+        SimpleRequest.Builder builder = new SimpleRequest.Builder(adapted.getMethod(), adapted.getPath())
+            .withBody(form.entrySet().stream()
+                .map(field -> encode(field.getKey()) + "=" + encode(field.getValue()))
+                .collect(Collectors.joining("&")));
+        adapted.getHeaders().forEach((name, values) -> builder.withHeader(name, List.copyOf(values)));
+        adapted.getQueryParameters().forEach(name -> builder.withQueryParam(name, List.copyOf(adapted.getQueryParameterValues(name))));
+        return builder.build();
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

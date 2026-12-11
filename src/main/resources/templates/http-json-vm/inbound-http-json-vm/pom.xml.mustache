@@ -18,19 +18,38 @@
   <description>Inbound adapter: {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
 {{/htmxHono}}
 {{#honoInFront}}
+{{^openapi}}
   <description>Inbound adapter: {route, vm} JSON envelopes and the Page table, which the Front server (ui-hono) renders with the Hono templates kept here.</description>
+{{/openapi}}
+{{#openapi}}
+  <description>Inbound adapter: {route, vm} JSON envelopes, which the Front server (ui-hono) renders with the Hono templates kept here.</description>
+{{/openapi}}
 {{/honoInFront}}
 
   <properties>
+{{^openapi}}
     <!-- Java is the source of truth for the view models, route and event names, and mutation URLs; the TS side is
          generated from it (process-classes), type-checked (tsc noEmit) and bundled (esbuild), so a mismatch
          breaks mvn verify. -->
     <htmlrender.dir>${project.basedir}/src/main/java/{{pkgPath}}/cross/htmlrender</htmlrender.dir>
     <typescript-generator.version>4.2.1</typescript-generator.version>
+{{/openapi}}
+{{#openapi}}
+    <!-- The spec (src/main/openapi) is the source of truth for the routes, view models, event names and Action URLs:
+         the Contracts are generated from it for Java, api.d.ts (openapi-typescript) for the browser, which is
+{{#htmxHono}}
+         type-checked (tsc noEmit) and bundled (esbuild), so a mismatch breaks mvn verify. -->
+{{/htmxHono}}
+{{#honoInFront}}
+         type-checked (tsc noEmit) here and bundled by ui-hono, so a mismatch breaks mvn verify. -->
+{{/honoInFront}}
+{{/openapi}}
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
 {{#honoInFront}}
+{{^openapi}}
     <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+{{/openapi}}
 {{/honoInFront}}
   </properties>
 
@@ -71,8 +90,19 @@
     </dependency>
 {{/kafka}}
 {{/honoInFront}}
+{{^openapi}}
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
+{{/openapi}}
+{{#openapi}}
+    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest reads the spec. Receivers (*ActionReceivers included) are
+         tested by @QuarkusTests in app-server. -->
+    <dependency>
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser</artifactId>
+      <scope>test</scope>
+    </dependency>
+{{/openapi}}
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
@@ -85,6 +115,7 @@
     </dependency>
   </dependencies>
 
+{{^openapi}}
   <build>
     <plugins>
       <plugin>
@@ -169,6 +200,70 @@
       </plugin>
 
 {{/honoInFront}}
+{{/openapi}}
+{{#openapi}}
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-json-vm.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <executions>
+          <!-- One Contract per tag: <X>UiContract (the Component routes) and <X>ActionContract (the Actions) -->
+          <execution>
+            <id>contracts</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
+              <generatorName>jaxrs-spec</generatorName>
+              <library>quarkus</library>
+              <apiPackage>{{package}}.cross.htmlrender.app</apiPackage>
+              <apiNameSuffix>Contract</apiNameSuffix>
+              <generateModels>false</generateModels>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <generateApiTests>false</generateApiTests>
+              <generateApiDocumentation>false</generateApiDocumentation>
+              <!-- One entry per Envelope; the view models are nested in them -->
+              <schemaMappings>
+                ReservationPageEnvelope={{package}}.feature.reservation.ReservationPageEnvelope,
+                ReservationListEnvelope={{package}}.feature.reservation.ReservationListEnvelope,
+                ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
+{{#kafka}}
+                OrderPageEnvelope={{package}}.feature.order.OrderPageEnvelope,
+                OrderListEnvelope={{package}}.feature.order.OrderListEnvelope,
+                OrderFormEnvelope={{package}}.feature.order.OrderFormEnvelope,
+{{/kafka}}
+                ProblemDetail={{package}}.cross.problem.ProblemDetail,
+                InvalidInputProblem={{package}}.cross.problem.ProblemDetail
+              </schemaMappings>
+              <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+              <configOptions>
+                <interfaceOnly>true</interfaceOnly>
+                <returnResponse>true</returnResponse>
+                <useTags>true</useTags>
+                <useJakartaEe>true</useJakartaEe>
+                <useBeanValidation>false</useBeanValidation>
+                <useSwaggerAnnotations>false</useSwaggerAnnotations>
+                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                <sourceFolder>src/gen/java</sourceFolder>
+              </configOptions>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+{{/openapi}}
       <plugin>
         <groupId>com.github.eirslett</groupId>
         <artifactId>frontend-maven-plugin</artifactId>
@@ -195,10 +290,19 @@
               <!-- No install scripts: esbuild ships its binary as an optional dependency and needs none --><arguments>ci --no-audit --no-fund --ignore-scripts</arguments>
             </configuration>
           </execution>
+{{^openapi}}
           <!-- Declared after the typescript-generator executions, so they run after codegen in process-classes -->
           <execution>
             <id>typecheck</id>
             <phase>process-classes</phase>
+{{/openapi}}
+{{#openapi}}
+          <!-- openapi-typescript reads the spec, not compiled classes: the type check fails the build before Java
+               compiles -->
+          <execution>
+            <id>typecheck</id>
+            <phase>generate-sources</phase>
+{{/openapi}}
             <goals>
               <goal>npm</goal>
             </goals>

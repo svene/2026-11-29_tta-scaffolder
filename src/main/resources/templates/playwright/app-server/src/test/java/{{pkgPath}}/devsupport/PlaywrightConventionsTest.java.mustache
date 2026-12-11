@@ -2,10 +2,12 @@ package {{package}}.devsupport;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+{{^openapi}}
 {{#honoInFront}}
 import {{package}}.cross.htmlrender.app.UiPage;
 {{/honoInFront}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
+{{/openapi}}
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +16,9 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+{{^openapi}}
 import java.util.Arrays;
+{{/openapi}}
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,6 +49,18 @@ class PlaywrightConventionsTest {
 	private static final Path FEATURES = ROOT.resolve("inbound-http-json-vm/src/main/java")
 		.resolve(PKG_ROOT.replace('.', '/') + "/feature");
 
+{{#openapi}}
+	/** The json-vm spec: its {@code /uiroute/<Route>} paths are the route names. */
+	private static final Path JSON_VM_SPEC = ROOT
+		.resolve("inbound-http-json-vm/src/main/openapi/inbound-http-json-vm.yaml");
+	private static final Pattern SPEC_ROUTE = Pattern.compile("(?m)^  /uiroute/(\\w+):");
+{{#honoInFront}}
+	/** The Page table of the templates: its keys are the Page URLs. */
+	private static final Path PAGE_TABLE = ROOT.resolve("inbound-http-json-vm/src/main/java")
+		.resolve(PKG_ROOT.replace('.', '/') + "/cross/htmlrender/app/pages.ts");
+	private static final Pattern PAGE_KEY = Pattern.compile("(?m)^\\s*\"(/[^\"]*)\"\\s*:\\s*\\{");
+{{/honoInFront}}
+{{/openapi}}
 {{^honoInFront}}
 	private static final Pattern READY_URL = Pattern.compile("\\breadyURL\\s*=\\s*`\\$\\{baseURL\\}/uiroute/(\\w+)`");
 {{/honoInFront}}
@@ -99,12 +115,22 @@ class PlaywrightConventionsTest {
 	@Test
 	void ready_url_names_a_route() {
 		Matcher ready = READY_URL.matcher(withoutComments(read(E2E.resolve("server.ts"))));
+{{^openapi}}
 		assertTrue(ready.find(), "e2e-playwright/server.ts: readyURL is no longer `${baseURL}/uiroute/<UiRouteName>`;"
 			+ " point it at a page route that answers 2xx");
 		Set<String> routes = new HashSet<>();
 		Arrays.stream(UiRouteName.values()).forEach(route -> routes.add(route.name()));
 		assertTrue(routes.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
 			+ ", which is not in UiRouteName; point it at a page route that answers 2xx");
+{{/openapi}}
+{{#openapi}}
+		assertTrue(ready.find(), "e2e-playwright/server.ts: readyURL is no longer `${baseURL}/uiroute/<Route>`;"
+			+ " point it at a page route that answers 2xx");
+		Set<String> routes = new HashSet<>();
+		SPEC_ROUTE.matcher(read(JSON_VM_SPEC)).results().forEach(route -> routes.add(route.group(1)));
+		assertTrue(routes.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
+			+ ", which is not a /uiroute/<Route> path of inbound-http-json-vm.yaml; point it at a page route that answers 2xx");
+{{/openapi}}
 	}
 {{/honoInFront}}
 {{#honoInFront}}
@@ -119,16 +145,32 @@ class PlaywrightConventionsTest {
 		assertTrue(ready.find(), "e2e-playwright/server.ts: readyURL is no longer `${baseURL}/<Page URL>`;"
 			+ " point it at a page that answers 2xx");
 		Set<String> pages = new HashSet<>();
+{{^openapi}}
 		Arrays.stream(UiPage.values()).forEach(page -> pages.add(page.path()));
 		assertTrue(pages.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
 			+ ", which is no path of UiPage; point it at a page that answers 2xx");
+{{/openapi}}
+{{#openapi}}
+		PAGE_KEY.matcher(read(PAGE_TABLE)).results().forEach(page -> pages.add(page.group(1)));
+		assertTrue(pages.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
+			+ ", which is no Page URL of the Page table (app/pages.ts); point it at a page that answers 2xx");
+{{/openapi}}
 		Matcher upstream = UPSTREAM_READY_URL.matcher(server);
 		assertTrue(upstream.find(), "e2e-playwright/server.ts: upstreamReadyURL is no longer"
+{{^openapi}}
 			+ " `${upstreamURL}/uiroute/<UiRouteName>`; point it at a page route that answers 2xx");
 		Set<String> routes = new HashSet<>();
 		Arrays.stream(UiRouteName.values()).forEach(route -> routes.add(route.name()));
 		assertTrue(routes.contains(upstream.group(1)), "e2e-playwright/server.ts: upstreamReadyURL names "
 			+ upstream.group(1) + ", which is not in UiRouteName; point it at a page route that answers 2xx");
+{{/openapi}}
+{{#openapi}}
+			+ " `${upstreamURL}/uiroute/<Route>`; point it at a page route that answers 2xx");
+		Set<String> routes = new HashSet<>();
+		SPEC_ROUTE.matcher(read(JSON_VM_SPEC)).results().forEach(route -> routes.add(route.group(1)));
+		assertTrue(routes.contains(upstream.group(1)), "e2e-playwright/server.ts: upstreamReadyURL names "
+			+ upstream.group(1) + ", which is not a /uiroute/<Route> path of inbound-http-json-vm.yaml; point it at a page route that answers 2xx");
+{{/openapi}}
 	}
 {{/honoInFront}}
 

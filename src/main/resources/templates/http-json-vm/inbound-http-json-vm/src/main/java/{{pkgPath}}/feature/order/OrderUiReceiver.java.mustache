@@ -1,28 +1,63 @@
 {{#kafka}}
 package {{package}}.feature.order;
 
+{{^openapi}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
 import {{package}}.cross.htmlrender.infra.UiRouteSource;
 import jakarta.enterprise.context.ApplicationScoped;
+{{/openapi}}
+{{#openapi}}
+import {{package}}.cross.htmlrender.app.OrderUiContract;
+{{/openapi}}
 import jakarta.inject.Inject;
+{{^openapi}}
 import jakarta.ws.rs.core.MultivaluedMap;
+{{/openapi}}
+{{#openapi}}
+import jakarta.ws.rs.core.Response;
+{{/openapi}}
 
+{{^openapi}}
 import java.util.Map;
 import java.util.function.Function;
 
 /** The order slice's component routes: each builds the view model its template renders. Read only. */
 @ApplicationScoped
 public class OrderUiReceiver implements UiRouteSource {
+{{/openapi}}
+{{#openapi}}
+/**
+ * The order slice's Component routes: each answers its route's Envelope, the view model its template renders.
+ * Read only. Paths, verbs and media types come from OrderUiContract, generated from inbound-http-json-vm.yaml.
+ */
+public class OrderUiReceiver implements OrderUiContract {
+{{/openapi}}
 
 	@Inject
 	OrderHandler orderHandler;
 
 	@Override
+{{^openapi}}
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
 			UiRouteName.OrderPage, query -> new OrderPageVM(list(), OrderFormVM.EMPTY),
 			UiRouteName.OrderList, query -> list(),
 			UiRouteName.OrderForm, query -> OrderFormVM.EMPTY);
+{{/openapi}}
+{{#openapi}}
+	public Response orderPage() {
+		return Response.ok(new OrderPageEnvelope(new OrderPageVM(list(), OrderFormVM.EMPTY))).build();
+	}
+
+	@Override
+	public Response orderList() {
+		return Response.ok(new OrderListEnvelope(list())).build();
+	}
+
+	@Override
+	public Response orderForm() {
+		return Response.ok(new OrderFormEnvelope(OrderFormVM.EMPTY)).build();
+{{/openapi}}
 	}
 
 	private OrderListVM list() {

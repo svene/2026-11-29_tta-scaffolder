@@ -19,6 +19,9 @@ quarkus.http.proxy.trusted-proxies=127.0.0.1
 mp.openapi.scan.disable=true
 quarkus.smallrye-openapi.enabled=false
 quarkus.swagger-ui.urls.jsonapi=/openapi/inbound-http-jsonapi.yaml
+{{#httpJsonVm}}
+quarkus.swagger-ui.urls.json-vm=/openapi/inbound-http-json-vm.yaml
+{{/httpJsonVm}}
 quarkus.swagger-ui.urls-primary-name=jsonapi
 {{/openapi}}
 {{#kafka}}

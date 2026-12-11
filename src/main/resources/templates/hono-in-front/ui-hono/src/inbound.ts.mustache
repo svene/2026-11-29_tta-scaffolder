@@ -1,9 +1,24 @@
 /*
+{{^openapi}}
  * The one place ui-hono names inbound-http-json-vm's sources: the templates, render() and the route table stay there,
  * next to the Java view models, and are imported in place. The Page table and the unions are generated there by
  * ./mvnw (process-classes): build inbound-http-json-vm before ui-hono.
+{{/openapi}}
+{{#openapi}}
+ * The one place ui-hono names inbound-http-json-vm's sources: the templates, render(), the route table and the Page
+ * table stay there, next to the Java view models and the spec, and are imported in place. Their types come from
+ * api.d.ts, generated there from the spec by ./mvnw (generate-sources): build inbound-http-json-vm before ui-hono.
+{{/openapi}}
  */
 export {routes} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/app/routes";
+{{#openapi}}
+export {pages} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/app/pages";
+{{/openapi}}
 export {render} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/render";
+{{^openapi}}
 export {uiPages} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/ui-pages";
 export type {UiPage, UiRouteName} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+{{#openapi}}
+export type {PageEntry, PageRoute} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/spec";
+{{/openapi}}

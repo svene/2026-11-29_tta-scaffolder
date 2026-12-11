@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -13,3 +14,4 @@ public interface UiRouteSource {
 
     Map<? extends UiRoute, Function<MultivaluedMap<String, String>, Object>> routes();
 }
+{{/openapi}}

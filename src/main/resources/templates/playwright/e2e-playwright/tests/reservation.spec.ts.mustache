@@ -19,7 +19,12 @@ async function gotoReservations(page: Page) {
 	await page.goto("/");
 {{/honoInFront}}
 {{#honoInFront}}
+{{^openapi}}
 // The Page URL of UiPage.Reservations: the Front server answers the full page, rendered from the ReservationPage
+{{/openapi}}
+{{#openapi}}
+// The Page URL "/reservations" of the Page table: the Front server answers the full page, rendered from the ReservationPage
+{{/openapi}}
 // envelope.
 async function gotoReservations(page: Page) {
 	await page.goto("/reservations");

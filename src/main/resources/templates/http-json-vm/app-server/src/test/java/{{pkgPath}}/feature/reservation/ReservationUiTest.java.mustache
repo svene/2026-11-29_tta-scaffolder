@@ -1,5 +1,8 @@
 package {{package}}.feature.reservation;
 
+{{#openapi}}
+import {{package}}.cross.contract.InvalidInput;
+{{/openapi}}
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.jboss.logmanager.ExtLogRecord;
@@ -22,6 +25,12 @@ import static org.hamcrest.Matchers.hasItem;
  * The reservation slice as the htmx UI sees it: the {route, vm} envelopes the Hono templates in the browser receive, the
  * Field constraints of the ReservationForm, and the answers of ReservationActionReceiver: 204 plus an event, or problem details
  * of type invalid-input that the form-problems extension shows on the fields.
+{{#openapi}}
+ * <p>
+ * Layer 4 of the Contract test: every exchange is validated against inbound-http-json-vm.yaml, the Envelope's
+ * {@code route} const and the HX-Trigger enum included. A test that sends what the spec forbids on purpose (an unknown
+ * route, a non-numeric or too small {@code persons}) is an {@link InvalidInput} test.
+{{/openapi}}
  */
 @QuarkusTest
 class ReservationUiTest {
@@ -48,11 +57,17 @@ class ReservationUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void unknownRouteIs404() {
 		given().when().get("/uiroute/NoSuchRoute").then().statusCode(404);
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void invalidInputIs400ProblemDetailsWithAPointerAndDetailPerField() {
 		given().contentType(ContentType.URLENC).formParam("name", " ").formParam("persons", "x")
 			.when().post("/reservations")
@@ -65,16 +80,25 @@ class ReservationUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aNonNumericPersonsIsReported() {
 		assertOnlyViolation("guest", "x", "persons", "must be a number");
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aBlankNameIsReported() {
 		assertOnlyViolation("   ", "2", "name", "must not be blank");
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aPersonsBelowTheLimitIsReported() {
 		assertOnlyViolation("guest", "0", "persons", "must be greater than 0");
 	}
@@ -92,6 +116,9 @@ class ReservationUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void theReceiptIsLoggedWithTheRawInputAlsoWhenInvalid() {
 		List<String> messages = new CopyOnWriteArrayList<>();
 		Handler handler = new Handler() {

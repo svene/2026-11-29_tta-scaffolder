@@ -1,6 +1,11 @@
 import {RouteDefinition} from "../infra/route-types";
+{{^openapi}}
 import {nameUrl} from "./api";
 import {UiRouteName} from "../generated/types/vm-types";
+{{/openapi}}
+{{#openapi}}
+import {nameUrl, UiRouteName, VmOf} from "../infra/spec";
+{{/openapi}}
 import {ReservationPage} from "../../../feature/reservation/reservation-page";
 import {ReservationList} from "../../../feature/reservation/reservation-list";
 import {ReservationForm} from "../../../feature/reservation/reservation-form";
@@ -13,8 +18,15 @@ import {OrderForm} from "../../../feature/order/order-form";
 /**
  * Every component route: the URL a template uses in `hx-get`, and the template that renders the route's view model.
  *
+{{^openapi}}
  * `satisfies Record<UiRouteName, RouteDefinition>` checks the keys against the Java UiRouteName enum (generated into
  * vm-types.d.ts), so a missing or misspelled route breaks `tsc --noEmit`.
+{{/openapi}}
+{{#openapi}}
+ * `satisfies Record<UiRouteName, RouteDefinition>` checks the keys against the route names of the spec
+ * (inbound-http-json-vm.yaml, the `route` consts of the Envelopes), so a missing or misspelled route breaks the type
+ * check. `{[R in UiRouteName]: …}` checks each template against its route's view model.
+{{/openapi}}
  */
 export const routes = {
 	ReservationPage: {url: () => nameUrl("ReservationPage"), render: ReservationPage},
@@ -25,4 +37,4 @@ export const routes = {
 	OrderList: {url: () => nameUrl("OrderList"), render: OrderList},
 	OrderForm: {url: () => nameUrl("OrderForm"), render: OrderForm},
 {{/kafka}}
-} satisfies Record<UiRouteName, RouteDefinition>;
+} satisfies Record<UiRouteName, RouteDefinition>{{#openapi}} & {[R in UiRouteName]: {render: (vm: VmOf<R>) => unknown}}{{/openapi}};

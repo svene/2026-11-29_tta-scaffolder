@@ -1,6 +1,7 @@
 package {{package}}.cross.htmlrender.app;
 
 /**
+{{^openapi}}
 {{^kafka}}
  * Every event an action receiver sends in {@code HX-Trigger}, and templates listen for in {@code hx-trigger}.
 {{/kafka}}
@@ -10,6 +11,22 @@ package {{package}}.cross.htmlrender.app;
 {{/kafka}}
  * typescript-generator turns it into the {@code UiEventName} union, so templates name events through
  * {@code eventName(...)} from app/api.ts and a renamed event breaks {@code tsc --noEmit}.
+{{/openapi}}
+{{#openapi}}
+{{^kafka}}
+ * The events the action receivers send in {@code HX-Trigger}, as Java constants. The spec's {@code HX-Trigger} enums
+ * (inbound-http-json-vm.yaml) are the source of truth: templates name events through {@code eventName(...)} from
+ * infra/spec.ts, the contract tests check every header an action receiver sends against the enum, and
+ * WireTypeStructureTest checks these constants against the enums.
+{{/kafka}}
+{{#kafka}}
+ * The events the action receivers send in {@code HX-Trigger} or the server pushes over {@code /ui-events}, as Java
+ * constants. The spec (inbound-http-json-vm.yaml) is the source of truth: its {@code HX-Trigger} enums and the
+ * {@code UiPushEvent} enum. Templates name events through {@code eventName(...)} from infra/spec.ts, the contract
+ * tests check every header an action receiver sends against the enum, and WireTypeStructureTest checks these constants
+ * against both.
+{{/kafka}}
+{{/openapi}}
  */
 public enum UiEventName {
     ReservationAccepted,

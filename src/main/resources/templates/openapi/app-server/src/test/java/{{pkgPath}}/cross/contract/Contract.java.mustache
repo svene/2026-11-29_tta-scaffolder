@@ -26,7 +26,12 @@ import java.util.regex.Pattern;
 public final class Contract {
 
     /** One per inbound HTTP module with a spec. */
+{{^httpJsonVm}}
     public static final List<Contract> ALL = List.of(new Contract("inbound-http-jsonapi"));
+{{/httpJsonVm}}
+{{#httpJsonVm}}
+    public static final List<Contract> ALL = List.of(new Contract("inbound-http-jsonapi"), new Contract("inbound-http-json-vm"));
+{{/httpJsonVm}}
 
     /** Exchanges that match no operation of any spec, or a status it does not document. */
     static final Set<String> UNDOCUMENTED = new ConcurrentSkipListSet<>();

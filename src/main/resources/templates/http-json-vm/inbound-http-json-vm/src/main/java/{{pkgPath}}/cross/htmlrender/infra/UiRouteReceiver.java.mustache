@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import io.quarkus.runtime.StartupEvent;
@@ -80,3 +81,4 @@ public class UiRouteReceiver {
         return new UiResponse(route, table.get(route).apply(query));
     }
 }
+{{/openapi}}

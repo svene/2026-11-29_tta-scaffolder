@@ -5,7 +5,11 @@ import {{package}}.cross.htmlrender.app.UiEventName;
 import {{package}}.cross.htmlrender.infra.HtmxHeaders;
 import {{package}}.cross.problem.ProblemResponse;
 import {{package}}.cross.validation.FieldViolation;
+{{#openapi}}
+import {{package}}.cross.htmlrender.app.OrderActionContract;
+{{/openapi}}
 import jakarta.inject.Inject;
+{{^openapi}}
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.POST;
@@ -14,6 +18,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 {{/honoInFront}}
 import jakarta.ws.rs.core.MediaType;
+{{/openapi}}
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
@@ -26,15 +31,31 @@ import java.util.List;
  * Kafka (OrderReceived, pushed over server-sent events). Invalid input is a 400 with problem details of the type
  * {@code invalid-input} from {@link ProblemResponse}; the browser's form-problems extension shows each violation on its
  * field, and nothing is swapped. A Business rule would answer its own problem type, a 409, the same way.
+{{#openapi}}
+ * Path, verb, form fields and the HX-Trigger event come from OrderActionContract, generated from
+{{#htmxHono}}
+ * inbound-http-json-vm.yaml.
+{{/htmxHono}}
+{{#honoInFront}}
+ * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
+ * allows them (ui-hono's error-rules).
+{{/honoInFront}}
+{{/openapi}}
  */
+{{^openapi}}
 @Path("/orders")
 public class OrderActionReceiver {
+{{/openapi}}
+{{#openapi}}
+public class OrderActionReceiver implements OrderActionContract {
+{{/openapi}}
 
 	private static final Logger LOG = Logger.getLogger(OrderActionReceiver.class);
 
 	@Inject
 	OrderHandler orderHandler;
 
+{{^openapi}}
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 {{#honoInFront}}
@@ -45,6 +66,11 @@ public class OrderActionReceiver {
 	@Produces(MediaType.APPLICATION_JSON)
 {{/honoInFront}}
 	public Response submit(@FormParam("item") String item, @FormParam("quantity") String quantity) {
+{{/openapi}}
+{{#openapi}}
+	@Override
+	public Response submit(String item, String quantity) {
+{{/openapi}}
 		LOG.infof("ORDER_FORM_RECEIVED item=%s quantity=%s", item, quantity);
 		List<FieldViolation> violations = validate(item, quantity);
 		if (!violations.isEmpty()) {

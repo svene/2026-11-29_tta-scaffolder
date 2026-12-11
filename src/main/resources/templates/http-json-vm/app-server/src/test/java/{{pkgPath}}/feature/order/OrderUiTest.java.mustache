@@ -1,6 +1,9 @@
 {{#kafka}}
 package {{package}}.feature.order;
 
+{{#openapi}}
+import {{package}}.cross.contract.InvalidInput;
+{{/openapi}}
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.jboss.logmanager.ExtLogRecord;
@@ -52,6 +55,9 @@ class OrderUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void invalidInputIs400ProblemDetailsWithAPointerAndDetailPerField() {
 		given().contentType(ContentType.URLENC).formParam("item", " ").formParam("quantity", "x")
 			.when().post("/orders")
@@ -64,16 +70,25 @@ class OrderUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aNonNumericQuantityIsReported() {
 		assertOnlyViolation("soup", "x", "quantity", "must be a number");
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aBlankItemIsReported() {
 		assertOnlyViolation("   ", "2", "item", "must not be blank");
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void aQuantityBelowTheLimitIsReported() {
 		assertOnlyViolation("soup", "0", "quantity", "must be greater than 0");
 	}
@@ -92,6 +107,9 @@ class OrderUiTest {
 	}
 
 	@Test
+{{#openapi}}
+	@InvalidInput
+{{/openapi}}
 	void theReceiptIsLoggedWithTheRawInputAlsoWhenInvalid() {
 		List<String> messages = new CopyOnWriteArrayList<>();
 		Handler handler = new Handler() {

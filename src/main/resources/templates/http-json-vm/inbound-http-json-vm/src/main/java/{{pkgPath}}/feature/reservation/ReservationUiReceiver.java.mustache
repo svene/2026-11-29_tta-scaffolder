@@ -1,27 +1,62 @@
 package {{package}}.feature.reservation;
 
+{{^openapi}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
 import {{package}}.cross.htmlrender.infra.UiRouteSource;
 import jakarta.enterprise.context.ApplicationScoped;
+{{/openapi}}
+{{#openapi}}
+import {{package}}.cross.htmlrender.app.ReservationUiContract;
+{{/openapi}}
 import jakarta.inject.Inject;
+{{^openapi}}
 import jakarta.ws.rs.core.MultivaluedMap;
+{{/openapi}}
+{{#openapi}}
+import jakarta.ws.rs.core.Response;
+{{/openapi}}
 
+{{^openapi}}
 import java.util.Map;
 import java.util.function.Function;
 
 /** The reservation slice's component routes: each builds the view model its template renders. Read only. */
 @ApplicationScoped
 public class ReservationUiReceiver implements UiRouteSource {
+{{/openapi}}
+{{#openapi}}
+/**
+ * The reservation slice's Component routes: each answers its route's Envelope, the view model its template renders.
+ * Read only. Paths, verbs and media types come from ReservationUiContract, generated from inbound-http-json-vm.yaml.
+ */
+public class ReservationUiReceiver implements ReservationUiContract {
+{{/openapi}}
 
 	@Inject
 	ReservationHandler reservationHandler;
 
 	@Override
+{{^openapi}}
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
 			UiRouteName.ReservationPage, query -> new ReservationPageVM(list(), ReservationFormVM.EMPTY),
 			UiRouteName.ReservationList, query -> list(),
 			UiRouteName.ReservationForm, query -> ReservationFormVM.EMPTY);
+{{/openapi}}
+{{#openapi}}
+	public Response reservationPage() {
+		return Response.ok(new ReservationPageEnvelope(new ReservationPageVM(list(), ReservationFormVM.EMPTY))).build();
+	}
+
+	@Override
+	public Response reservationList() {
+		return Response.ok(new ReservationListEnvelope(list())).build();
+	}
+
+	@Override
+	public Response reservationForm() {
+		return Response.ok(new ReservationFormEnvelope(ReservationFormVM.EMPTY)).build();
+{{/openapi}}
 	}
 
 	private ReservationListVM list() {

@@ -3,8 +3,14 @@ import {registerFormProblemsExtension} from "./form-problems";
 
 /**
  * The browser bundle (esbuild entry, /assets/<version>/js/front.js): htmx's error rules and the form-problems
+{{^openapi}}
  * extension. It renders nothing: the Front server answers HTML, so there are no templates, no route table and no
  * Accept rewrite here.
+{{/openapi}}
+{{#openapi}}
+ * extension. It renders nothing: the Front server answers HTML, so there are no templates and no route table here;
+ * error-rules adds problem details to an Action's Accept.
+{{/openapi}}
  */
 registerErrorRules();
 registerFormProblemsExtension();

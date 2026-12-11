@@ -5,8 +5,14 @@ import {expect, Page, Request, test} from "@playwright/test";
 // pushes nothing; back, forward and reload show the page of the URL; a 401 loads the requested Page URL as a full page,
 // a 403 shows the banner. Uses the two pages of the reservation slice: adapt it when they change.
 
+{{^openapi}}
 const reservations = "/reservations"; // UiPage.Reservations
 const newReservation = "/reservations/new"; // UiPage.NewReservation
+{{/openapi}}
+{{#openapi}}
+const reservations = "/reservations"; // a key of the Page table (app/pages.ts)
+const newReservation = "/reservations/new"; // a key of the Page table (app/pages.ts)
+{{/openapi}}
 
 const isPage = (path: string) => (url: URL) => url.pathname === path;
 const isFragmentRequest = (request: Request) => request.headers()["hx-request"] === "true";
