@@ -1,0 +1,9 @@
+/*
+ * The one place ui-hono names inbound-http-json-vm's sources: the templates, render(), the route table and the Page
+ * table stay there, next to the Java view models and the spec, and are imported in place. Their types come from
+ * api.d.ts, generated there from the spec by ./mvnw (generate-sources): build inbound-http-json-vm before ui-hono.
+ */
+export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes";
+export {pages} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages";
+export {render} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/render";
+export type {PageEntry, PageRoute} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/spec";

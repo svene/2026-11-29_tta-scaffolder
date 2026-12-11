@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import java.io.IOException;
@@ -68,3 +69,4 @@ public final class PageTableWriter {
         Files.writeString(file, text);
     }
 }
+{{/openapi}}

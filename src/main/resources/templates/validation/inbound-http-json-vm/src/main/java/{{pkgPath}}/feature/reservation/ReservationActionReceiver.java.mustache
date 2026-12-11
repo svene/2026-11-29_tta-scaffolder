@@ -5,7 +5,11 @@ import {{package}}.cross.htmlrender.app.UiEventName;
 import {{package}}.cross.htmlrender.infra.HtmxHeaders;
 import {{package}}.cross.problem.ProblemResponse;
 import {{package}}.cross.validation.FieldViolation;
+{{#openapi}}
+import {{package}}.cross.htmlrender.app.ReservationActionContract;
+{{/openapi}}
 import jakarta.inject.Inject;
+{{^openapi}}
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.POST;
@@ -14,6 +18,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 {{/honoInFront}}
 import jakarta.ws.rs.core.MediaType;
+{{/openapi}}
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
@@ -23,15 +28,31 @@ import org.jboss.logging.Logger;
  * A success is 204 plus an HX-Trigger event the affected components re-fetch on. Invalid input is a 400 problem
  * details of type invalid-input from ProblemResponse, one entry per violated field; nothing is swapped, and the
  * form-problems extension shows each violation on its field. A Business rule would answer a 409 the same way.
+{{#openapi}}
+ * Path, verb, form fields and the HX-Trigger event come from ReservationActionContract, generated from
+{{#htmxHono}}
+ * inbound-http-json-vm.yaml.
+{{/htmxHono}}
+{{#honoInFront}}
+ * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
+ * allows them (ui-hono's error-rules).
+{{/honoInFront}}
+{{/openapi}}
  */
+{{^openapi}}
 @Path("/reservations")
 public class ReservationActionReceiver {
+{{/openapi}}
+{{#openapi}}
+public class ReservationActionReceiver implements ReservationActionContract {
+{{/openapi}}
 
 	private static final Logger LOG = Logger.getLogger(ReservationActionReceiver.class);
 
 	@Inject
 	ReservationHandler reservationHandler;
 
+{{^openapi}}
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 {{#honoInFront}}
@@ -42,6 +63,11 @@ public class ReservationActionReceiver {
 	@Produces(MediaType.APPLICATION_JSON)
 {{/honoInFront}}
 	public Response accept(@FormParam("name") String name, @FormParam("persons") String persons) {
+{{/openapi}}
+{{#openapi}}
+	@Override
+	public Response accept(String name, String persons) {
+{{/openapi}}
 		LOG.infof("RESERVATION_FORM_RECEIVED name=%s persons=%s", name, persons);
 		return switch (Reservation.parse(name, persons)) {
 			case Reservation reservation -> {

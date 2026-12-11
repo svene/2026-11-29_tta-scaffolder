@@ -1,0 +1,3 @@
+# tsc rejects a route name the spec has no /uiroute/ path for (TS2820 when it can suggest the right one).
+TS2(345|820)
+ReservationPag

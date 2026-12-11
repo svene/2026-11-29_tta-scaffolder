@@ -45,7 +45,7 @@ public final class Main {
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
     @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus (not with --htmx-hono).") Boolean honoInFront;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
-    @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API (not with --htmx-hono or --hono-in-front yet).") Boolean openapi;
+    @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API, and with an HTML UI for its view-model routes too.") Boolean openapi;
     @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono or --hono-in-front).") Boolean playwright;
     @Option(names = "--choices", paramLabel = "<file>", description = "Load the Choices from a .tta-scaffolder.properties file; flags override it.") Path choicesFile;
     @Option(names = "--verify", description = "Run ./mvnw verify (and the Playwright tests) at the end.") boolean verify;

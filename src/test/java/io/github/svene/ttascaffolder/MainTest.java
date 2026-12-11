@@ -120,25 +120,6 @@ class MainTest {
     }
 
     @Test
-    void openapi_with_htmx_hono_is_a_usage_error() {
-        TestEnv env = new TestEnv(tmp);
-        assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-                "--java", "21", "--no-kafka", "--htmx-hono", "--no-validation", "--openapi", "--no-playwright")).isEqualTo(2);
-        assertThat(env.err()).contains("later release");
-        assertThat(env.cwd.resolve("shop")).doesNotExist();
-    }
-
-    @Test
-    void openapi_with_hono_in_front_is_a_usage_error() {
-        TestEnv env = new TestEnv(tmp);
-        assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-                "--java", "21", "--no-kafka", "--no-htmx-hono", "--hono-in-front", "--no-validation", "--openapi",
-                "--no-playwright")).isEqualTo(2);
-        assertThat(env.err()).contains("--openapi with --hono-in-front comes in a later release");
-        assertThat(env.cwd.resolve("shop")).doesNotExist();
-    }
-
-    @Test
     void end_of_input_exits_2() {
         TestEnv env = new TestEnv(tmp);
         env.terminal = true;

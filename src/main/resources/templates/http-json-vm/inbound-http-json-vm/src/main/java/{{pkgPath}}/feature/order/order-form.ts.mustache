@@ -1,36 +1,69 @@
 {{#kafka}}
 import {html} from "hono/html";
+{{^openapi}}
 import {OrderFormVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {attrs} from "../../cross/htmlrender/infra/attrs";
+{{^openapi}}
 import {eventName, orderApi, nameUrl} from "../../cross/htmlrender/app/api";
+{{/openapi}}
+{{#openapi}}
+import {action, eventName, field, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
 
 /**
  * The OrderForm route. The inputs carry the Field constraints (`type` too), so the browser blocks a submit it can tell
+{{^openapi}}
  * is invalid. Submitting POSTs to OrderActionReceiver.submit, which publishes the order to Kafka; nothing is swapped
  * (`hx-swap="none"`):
+{{/openapi}}
+{{#openapi}}
+ * is invalid. Submitting POSTs to OrderActionReceiver.submit (`POST /orders` in the spec), which publishes the order to
+ * Kafka; nothing is swapped (`hx-swap="none"`):
+{{/openapi}}
  * - 204 + HX-Trigger OrderSubmitted: the wrapper re-fetches an empty form on the event.
  * - 400 problem details: the form-problems extension shows each violation on its field, any other text in
  *   `[data-form-problems]`. The input stays as typed.
  */
+{{^openapi}}
 export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const OrderForm = (vm: VmOf<"OrderForm">): HtmlResult => html`
+{{/openapi}}
 	<div
 		class="box"
 		hx-get="${nameUrl("OrderForm")}"
 		hx-trigger="${eventName("OrderSubmitted")} from:body"
 		hx-swap="outerHTML"
 	>
+{{^openapi}}
 		<form hx-post="${orderApi.submit()}" hx-swap="none">
+{{/openapi}}
+{{#openapi}}
+		<form hx-post="${action.post("/orders")}" hx-swap="none">
+{{/openapi}}
 			<div class="field">
 				<label class="label" for="order-item">Item</label>
 				<div class="control">
+{{^openapi}}
 					<input id="order-item" class="input" name="item" ${attrs(vm.constraints.item)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="order-item" class="input" name="${field("post", "/orders", "item")}" ${attrs(vm.constraints.item)}>
+{{/openapi}}
 				</div>
 			</div>
 			<div class="field">
 				<label class="label" for="order-quantity">Quantity</label>
 				<div class="control">
+{{^openapi}}
 					<input id="order-quantity" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
+{{/openapi}}
+{{#openapi}}
+					<input id="order-quantity" class="input" name="${field("post", "/orders", "quantity")}" ${attrs(vm.constraints.quantity)}>
+{{/openapi}}
 				</div>
 			</div>
 			<p class="help is-danger" data-form-problems></p>

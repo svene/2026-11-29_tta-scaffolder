@@ -1,0 +1,3 @@
+# the Page table names a route the spec has no /uiroute/ path for: tsc rejects it.
+TS2(322|820)
+ReservationFrom

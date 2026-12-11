@@ -15,7 +15,12 @@ async function gotoOrders(page: Page) {
 // back, and the server pushes OrderReceived over server-sent events (passed through by the Front server), so the
 // kitchen's list updates without a reload. Delete this spec with feature.order.
 
+{{^openapi}}
 // The Page URL of UiPage.Orders, rendered by the Front server from the OrderPage envelope.
+{{/openapi}}
+{{#openapi}}
+// The Page URL "/orders" of the Page table (app/pages.ts), rendered by the Front server from the OrderPage envelope.
+{{/openapi}}
 async function gotoOrders(page: Page) {
 	await page.goto("/orders");
 {{/honoInFront}}

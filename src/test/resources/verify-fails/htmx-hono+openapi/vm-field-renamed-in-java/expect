@@ -1,0 +1,4 @@
+# a View model field renamed in Java only: WireTypeStructureTest names both sides
+ReservationListItemVM .*against its schema
+people: not in the schema
+persons: in the schema, not in the record

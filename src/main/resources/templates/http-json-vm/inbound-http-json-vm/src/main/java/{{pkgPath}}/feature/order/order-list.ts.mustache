@@ -1,14 +1,26 @@
 {{#kafka}}
 import {html} from "hono/html";
+{{^openapi}}
 import {OrderListVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+{{^openapi}}
 import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
+{{/openapi}}
+{{#openapi}}
+import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
 
 /**
  * The OrderList route: the orders the kitchen received from Kafka. Re-fetches itself on OrderReceived, which the server
  * pushes over server-sent events (js/ui-events.js turns it into an event on document.body).
  */
+{{^openapi}}
 export const OrderList = (vm: OrderListVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const OrderList = (vm: VmOf<"OrderList">): HtmlResult => html`
+{{/openapi}}
 	<div
 		class="box content"
 		hx-get="${nameUrl("OrderList")}"

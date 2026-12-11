@@ -1,11 +1,22 @@
 import {html, raw} from "hono/html";
+{{^openapi}}
 import type {PageEntry} from "./pages";
+{{/openapi}}
+{{#openapi}}
+import type {Page} from "./pages";
+{{/openapi}}
 
 export type ShellOptions = {
 	/** The asset version: every asset URL is /assets/<version>/..., cached for a year. */
 	version: string;
+{{^openapi}}
 	page: PageEntry | undefined;
 	pages: readonly PageEntry[];
+{{/openapi}}
+{{#openapi}}
+	page: Page | undefined;
+	pages: readonly Page[];
+{{/openapi}}
 	/** HTML the Front server rendered itself (render() of the page's routes, or an error); never View model data. */
 	fragment: string;
 	devReload: boolean;
@@ -55,12 +66,22 @@ export function shell(options: ShellOptions): string {
  * The document title of a page. A fragment answer starts with a <title> element holding it: htmx takes it out of the
  * fragment and sets document.title, so the title follows navigation and history.
  */
+{{^openapi}}
 export function pageTitle(page: PageEntry | undefined): string {
+{{/openapi}}
+{{#openapi}}
+export function pageTitle(page: Page | undefined): string {
+{{/openapi}}
 	return page ? `${page.title} - {{artifactId}}` : "{{artifactId}}";
 }
 
 /** A page's fragment answer: its <title>, then the fragment. */
+{{^openapi}}
 export function pageFragment(page: PageEntry, fragment: string): string {
+{{/openapi}}
+{{#openapi}}
+export function pageFragment(page: Page, fragment: string): string {
+{{/openapi}}
 	return String(html`<title>${pageTitle(page)}</title>`) + fragment;
 }
 

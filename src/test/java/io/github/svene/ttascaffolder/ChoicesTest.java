@@ -63,10 +63,10 @@ class ChoicesTest {
         p.honoInFront = false;
         assertThat(p.missingFlags()).doesNotContain("--playwright | --no-playwright").contains("--openapi | --no-openapi");
         p.honoInFront = true;
-        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi").contains("--playwright | --no-playwright");
+        assertThat(p.missingFlags()).contains("--openapi | --no-openapi", "--playwright | --no-playwright");
         p.honoInFront = null;
         p.htmxHono = true;
-        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi", "--hono-in-front | --no-hono-in-front");
+        assertThat(p.missingFlags()).contains("--openapi | --no-openapi").doesNotContain("--hono-in-front | --no-hono-in-front");
     }
 
     @Test
@@ -78,18 +78,16 @@ class ChoicesTest {
         assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
                 + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi --[no-]playwright");
         assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
-                + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --playwright");
+                + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --no-openapi --playwright");
     }
 
     @Test
-    void openapi_with_htmx_hono_is_refused_until_a_later_release() {
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, false, true, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.OPENAPI_WITH_HTMX_HONO);
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, true, false, true, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.OPENAPI_WITH_HONO_IN_FRONT);
+    void openapi_goes_with_either_html_ui() {
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, false, true, false).openapi()).isTrue();
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, true, false, true, false).openapi()).isTrue();
         Choices.Partial p = States.shop(false, true, false, false).toPartial();
         p.openapi = true;
-        assertThat(p.problems()).contains("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
+        assertThat(p.problems()).isEmpty();
     }
 
     @Test
@@ -125,8 +123,8 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_25_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(25);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(25);
+    void there_are_41_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(41);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(41);
     }
 }

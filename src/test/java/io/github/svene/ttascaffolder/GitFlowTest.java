@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 class GitFlowTest {
 
     static final String[] ALL_YES = {"shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-            "--java", "21", "--kafka", "--htmx-hono", "--validation", "--playwright"};
+            "--java", "21", "--kafka", "--htmx-hono", "--validation", "--openapi", "--playwright"};
 
     @TempDir
     Path tmp;
@@ -32,12 +32,13 @@ class GitFlowTest {
                 "Add Kafka (inbound-kafka, outbound-kafka)",
                 "Add htmx + Hono frontend",
                 "Apply validation",
+                "Apply OpenAPI",
                 "Add Playwright browser tests");
         assertThat(git.run("status", "--porcelain")).isEmpty();
 
         List<String> revs = git.run("rev-list", "--reverse", "HEAD").lines().toList();
         List<String> states = List.of("bare", "triptych", "kafka", "kafka+htmx-hono", "kafka+htmx-hono+validation",
-                "kafka+htmx-hono+validation+playwright");
+                "kafka+htmx-hono+validation+openapi", "kafka+htmx-hono+validation+openapi+playwright");
         for (int i = 0; i < revs.size(); i++) {
             git.run("checkout", "--quiet", revs.get(i));
             Map<String, byte[]> tree = States.read(dir);
@@ -79,7 +80,7 @@ class GitFlowTest {
         assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta " + States.VERSION,
                 "delete " + env.cwd.resolve("shop"),
                 "tta " + env.cwd.resolve("shop") + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --java 21 --kafka --htmx-hono --validation --playwright");
+                        + " --java 21 --kafka --htmx-hono --validation --openapi --playwright");
     }
 
     @Test

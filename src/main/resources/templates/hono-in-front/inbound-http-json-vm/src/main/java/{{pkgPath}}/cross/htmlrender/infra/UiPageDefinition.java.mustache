@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import java.util.List;
@@ -20,3 +21,4 @@ public interface UiPageDefinition {
     /** The component routes whose envelopes make up the page, in order. */
     List<PageRoute> routes();
 }
+{{/openapi}}

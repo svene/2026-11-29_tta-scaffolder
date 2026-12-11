@@ -2,11 +2,15 @@ package {{package}}.devsupport;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+{{^openapi}}
 import {{package}}.cross.htmlrender.app.UiPage;
 import {{package}}.cross.htmlrender.app.UiRouteName;
+{{/openapi}}
 import com.tngtech.archunit.ArchConfiguration;
 import com.tngtech.archunit.core.domain.JavaClasses;
+{{^openapi}}
 import com.tngtech.archunit.core.domain.JavaMethod;
+{{/openapi}}
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,7 +24,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+{{^openapi}}
 import java.util.Optional;
+{{/openapi}}
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,8 +34,15 @@ import java.util.stream.Stream;
 
 /**
  * Checks the conventions of Hono in front that the TypeScript compiler cannot: the templates of
+{{^openapi}}
  * {@code inbound-http-json-vm} take every URL, event name and view model type from the Java side; the Front server
  * ({@code ui-hono}) names no page or route itself, takes the Page table from the Java {@code UiPage} enum, and puts no
+{{/openapi}}
+{{#openapi}}
+ * {@code inbound-http-json-vm} take every URL, event name and view model type from the spec (inbound-http-json-vm.yaml,
+ * through the helpers of infra/spec.ts); the Front server ({@code ui-hono}) names no page or route itself, takes the
+ * Page table from app/pages.ts, which is typed against the spec, and puts no
+{{/openapi}}
  * View model data into HTML unescaped; a component's {@code /uiroute/} URL never lands in the address bar; Quarkus
  * serves no page or asset any more. The architecture is explained in the Hono in front links of the README.
  * <p>
@@ -51,23 +64,48 @@ class HonoInFrontConventionsTest {
 	private static final Path UI = ROOT.resolve("ui-hono");
 	private static final Path SHELL = UI.resolve("src/shell.ts");
 	private static final Path ATTRS = HTMLRENDER.resolve("infra/attrs.ts");
+{{#openapi}}
+	private static final Path PAGE_TABLE = HTMLRENDER.resolve("app/pages.ts");
+	private static final Path SPEC = MODULE.resolve("src/main/openapi/inbound-http-json-vm.yaml");
+	private static final Pattern SPEC_ROUTE = Pattern.compile("(?m)^  /uiroute/(\\w+):");
+	private static final Pattern PAGE_KEY = Pattern.compile("(?m)^\\s*\"(/[^\"]*)\"\\s*:\\s*\\{");
+{{/openapi}}
 
 	/** An attribute value in a template: {@code ${...}} expressions (which may hold quotes) and plain text. */
+{{^openapi}}
 	private static final String VALUE = "\"((?:\\$\\{[^}]*\\}|\\$(?!\\{)|[^\"$])*)\"";
+{{/openapi}}
+{{#openapi}}
+	private static final String EXPRESSION = "\\$\\{(?:[^{}]|\\{[^{}]*\\})*\\}";
+	private static final String VALUE = "\"((?:" + EXPRESSION + "|\\$(?!\\{)|[^\"$])*)\"";
+{{/openapi}}
 	private static final Pattern MUTATION_ATTRIBUTE = Pattern.compile("hx-(post|put|patch|delete)\\s*=\\s*" + VALUE);
 	private static final Pattern GET_ATTRIBUTE = Pattern.compile("hx-get\\s*=\\s*" + VALUE);
 	private static final Pattern TRIGGER_ATTRIBUTE = Pattern.compile("hx-trigger\\s*=\\s*" + VALUE);
 	private static final Pattern PUSH_URL_ATTRIBUTE = Pattern.compile("hx-(?:push|replace)-url\\s*=\\s*" + VALUE);
+{{^openapi}}
 	private static final Pattern API_CALL = Pattern.compile("\\s*\\$\\{\\s*(\\w+Api)\\.(\\w+)\\([^}]*\\)\\s*\\}\\s*");
 	private static final Pattern ROUTE_URL = Pattern.compile("\\s*\\$\\{\\s*(nameUrl|nameIdUrl)\\([^}]*\\)\\s*\\}\\s*");
 	private static final Pattern API_CLIENT = Pattern.compile("export\\s+const\\s+(\\w+)\\s*=\\s*new\\s+(\\w+)Client\\s*\\(");
+{{/openapi}}
+{{#openapi}}
+	/** {@code ${action.post("/reservations")}}: the verb of the Action helper of infra/spec.ts. */
+	private static final Pattern ACTION_CALL = Pattern.compile("\\s*\\$\\{\\s*action\\.(post|put|patch|delete)\\((?:[^{}]|\\{[^{}]*\\})*\\)\\s*\\}\\s*");
+	private static final Pattern ROUTE_URL = Pattern.compile("\\s*\\$\\{\\s*nameUrl\\((?:[^{}]|\\{[^{}]*\\})*\\)\\s*\\}\\s*");
+{{/openapi}}
 	private static final Pattern VM_TYPE = Pattern.compile(
 		"(?m)^\\s*(?:export\\s+)?(?:declare\\s+)?(?:type|interface)\\s+(\\w*VM)\\b");
 	/** {@code String(} on a template result: a Hono {@code html`...`} or a component call like {@code Page(vm)}. */
 	private static final Pattern STRINGIFIED_TEMPLATE = Pattern.compile("\\bString\\(\\s*(?:html\\s*`|[A-Z]\\w*\\s*\\()");
 	/** A start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
+{{^openapi}}
 	private static final Pattern TAG = Pattern.compile("<[a-zA-Z][\\w-]*\\b(?:\\$\\{[^}]*\\}|[^>])*>");
 	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:\\$\\{[^}]*\\}|[^>])*>");
+{{/openapi}}
+{{#openapi}}
+	private static final Pattern TAG = Pattern.compile("<[a-zA-Z][\\w-]*\\b(?:" + EXPRESSION + "|[^>])*>");
+	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:" + EXPRESSION + "|[^>])*>");
+{{/openapi}}
 	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
 	private static final Pattern RAW_CALL = Pattern.compile("\\braw\\(\\s*([^)]*?)\\s*\\)");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
@@ -77,8 +115,10 @@ class HonoInFrontConventionsTest {
 	private static final Pattern EXECUTION = Pattern.compile("(?s)<execution>(.*?)</execution>");
 	private static final Pattern PHASE = Pattern.compile("<phase>\\s*([\\w-]+)\\s*</phase>");
 
+{{^openapi}}
 	private static final Set<String> HTTP_METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS");
 	private static final String RESPONSE = "jakarta.ws.rs.core.Response";
+{{/openapi}}
 	/** What shell.ts may hand to raw(): HTML the Front server rendered itself, and its own dev reload script. */
 	private static final Set<String> SHELL_RAW_ARGUMENTS = Set.of("options.fragment", "DEV_RELOAD");
 	/** The Maven default lifecycle up to verify: typecheck bound to a later phase does not run in ./mvnw verify. */
@@ -118,33 +158,68 @@ class HonoInFrontConventionsTest {
 		front.putAll(typeScriptIn(UI.resolve("browser")));
 	}
 
+{{^openapi}}
 	/** Checks the Page table against the Java UiPage enum: without it a missing page shows only at runtime. */
+{{/openapi}}
+{{#openapi}}
+	/**
+	 * Checks the Page table against the spec: without it a page naming an unknown route, or an Action redirecting to a
+	 * Page URL that has no page, shows only at runtime.
+	 */
+{{/openapi}}
 	@Test
+{{^openapi}}
 	void pages_are_checked_against_the_page_enum() {
 		Path pages = UI.resolve("src/pages.ts");
 		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*UiPage\\s*,\\s*PageEntry\\s*>")
 				.matcher(withoutComments(read(pages))).find(),
 			ROOT.relativize(pages) + " lost `satisfies Record<UiPage, PageEntry>` after the Page table; restore it,"
 				+ " so a page or route renamed in Java breaks tsc --noEmit");
+{{/openapi}}
+{{#openapi}}
+	void pages_are_checked_against_the_spec() {
+		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*string\\s*,\\s*PageEntry\\s*>\\s*&\\s*Record<\\s*RedirectTarget\\s*,\\s*PageEntry\\s*>")
+				.matcher(withoutComments(read(PAGE_TABLE))).find(),
+			ROOT.relativize(PAGE_TABLE) + " lost `satisfies Record<string, PageEntry> & Record<RedirectTarget, PageEntry>`"
+				+ " after the Page table; restore it, so a route renamed in the spec or a missing redirect target breaks"
+				+ " the type check");
+{{/openapi}}
 	}
 
+{{^openapi}}
 	/** Checks the route keys against the Java UiRouteName enum, as for htmx + Hono. */
+{{/openapi}}
+{{#openapi}}
+	/** Checks the route keys against UiRouteName of infra/spec.ts, the route consts of the spec, as for htmx + Hono. */
+{{/openapi}}
 	@Test
 	void routes_are_checked_against_the_route_names() {
 		Path routes = HTMLRENDER.resolve("app/routes.ts");
 		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*UiRouteName\\s*,\\s*RouteDefinition\\s*>")
 				.matcher(withoutComments(read(routes))).find(),
 			ROOT.relativize(routes) + " lost `satisfies Record<UiRouteName, RouteDefinition>` after `routes`; restore it,"
+{{^openapi}}
 				+ " so a missing or misspelled route breaks tsc --noEmit");
+{{/openapi}}
+{{#openapi}}
+				+ " so a missing or misspelled route breaks the type check");
+{{/openapi}}
 	}
 
 	/**
+{{^openapi}}
 	 * The Front server takes every Page URL and route name from the generated Page table: one written in ui-hono drifts
 	 * from the Java enums without a compile error. Checks string literals in ui-hono's src/ and browser/.
+{{/openapi}}
+{{#openapi}}
+	 * The Front server takes every Page URL and route name from the Page table: one written in ui-hono drifts from the
+	 * spec without a compile error. Checks string literals in ui-hono's src/ and browser/.
+{{/openapi}}
 	 */
 	@Test
 	void front_server_names_no_page_or_route() {
 		Set<String> names = new java.util.HashSet<>();
+{{^openapi}}
 		for (UiPage page : UiPage.values()) {
 			names.add(page.path());
 			names.add(page.name());
@@ -153,13 +228,26 @@ class HonoInFrontConventionsTest {
 			names.add(route.name());
 			names.add("/uiroute/" + route.name());
 		}
+{{/openapi}}
+{{#openapi}}
+		PAGE_KEY.matcher(read(PAGE_TABLE)).results().forEach(page -> names.add(page.group(1)));
+		SPEC_ROUTE.matcher(read(SPEC)).results().forEach(route -> {
+			names.add(route.group(1));
+			names.add("/uiroute/" + route.group(1));
+		});
+{{/openapi}}
 		List<String> problems = new ArrayList<>();
 		front.forEach((file, text) -> STRING_LITERAL.matcher(text).results()
 			.map(match -> Stream.of(match.group(1), match.group(2), match.group(3)).filter(g -> g != null).findFirst().orElse(""))
 			.filter(names::contains)
 			.forEach(literal -> problems.add("\"" + literal + "\" in " + ROOT.relativize(file))));
 		assertTrue(problems.isEmpty(), "Page URLs or route names written in ui-hono; take them from the Page table"
+{{^openapi}}
 			+ " (src/pages.ts) or the route table, which come from UiPage and UiRouteName: " + problems);
+{{/openapi}}
+{{#openapi}}
+			+ " (inbound-http-json-vm's app/pages.ts) or the route table, both typed against the spec: " + problems);
+{{/openapi}}
 	}
 
 	/**
@@ -203,7 +291,12 @@ class HonoInFrontConventionsTest {
 			+ " Page table, or drop hx-push-url: " + problems);
 	}
 
+{{^openapi}}
 	/** A view model type written by hand in TypeScript drifts from its Java record without a compile error. */
+{{/openapi}}
+{{#openapi}}
+	/** A view model type written by hand in TypeScript drifts from the spec without a compile error. */
+{{/openapi}}
 	@Test
 	void view_model_types_come_from_java() {
 		List<String> problems = new ArrayList<>();
@@ -211,32 +304,71 @@ class HonoInFrontConventionsTest {
 		all.putAll(front);
 		all.forEach((file, text) -> VM_TYPE.matcher(text).results()
 			.forEach(match -> problems.add(match.group(1) + " in " + ROOT.relativize(file))));
+{{^openapi}}
 		assertTrue(problems.isEmpty(), "hand-written view model types; write a Java record named *VM instead and import"
 			+ " the type typescript-generator writes into generated/types/vm-types.d.ts: " + problems);
+{{/openapi}}
+{{#openapi}}
+		assertTrue(problems.isEmpty(), "hand-written view model types; declare the view model in inbound-http-json-vm.yaml"
+			+ " and use VmOf<\"<Route>\"> from infra/spec.ts, or a schema of generated/types/api.d.ts: " + problems);
+{{/openapi}}
 	}
 
+{{^openapi}}
 	/** A mutation URL from an API client breaks tsc when the Java method or path changes; a literal URL does not. */
+{{/openapi}}
+{{#openapi}}
+	/** A mutation URL from the Action helper breaks the type check when the spec's path changes; a literal URL does not. */
+{{/openapi}}
 	@Test
+{{^openapi}}
 	void mutation_urls_come_from_the_api_clients() {
+{{/openapi}}
+{{#openapi}}
+	void mutation_urls_come_from_the_action_helper() {
+{{/openapi}}
 		List<String> problems = new ArrayList<>();
 		templates.forEach((file, text) -> MUTATION_ATTRIBUTE.matcher(text).results()
+{{^openapi}}
 			.filter(match -> !API_CALL.matcher(match.group(2)).matches())
+{{/openapi}}
+{{#openapi}}
+			.filter(match -> !ACTION_CALL.matcher(match.group(2)).matches())
+{{/openapi}}
 			.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file))));
+{{^openapi}}
 		assertTrue(problems.isEmpty(), "mutation attributes with a literal URL; use a call on an API client from"
 			+ " app/api.ts, like hx-post=\"${reservationApi.accept()}\": " + problems);
+{{/openapi}}
+{{#openapi}}
+		assertTrue(problems.isEmpty(), "mutation attributes with a literal URL; use the Action helper of infra/spec.ts,"
+			+ " like hx-post=\"${action.post(\"/reservations\")}\": " + problems);
+{{/openapi}}
 	}
 
 	/**
+{{^openapi}}
 	 * The API clients build only the URL, so the verb comes from the attribute: it must be the HTTP method of the
 	 * {@code *ActionReceiver} method the URL comes from, or the request ends in a 405.
+{{/openapi}}
+{{#openapi}}
+	 * The compiler checks the helper's verb against the spec; the attribute's verb is what htmx sends, so it must be the
+	 * helper's, or the request ends in a 405. An Action returns a Response by construction: its Contract's method does.
+{{/openapi}}
 	 */
 	@Test
+{{^openapi}}
 	void mutation_verbs_match_the_java_methods() {
 		Map<String, String> receiverOfClient = new HashMap<>();
 		API_CLIENT.matcher(read(HTMLRENDER.resolve("app/api.ts"))).results()
 			.forEach(match -> receiverOfClient.put(match.group(1), match.group(2)));
+{{/openapi}}
+{{#openapi}}
+	void mutation_verbs_match_the_action_helper() {
+{{/openapi}}
 		List<String> problems = new ArrayList<>();
 		templates.forEach((file, text) -> MUTATION_ATTRIBUTE.matcher(text).results().forEach(match -> {
+{{^openapi}}
 			Matcher call = API_CALL.matcher(match.group(2));
 			if (!call.matches() || !receiverOfClient.containsKey(call.group(1))) return;
 			String receiver = receiverOfClient.get(call.group(1));
@@ -246,10 +378,23 @@ class HonoInFrontConventionsTest {
 				.filter(method -> method.getName().equals(call.group(2)))
 				.forEach(method -> httpMethod(method).filter(http -> !http.equals(verb)).ifPresent(http ->
 					problems.add(match.group() + " in " + ROOT.relativize(file) + ", but " + method.getFullName() + " is @" + http)));
+{{/openapi}}
+{{#openapi}}
+			Matcher call = ACTION_CALL.matcher(match.group(2));
+			if (call.matches() && !call.group(1).equals(match.group(1))) {
+				problems.add(match.group() + " in " + ROOT.relativize(file) + " (hx-" + match.group(1) + " with action." + call.group(1) + ")");
+			}
+{{/openapi}}
 		}));
+{{^openapi}}
 		assertTrue(problems.isEmpty(), "mutation attributes whose verb differs from the Java method: " + problems);
+{{/openapi}}
+{{#openapi}}
+		assertTrue(problems.isEmpty(), "mutation attributes whose verb differs from the Action helper's: " + problems);
+{{/openapi}}
 	}
 
+{{^openapi}}
 	/** The browser reads the status and headers: 204 with HX-Trigger on success, 400 problem details on invalid input. */
 	@Test
 	void action_receivers_answer_with_a_response() {
@@ -265,6 +410,13 @@ class HonoInFrontConventionsTest {
 	}
 
 	/** Route URLs and event names through the helpers of app/api.ts break tsc when the Java enums change. */
+{{/openapi}}
+{{#openapi}}
+	/**
+	 * Route URLs and event names through the helpers of infra/spec.ts break the type check when the spec changes. The
+	 * event names a literal would spell are the UiEventName constants, which the contract tests hold to the spec.
+	 */
+{{/openapi}}
 	@Test
 	void route_urls_and_event_names_come_from_the_helpers() {
 		List<String> events = importedClasses.stream()
@@ -276,13 +428,23 @@ class HonoInFrontConventionsTest {
 		templates.forEach((file, text) -> {
 			GET_ATTRIBUTE.matcher(text).results()
 				.filter(match -> !ROUTE_URL.matcher(match.group(1)).matches())
+{{^openapi}}
 				.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file) + " (use nameUrl/nameIdUrl)"));
+{{/openapi}}
+{{#openapi}}
+				.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file) + " (use nameUrl)"));
+{{/openapi}}
 			TRIGGER_ATTRIBUTE.matcher(text).results()
 				.filter(match -> Stream.of(match.group(1).replaceAll("\\$\\{[^}]*\\}", " ").split("[^\\w]+"))
 					.anyMatch(events::contains))
 				.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file) + " (use eventName)"));
 		});
+{{^openapi}}
 		assertTrue(problems.isEmpty(), "literal route URLs or event names in templates; take them from app/api.ts: "
+{{/openapi}}
+{{#openapi}}
+		assertTrue(problems.isEmpty(), "literal route URLs or event names in templates; take them from infra/spec.ts: "
+{{/openapi}}
 			+ problems);
 	}
 
@@ -410,7 +572,12 @@ class HonoInFrontConventionsTest {
 		assertTrue(problems.isEmpty(), ROOT.relativize(properties) + " lacks the proxy settings: " + problems);
 	}
 
+{{^openapi}}
 	/** Only tsc --noEmit turns a renamed view model field, page or route into a build failure, in both modules. */
+{{/openapi}}
+{{#openapi}}
+	/** Only the type check turns a renamed view model field, page, route or Action into a build failure, in both modules. */
+{{/openapi}}
 	@Test
 	void typecheck_runs_in_verify() {
 		for (Path module : List.of(MODULE, UI)) {
@@ -426,8 +593,15 @@ class HonoInFrontConventionsTest {
 				assertTrue(!phase.find() || PHASES_UP_TO_VERIFY.contains(phase.group(1)), ROOT.relativize(pom)
 					+ " binds typecheck to phase " + phase.group(1) + ", after verify");
 			}
+{{^openapi}}
 			assertTrue(Pattern.compile("\"typecheck\"\\s*:\\s*\"tsc --noEmit\"").matcher(read(module.resolve("package.json"))).find(),
 				ROOT.relativize(module.resolve("package.json")) + " lost its script \"typecheck\": \"tsc --noEmit\"; restore it");
+{{/openapi}}
+{{#openapi}}
+			String script = module.equals(MODULE) ? "npm run generate && node node_modules/tsc7/bin/tsc --noEmit" : "tsc --noEmit";
+			assertTrue(Pattern.compile("\"typecheck\"\\s*:\\s*\"" + Pattern.quote(script) + "\"").matcher(read(module.resolve("package.json"))).find(),
+				ROOT.relativize(module.resolve("package.json")) + " lost its script \"typecheck\": \"" + script + "\"; restore it");
+{{/openapi}}
 		}
 	}
 
@@ -466,6 +640,7 @@ class HonoInFrontConventionsTest {
 		return files;
 	}
 
+{{^openapi}}
 	private static Optional<String> httpMethod(JavaMethod method) {
 		return method.getAnnotations().stream()
 			.map(annotation -> annotation.getRawType().getName())
@@ -474,6 +649,7 @@ class HonoInFrontConventionsTest {
 			.findFirst();
 	}
 
+{{/openapi}}
 	private static int indexOf(List<String> scripts, String src) {
 		for (int i = 0; i < scripts.size(); i++) {
 			if (scripts.get(i).contains(src)) return i;

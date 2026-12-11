@@ -1,5 +1,7 @@
 package org.acme.shop.cross.contract;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
@@ -18,14 +20,15 @@ import static org.assertj.core.api.Assertions.fail;
 import static org.hamcrest.Matchers.hasItem;
 
 /**
- * Layer 3 of the Contract test: for every operation with a JSON request body and every required property of its
- * schema, the schema's {@code example} without that property must be a 400 whose problem details point at it.
+ * Layer 3 of the Contract test: for every operation with a JSON or form request body and every required property of
+ * its schema, the schema's {@code example} without that property must be a 400 whose problem details point at it.
  */
 @QuarkusTest
 @InvalidInput
 class RequiredFieldsTest {
 
     private static final String JSON = "application/json";
+    private static final String FORM = "application/x-www-form-urlencoded";
 
     @TestFactory
     Stream<DynamicTest> everyRequiredPropertyIsChecked() {
@@ -35,13 +38,14 @@ class RequiredFieldsTest {
                 if (operation.getRequestBody() == null || operation.getRequestBody().getContent() == null) {
                     return;
                 }
-                MediaType body = operation.getRequestBody().getContent().get(JSON);
+                boolean form = operation.getRequestBody().getContent().containsKey(FORM);
+                MediaType body = operation.getRequestBody().getContent().get(form ? FORM : JSON);
                 if (body == null || body.getSchema() == null) {
                     return;
                 }
                 String name = verb + " " + template;
                 Schema<?> schema = resolve(contract, body.getSchema());
-                if (!(schema.getExample() instanceof Map<?, ?> example)) {
+                if (!(example(schema) instanceof Map<?, ?> example)) {
                     tests.add(DynamicTest.dynamicTest(name + ": example", () -> fail(name + ": the request body schema has no example")));
                     return;
                 }
@@ -51,7 +55,7 @@ class RequiredFieldsTest {
                         assertThat(template).as("path parameters are not supported here yet").doesNotContain("{");
                         Map<Object, Object> invalid = new LinkedHashMap<>(example);
                         invalid.remove(property);
-                        given().contentType(JSON).body(invalid)
+                        (form ? given().contentType(FORM).formParams(stringKeys(invalid)) : given().contentType(JSON).body(invalid))
                             .when().request(verb.name(), template)
                             .then().statusCode(400)
                             .body("errors.pointer", hasItem("#/" + property));
@@ -60,6 +64,19 @@ class RequiredFieldsTest {
             }));
         }
         return tests.stream();
+    }
+
+    /** The parser keeps an inline schema's {@code example} as a JSON tree, a component schema's as a map. */
+    private static Object example(Schema<?> schema) {
+        return schema.getExample() instanceof JsonNode tree
+            ? new ObjectMapper().convertValue(tree, Map.class)
+            : schema.getExample();
+    }
+
+    private static Map<String, Object> stringKeys(Map<Object, Object> fields) {
+        Map<String, Object> form = new LinkedHashMap<>();
+        fields.forEach((name, value) -> form.put(String.valueOf(name), value));
+        return form;
     }
 
     private static Schema<?> resolve(Contract contract, Schema<?> schema) {

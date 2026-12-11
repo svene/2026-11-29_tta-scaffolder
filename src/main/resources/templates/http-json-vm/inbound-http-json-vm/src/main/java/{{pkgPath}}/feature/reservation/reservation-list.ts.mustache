@@ -1,0 +1,30 @@
+import {html} from "hono/html";
+{{^openapi}}
+import {ReservationListVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+{{^openapi}}
+import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
+{{/openapi}}
+{{#openapi}}
+import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
+
+/** The ReservationList route. Re-fetches itself whenever a reservation was accepted (HX-Trigger of the accept action). */
+{{^openapi}}
+export const ReservationList = (vm: ReservationListVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const ReservationList = (vm: VmOf<"ReservationList">): HtmlResult => html`
+{{/openapi}}
+	<div
+		class="box content"
+		hx-get="${nameUrl("ReservationList")}"
+		hx-trigger="${eventName("ReservationAccepted")} from:body"
+		hx-swap="outerHTML"
+	>
+		${vm.items.length
+			? html`<ul>${vm.items.map((item) => html`<li>${item.name}: ${item.persons} persons</li>`)}</ul>`
+			: html`<p class="has-text-grey">No reservations yet.</p>`}
+	</div>
+`;
