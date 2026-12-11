@@ -14,7 +14,9 @@
   <packaging>jar</packaging>
 
   <name>inbound-http-json-vm</name>
+{{#htmxHono}}
   <description>Inbound adapter: {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
+{{/htmxHono}}
 
   <properties>
     <!-- Java is the source of truth for the view models, route and event names, and mutation URLs; the TS side is
@@ -43,6 +45,7 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
     </dependency>
+{{#htmxHono}}
     <!-- Dev reload only (cross.devreload, @IfBuildProfile("dev")) -->
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -52,6 +55,7 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-reactive-routes</artifactId>
     </dependency>
+{{/htmxHono}}
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
     <dependency>
@@ -156,6 +160,7 @@
               <arguments>run typecheck</arguments>
             </configuration>
           </execution>
+{{#htmxHono}}
           <execution>
             <id>bundle</id>
             <phase>process-classes</phase>
@@ -166,6 +171,7 @@
               <arguments>run build</arguments>
             </configuration>
           </execution>
+{{/htmxHono}}
         </executions>
       </plugin>
     </plugins>

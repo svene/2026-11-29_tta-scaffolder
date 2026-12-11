@@ -47,6 +47,21 @@ public enum Step {
         };
     }
 
+    /**
+     * The template directories this step renders, in order. Usually just {@link #layer}; the two HTML UIs share
+     * {@code http-json-vm} (the inbound-http-json-vm module: View models, Envelopes, templates, route table) and add
+     * their own directory on top.
+     */
+    public List<String> templateDirs() {
+        return switch (this) {
+            case HTMX_HONO -> List.of(SHARED_JSON_VM, layer);
+            default -> List.of(layer);
+        };
+    }
+
+    /** The template directory both HTML UIs render: the inbound-http-json-vm module. Not a step of its own. */
+    static final String SHARED_JSON_VM = "http-json-vm";
+
     /** The steps a run makes, one commit each. */
     public static List<Step> chosen(Choices c) {
         return Arrays.stream(values()).filter(s -> s.chosenIn(c)).toList();

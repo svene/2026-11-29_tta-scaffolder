@@ -1,4 +1,4 @@
-{{#htmxHono}}
+{{#httpJsonVm}}
 {{#kafka}}
 package {{package}}.feature.order;
 
@@ -17,4 +17,4 @@ public record OrderFormVM(Map<String, Map<String, String>> constraints) {
 	public static final OrderFormVM EMPTY = new OrderFormVM(FieldConstraints.of(Order.class));
 }
 {{/kafka}}
-{{/htmxHono}}
+{{/httpJsonVm}}

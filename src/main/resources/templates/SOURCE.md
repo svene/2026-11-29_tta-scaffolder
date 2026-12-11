@@ -19,5 +19,10 @@ files (`pom.xml`, `app-server/pom.xml`, `core/pom.xml`, `README.md`, `.gitignore
 `application.properties`) were written by hand with sections.
 
 A `.mustache` file whose render is empty produces no file. The validation layer uses this for
-files that exist only with Kafka (`{{#kafka}}…{{/kafka}}`) or htmx + Hono
-(`{{#htmxHono}}…{{/htmxHono}}`) chosen.
+files that exist only with Kafka (`{{#kafka}}…{{/kafka}}`) or the `inbound-http-json-vm` module
+(`{{#httpJsonVm}}…{{/httpJsonVm}}`) chosen.
+
+`http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module both HTML
+UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it
+before the UI's own directory, so the `htmx-hono` step renders `http-json-vm` then `htmx-hono`.
+The htmx-hono files in it came from the `htmx-hono` skill like the rest of that layer.

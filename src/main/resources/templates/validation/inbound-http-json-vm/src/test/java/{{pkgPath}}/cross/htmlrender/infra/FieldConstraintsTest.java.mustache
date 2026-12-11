@@ -1,4 +1,4 @@
-{{#htmxHono}}
+{{#httpJsonVm}}
 package {{package}}.cross.htmlrender.infra;
 
 import jakarta.validation.constraints.Digits;
@@ -98,4 +98,4 @@ class FieldConstraintsTest {
 		assertThat(FieldConstraints.of(WithTextConstructor.class)).isEqualTo(Map.of("a", Map.of("required", "")));
 	}
 }
-{{/htmxHono}}
+{{/httpJsonVm}}

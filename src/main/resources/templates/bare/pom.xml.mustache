@@ -43,9 +43,9 @@
     <module>inbound-kafka</module>
     <module>outbound-kafka</module>
 {{/kafka}}
-{{#htmxHono}}
+{{#httpJsonVm}}
     <module>inbound-http-json-vm</module>
-{{/htmxHono}}
+{{/httpJsonVm}}
     <module>app-server</module>
   </modules>
 
@@ -117,13 +117,13 @@
         <version>${project.version}</version>
       </dependency>
 {{/kafka}}
-{{#htmxHono}}
+{{#httpJsonVm}}
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>inbound-http-json-vm</artifactId>
         <version>${project.version}</version>
       </dependency>
-{{/htmxHono}}
+{{/httpJsonVm}}
     </dependencies>
   </dependencyManagement>
 

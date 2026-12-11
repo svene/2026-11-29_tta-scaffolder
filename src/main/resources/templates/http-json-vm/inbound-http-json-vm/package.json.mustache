@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"{{#htmxHono}},
     "build": "esbuild src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts --bundle --platform=browser --format=iife --minify --sourcemap --outfile=target/classes/META-INF/resources/js/hono/hx-hono.js",
-    "watch": "esbuild src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts --bundle --platform=browser --format=iife --sourcemap --outfile=target/classes/META-INF/resources/js/hono/hx-hono.js --watch=forever"
+    "watch": "esbuild src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts --bundle --platform=browser --format=iife --sourcemap --outfile=target/classes/META-INF/resources/js/hono/hx-hono.js --watch=forever"{{/htmxHono}}
   },
   "dependencies": {
     "hono": "4.13.19"

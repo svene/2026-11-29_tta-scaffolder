@@ -96,7 +96,7 @@ class ChoicesTest {
     @Test
     void model_selects_layers_and_flags_for_a_prefix() {
         Map<String, Object> m = Model.model(States.allYes(), Step.HTMX_HONO, "1.0.0");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "htmx-hono"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "htmx-hono"));
         assertThat(m).containsEntry("triptych", true).containsEntry("kafka", true).containsEntry("htmxHono", true)
                 .containsEntry("validation", false).containsEntry("playwright", false)
                 .containsEntry("pkgPath", "org/acme/shop").containsEntry("sdkmanJava", "21.0.7-tem")
