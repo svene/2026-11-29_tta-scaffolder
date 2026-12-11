@@ -11,7 +11,7 @@ export const ReservationList = (vm: VmOf<"ReservationList">): HtmlResult => html
 		hx-swap="outerHTML"
 	>
 		${vm.items.length
-			? html`<ul>${vm.items.map((item) => html`<li>${item.name}: ${item.persons} persons</li>`)}</ul>`
-			: html`<p class="has-text-grey">No reservations yet.</p>`}
+			? html`<ul>${vm.items.map((item) => html`<li>${item.name}: table for ${item.persons}</li>`)}</ul>`
+			: html`<p class="has-text-grey">No table reservations yet.</p>`}
 	</div>
 `;

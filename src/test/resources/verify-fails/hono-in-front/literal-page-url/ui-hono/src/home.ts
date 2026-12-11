@@ -1,2 +1,2 @@
 /** The start page. */
-export const home = "/reservations/new";
+export const home = "/restaurant";

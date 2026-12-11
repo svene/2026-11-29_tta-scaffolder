@@ -6,10 +6,11 @@ declare const htmx: any;
  * stops the swap of a form's problem details and does not mark the form failed.
  *
  * It acts only when the request came from a form and the answer is `application/problem+json`:
- * - invalid input: each `errors` entry whose pointer `#/x` names a field `[name="x"]` of the form gets the entry's
- *   `detail` as its custom validity, cleared by the next edit of the field; the first such field reports it, so the
- *   browser shows the message, focuses the field and marks it `:user-invalid`;
- * - any other entry (a pointer of `#`, a nested pointer, one with no matching field), and a problem of another type:
+ * - a problem of one of the application's own types with `errors` (invalid input, or a Business rule that names its
+ *   field): each entry whose pointer `#/x` names a field `[name="x"]` of the form gets the entry's `detail` as its
+ *   custom validity, cleared by the next edit of the field; the first such field reports it, so the browser shows the
+ *   message, focuses the field and marks it `:user-invalid`;
+ * - any other entry (a pointer of `#`, a nested pointer, one with no matching field), and a problem without `errors`:
  *   the text goes to the form's `[data-form-problems]` element, else to `#error-banner`. It is `detail` (or `title`)
  *   for the application's own types; for `about:blank` it is a generic text with the status.
  * Sending the form again clears `[data-form-problems]`.
@@ -50,7 +51,9 @@ function parse(text: string | undefined): Problem {
 function showProblem(form: HTMLFormElement, problem: Problem, status: number): void {
 	const texts: string[] = [];
 	let first: HTMLInputElement | null = null;
-	if (problem.type?.endsWith("/invalid-input") && Array.isArray(problem.errors)) {
+	if (!problem.type || problem.type === "about:blank") {
+		texts.push(`Request failed (${status}). Please try again.`);
+	} else if (Array.isArray(problem.errors)) {
 		for (const error of problem.errors) {
 			const field = fieldOf(form, error.pointer);
 			if (!field) {
@@ -65,8 +68,6 @@ function showProblem(form: HTMLFormElement, problem: Problem, status: number): v
 			};
 			first ??= field;
 		}
-	} else if (!problem.type || problem.type === "about:blank") {
-		texts.push(`Request failed (${status}). Please try again.`);
 	} else {
 		texts.push(problem.detail ?? problem.title ?? `Request failed (${status}).`);
 	}

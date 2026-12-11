@@ -34,7 +34,7 @@ export const ReservationForm = (vm: VmOf<"ReservationForm">): HtmlResult => html
 			<p class="help is-danger" data-form-problems></p>
 			<div class="field">
 				<div class="control">
-					<button type="submit" class="button is-primary">Add</button>
+					<button type="submit" class="button is-primary">Reserve table</button>
 				</div>
 			</div>
 		</form>

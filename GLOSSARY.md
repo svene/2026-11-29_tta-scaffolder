@@ -14,3 +14,14 @@ _Avoid_: answers (for the set as a whole)
 
 **Library module**: A Maven module `lib-<technology>` of a generated project that holds code the project's Technology modules of one Technology share, inbound and outbound alike (`lib-http`: the RFC 9457 problem details in `cross.problem`). It is no part of the triptych (core, inbound, outbound): it holds only `cross.*` code and no Receivers, SPIs, Handlers or Services, and it may depend on core and the Technology's framework but never on a Technology module. `ArchitectureTest` checks these rules.
 _Avoid_: shared module, common module, `inbound-http-problem` (its name before 0.14.0)
+
+**Menu**: The navbar at the top of a generated project's HTML UI, one entry per page. Under Hono in front the Front server draws it from the Page table, in the table's order, and an entry pushes its Page URL. Under htmx + Hono it is written in `index.html`, and an entry swaps `main#app` with the page's static fragment `pages/<page>.html` and pushes no URL.
+_Avoid_: nav, navigation bar (in prose)
+
+**Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, which the Front server redirects `/` to (Hono in front), or the page `index.html` loads into `main#app` (htmx + Hono). In the generated projects it is the Restaurant page.
+_Avoid_: home page, start page
+
+**Restaurant page**: The default page of a generated project's HTML UI: the table reservation (`feature.reservation`) and, with Kafka, the order section (`feature.order`). It stores what it receives.
+
+**Frontend demo page**: The second page of a generated project's HTML UI, at `/frontend-demo` under Hono in front, from the slice `feature.frontenddemo`. It shows how a form's errors reach the browser, in three sections: field validation (the browser's check from the Field constraints, the server's 400 at the field), a rule across fields and a Business rule (`to` after `from`, 400 at `to`; the name `taken`, 409 at `name`), and the error banner (an Action whose Handler throws, a 500). It stores nothing: the slice has a Handler but no SPI and no outbound adapter.
+_Avoid_: demo page, playground

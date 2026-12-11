@@ -23,6 +23,7 @@ class FieldConstraintsTest {
 	private static final Map<String, String> NUMBER = Map.of("type", "number", "inputmode", "numeric", "step", "1");
 
 	record Integral(int a, long b, Integer c, Long d, String e) {}
+	record Dated(java.time.LocalDate a, @NotNull java.time.LocalDate b) {}
 	record Required(@NotNull String a, @NotBlank String b, @NotEmpty String c) {}
 	record MinMax(@Min(2) @Max(9) int a) {}
 	record PositiveIntegral(@Positive int a, @PositiveOrZero long b, @Positive java.math.BigDecimal c) {}
@@ -43,6 +44,12 @@ class FieldConstraintsTest {
 	void an_integral_type_is_a_whole_number_input() {
 		assertThat(FieldConstraints.of(Integral.class)).isEqualTo(Map.of(
 			"a", NUMBER, "b", NUMBER, "c", NUMBER, "d", NUMBER, "e", Map.of()));
+	}
+
+	@Test
+	void a_local_date_is_a_date_input() {
+		assertThat(FieldConstraints.of(Dated.class)).isEqualTo(Map.of(
+			"a", Map.of("type", "date"), "b", Map.of("type", "date", "required", "")));
 	}
 
 	@Test

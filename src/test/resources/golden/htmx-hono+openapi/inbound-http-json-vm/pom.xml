@@ -106,10 +106,14 @@
                 ReservationPageEnvelope=org.acme.shop.feature.reservation.ReservationPageEnvelope,
                 ReservationListEnvelope=org.acme.shop.feature.reservation.ReservationListEnvelope,
                 ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
+                FrontendDemoPageEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoPageEnvelope,
+                FrontendDemoFormEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoFormEnvelope,
+                FrontendDemoNoticeEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoNoticeEnvelope,
                 ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
-                InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail
+                InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
+                NameTakenProblem=org.acme.shop.cross.problem.ProblemDetail
               </schemaMappings>
-              <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+              <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
               <configOptions>
                 <interfaceOnly>true</interfaceOnly>
                 <returnResponse>true</returnResponse>

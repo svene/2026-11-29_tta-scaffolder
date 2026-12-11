@@ -8,7 +8,9 @@ import java.net.URI;
  * use {@code about:blank} instead, through {@link ProblemResponse#aboutBlank}. A new Business rule adds its constant here, with status 409.
  */
 public enum ProblemType {
-    INVALID_INPUT(400, "invalid-input", "Invalid input");
+    INVALID_INPUT(400, "invalid-input", "Invalid input"){{#httpJsonVm}},
+    /** The Frontend demo page's Business rule: the name is already in use. */
+    NAME_TAKEN(409, "name-taken", "Name taken"){{/httpJsonVm}};
 
     private final int status;
     private final String name;
