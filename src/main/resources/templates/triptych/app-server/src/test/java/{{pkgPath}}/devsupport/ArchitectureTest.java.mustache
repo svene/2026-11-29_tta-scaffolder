@@ -32,8 +32,8 @@ import java.util.stream.Stream;
  * Checks this project's "Triptych" architecture (see {@link TriptychArchitecture}). The Maven module graph
  * already enforces the hexagonal layering (core depends on no adapter module, adapters not on each other), but
  * it cannot see across features inside the shared core module, nor stop an inbound adapter from injecting an SPI.
- * Those two concerns are checked here, and the error rules: every error of {@code inbound-http-jsonapi}{{#htmxHono}} and of
- * {@code inbound-http-json-vm}{{/htmxHono}} is problem details from {@code ProblemResponse} ({@code inbound-http-problem}),
+ * Those two concerns are checked here, and the error rules: every error of {@code inbound-http-jsonapi}{{#httpJsonVm}} and of
+ * {@code inbound-http-json-vm}{{/httpJsonVm}} is problem details from {@code ProblemResponse} ({@code inbound-http-problem}),
  * and every receiver of the JSON API that reads a body answers an unreadable one.
  * <p>
  * Every module reaches app-server as a JAR dependency, so the scan must include project JARs: the predefined
@@ -44,9 +44,9 @@ class ArchitectureTest {
 	private static final String PKG_ROOT_PATH = "/" + PKG_ROOT.replace('.', '/') + "/";
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
 	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
-{{#htmxHono}}
+{{#httpJsonVm}}
 	private static final Pattern JSON_VM_MODULE_PATH = Pattern.compile("/inbound-http-json-vm/");
-{{/htmxHono}}
+{{/httpJsonVm}}
 	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.problem.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
@@ -72,9 +72,9 @@ class ArchitectureTest {
 	);
 
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = resideIn("inbound-http-jsonapi", JSON_API_MODULE_PATH);
-{{#htmxHono}}
+{{#httpJsonVm}}
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_VM_MODULE = resideIn("inbound-http-json-vm", JSON_VM_MODULE_PATH);
-{{/htmxHono}}
+{{/httpJsonVm}}
 
 	/**
 	 * A class (not an interface) that has, or implements an interface that has, a {@code @POST}, {@code @PUT} or
@@ -146,7 +146,7 @@ class ArchitectureTest {
 		answerErrorsThroughProblemResponse(RESIDE_IN_JSON_API_MODULE,
 			"an error of the JSON API comes from ProblemResponse, which logs the <OP>_… event and answers problem details");
 	}
-{{#htmxHono}}
+{{#httpJsonVm}}
 
 	/**
 	 * A failed Action of the view-model module answers the same problem details as the JSON API, from
@@ -158,7 +158,7 @@ class ArchitectureTest {
 		answerErrorsThroughProblemResponse(RESIDE_IN_JSON_VM_MODULE,
 			"a failed Action answers problem details from ProblemResponse, which logs the <OP>_FORM_INVALID event");
 	}
-{{/htmxHono}}
+{{/httpJsonVm}}
 
 	private void answerErrorsThroughProblemResponse(DescribedPredicate<JavaClass> module, String reason) {
 		noClasses().that(module).and().doNotHaveFullyQualifiedName(PROBLEM_RESPONSE).and().areNotInterfaces()

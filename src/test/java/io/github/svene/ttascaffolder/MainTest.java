@@ -18,8 +18,9 @@ class MainTest {
         TestEnv env = new TestEnv(tmp);
         assertThat(env.run("shop", "--kafka", "--no-htmx-hono")).isEqualTo(2);
         assertThat(env.err()).contains("missing choices", "  --group-id <group-id>", "  --java 21|25",
-                "  --validation | --no-validation", "--kafka --no-htmx-hono --[no-]validation")
-                .doesNotContain("--kafka | --no-kafka", "playwright");
+                "  --hono-in-front | --no-hono-in-front", "  --validation | --no-validation",
+                "--kafka --no-htmx-hono --[no-]hono-in-front --[no-]validation")
+                .doesNotContain("--kafka | --no-kafka", "  --htmx-hono | --no-htmx-hono");
         assertThat(env.cwd.resolve("shop")).doesNotExist();
     }
 
@@ -37,9 +38,11 @@ class MainTest {
         assertThat(env.run("--java", "x")).isEqualTo(2);
         assertThat(env.run("--bogus")).isEqualTo(2);
         assertThat(env.run("--java", "17")).isEqualTo(2);
-        assertThat(env.run("--no-htmx-hono", "--playwright")).isEqualTo(2);
+        assertThat(env.run("--no-htmx-hono", "--no-hono-in-front", "--playwright")).isEqualTo(2);
+        assertThat(env.run("--htmx-hono", "--hono-in-front")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
-        assertThat(env.err()).contains("tta: --playwright needs --htmx-hono", "tta: --group-id");
+        assertThat(env.err()).contains("tta: --playwright needs --htmx-hono or --hono-in-front",
+                "tta: --htmx-hono and --hono-in-front are two HTML UIs", "tta: --group-id");
     }
 
     @Test
@@ -89,7 +92,7 @@ class MainTest {
     void interactive_run_asks_shows_the_confirm_screen_and_n_writes_nothing() {
         TestEnv env = new TestEnv(tmp);
         env.terminal = true;
-        env.stdin = "\norg.acme\n\n21\ny\nn\nn\nn\nn\n";
+        env.stdin = "\norg.acme\n\n21\ny\nn\nn\nn\nn\nn\n";
         assertThat(env.run("shop", "--verify")).isEqualTo(1);
         Path dir = env.cwd.resolve("shop");
         assertThat(env.out()).contains(
@@ -101,7 +104,7 @@ class MainTest {
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
                         + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --java 21 --kafka --no-htmx-hono --no-validation --no-openapi --verify\n"
+                        + " --java 21 --kafka --no-htmx-hono --no-hono-in-front --no-validation --no-openapi --verify\n"
                         + "Create this project? (y/n) Nothing written.");
         assertThat(dir).doesNotExist();
     }
@@ -112,7 +115,7 @@ class MainTest {
         env.terminal = true;
         env.stdin = "n\nn\n";
         assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop", "--java", "21",
-                "--no-kafka", "--no-htmx-hono", "--yes")).as(env.err()).isEqualTo(0);
+                "--no-kafka", "--no-htmx-hono", "--no-hono-in-front", "--yes")).as(env.err()).isEqualTo(0);
         assertThat(env.out()).contains("Input validation").doesNotContain("Artifact ID", "Create this project");
     }
 
@@ -122,6 +125,16 @@ class MainTest {
         assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
                 "--java", "21", "--no-kafka", "--htmx-hono", "--no-validation", "--openapi", "--no-playwright")).isEqualTo(2);
         assertThat(env.err()).contains("later release");
+        assertThat(env.cwd.resolve("shop")).doesNotExist();
+    }
+
+    @Test
+    void openapi_with_hono_in_front_is_a_usage_error() {
+        TestEnv env = new TestEnv(tmp);
+        assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
+                "--java", "21", "--no-kafka", "--no-htmx-hono", "--hono-in-front", "--no-validation", "--openapi",
+                "--no-playwright")).isEqualTo(2);
+        assertThat(env.err()).contains("--openapi with --hono-in-front comes in a later release");
         assertThat(env.cwd.resolve("shop")).doesNotExist();
     }
 
@@ -139,7 +152,7 @@ class MainTest {
         TestEnv env = new TestEnv(tmp);
         env.runtimeJava = 21;
         assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-                "--java", "25", "--no-kafka", "--no-htmx-hono", "--no-validation", "--no-openapi")).isEqualTo(0);
+                "--java", "25", "--no-kafka", "--no-htmx-hono", "--no-hono-in-front", "--no-validation", "--no-openapi")).isEqualTo(0);
         assertThat(env.err()).contains("warning", "--java 25");
     }
 

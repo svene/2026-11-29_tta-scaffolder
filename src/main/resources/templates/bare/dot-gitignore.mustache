@@ -14,10 +14,16 @@ target/
 
 # OS
 .DS_Store
-{{#htmxHono}}
+{{#httpJsonVm}}
 
-# inbound-http-json-vm (htmx-hono): the Node install of frontend-maven-plugin, npm packages, generated TS types
+# inbound-http-json-vm ({{#htmxHono}}htmx-hono{{/htmxHono}}{{#honoInFront}}hono-in-front{{/honoInFront}}): the Node install of frontend-maven-plugin, npm packages, generated TS types
 /inbound-http-json-vm/node/
 node_modules/
 **/cross/htmlrender/generated/
-{{/htmxHono}}
+{{/httpJsonVm}}
+{{#honoInFront}}
+
+# ui-hono (the Front server): its Node install and build output
+/ui-hono/node/
+/ui-hono/dist/
+{{/honoInFront}}

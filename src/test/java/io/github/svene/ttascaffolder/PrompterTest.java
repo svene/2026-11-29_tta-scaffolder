@@ -50,7 +50,7 @@ class PrompterTest {
                 "HTML UI with htmx + Hono? (y/n) ",
                 "Input validation (parse, don't validate)? (y/n) ",
                 "Playwright browser tests? (y/n) ");
-        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false, false));
+        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", 21, true, true, false, false, false, false));
         assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
                 "  use letters, digits, '.', '-' and '_' only, try again.",
                 "  an answer is required, try again.",
@@ -60,7 +60,7 @@ class PrompterTest {
 
     @Test
     void java_defaults_to_25_and_package_answer_is_appended() {
-        Script s = new Script("", "org.acme", "web", "", "n", "n", "n", "n");
+        Script s = new Script("", "org.acme", "web", "", "n", "n", "n", "n", "n");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(c.pkg()).isEqualTo("org.acme.web");
         assertThat(c.java()).isEqualTo(25);
@@ -69,11 +69,23 @@ class PrompterTest {
 
     @Test
     void openapi_is_asked_after_validation_only_without_htmx_hono() {
-        Script s = new Script("", "org.acme", "", "21", "n", "n", "y", "y");
+        Script s = new Script("", "org.acme", "", "21", "n", "n", "n", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("Input validation (parse, don't validate)? (y/n) ",
                 "OpenAPI spec for the JSON API (spec first)? (y/n) ");
         assertThat(c.openapi()).isTrue();
+    }
+
+    @Test
+    void hono_in_front_is_asked_only_without_htmx_hono_and_then_offers_playwright() {
+        Script s = new Script("", "org.acme", "", "21", "n", "n", "y", "n", "y");
+        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+        assertThat(s.prompts).endsWith("HTML UI with htmx + Hono? (y/n) ",
+                "HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ",
+                "Input validation (parse, don't validate)? (y/n) ", "Playwright browser tests? (y/n) ");
+        assertThat(c.honoInFront()).isTrue();
+        assertThat(c.playwright()).isTrue();
+        assertThat(c.openapi()).isFalse();
     }
 
     @Test

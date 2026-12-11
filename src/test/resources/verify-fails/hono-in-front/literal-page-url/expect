@@ -1,0 +1,2 @@
+# the Front server names a Page URL instead of taking it from the Page table
+front_server_names_no_page_or_route

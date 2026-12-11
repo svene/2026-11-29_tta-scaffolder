@@ -25,10 +25,10 @@ import picocli.CommandLine.Option;
                 "of its Choices to the render of its Choices plus them. Never touches the project."})
 final class Diff {
 
-    static final List<String> TECHNIQUES = List.of("kafka", "htmx-hono", "validation", "openapi", "playwright");
+    static final List<String> TECHNIQUES = List.of("kafka", "htmx-hono", "hono-in-front", "validation", "openapi", "playwright");
 
     @Option(names = "--add", required = true, split = ",", paramLabel = "<technique>",
-            description = "Technologies and Techniques to add: kafka, htmx-hono, validation, openapi (not with htmx-hono yet), playwright (needs htmx-hono, present or added).")
+            description = "Technologies and Techniques to add: kafka, htmx-hono, hono-in-front (not with htmx-hono), validation, openapi (not with htmx-hono or hono-in-front yet), playwright (needs htmx-hono or hono-in-front, present or added).")
     List<String> add;
 
     @Option(names = "--choices", paramLabel = "<file>", description = "The project's Choices. Default: ./.tta-scaffolder.properties")
@@ -90,13 +90,18 @@ final class Diff {
         Choices.Partial p = base.toPartial();
         if (adding.contains("kafka")) p.kafka = true;
         if (adding.contains("htmx-hono")) p.htmxHono = true;
+        if (adding.contains("hono-in-front")) p.honoInFront = true;
         if (adding.contains("validation")) p.validation = true;
         if (adding.contains("openapi")) p.openapi = true;
         if (adding.contains("playwright")) p.playwright = true;
-        if (p.playwright && !p.htmxHono)
-            return Main.error(env, "playwright needs htmx-hono", "Add both: --add htmx-hono,playwright", Main.USAGE);
+        if (p.htmxHono && p.honoInFront)
+            return Main.error(env, Choices.TWO_HTML_UIS, "The project would have both HTML UIs; choose one of them.", Main.USAGE);
+        if (p.playwright && !p.htmxHono && !p.honoInFront)
+            return Main.error(env, "playwright needs htmx-hono or hono-in-front", "Add both: --add htmx-hono,playwright or --add hono-in-front,playwright", Main.USAGE);
         if (p.openapi && p.htmxHono)
             return Main.error(env, Choices.OPENAPI_WITH_HTMX_HONO, "The project would have both openapi and htmx-hono; that combination is not supported yet.", Main.USAGE);
+        if (p.openapi && p.honoInFront)
+            return Main.error(env, Choices.OPENAPI_WITH_HONO_IN_FRONT, "The project would have both openapi and hono-in-front; that combination is not supported yet.", Main.USAGE);
         Choices goal = p.complete();
 
         Path dir = target != null ? env.cwd().resolve(target).toAbsolutePath().normalize() : null;
@@ -128,6 +133,7 @@ final class Diff {
         return switch (technique) {
             case "kafka" -> c.kafka();
             case "htmx-hono" -> c.htmxHono();
+            case "hono-in-front" -> c.honoInFront();
             case "validation" -> c.validation();
             case "openapi" -> c.openapi();
             case "playwright" -> c.playwright();

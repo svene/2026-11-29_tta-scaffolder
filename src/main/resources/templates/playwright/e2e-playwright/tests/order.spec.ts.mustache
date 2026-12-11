@@ -1,6 +1,7 @@
 {{#kafka}}
 import {expect, Page, test} from "@playwright/test";
 
+{{^honoInFront}}
 // The order section of the htmx-hono order slice: an order submitted in the form goes through Kafka and back, and the
 // server pushes OrderReceived over server-sent events, so the kitchen's list updates without a reload. Delete this spec
 // with feature.order.
@@ -8,6 +9,16 @@ import {expect, Page, test} from "@playwright/test";
 // index.html loads the order section with a load-triggered GET /uiroute/OrderPage.
 async function gotoOrders(page: Page) {
 	await page.goto("/");
+{{/honoInFront}}
+{{#honoInFront}}
+// The order page of the order slice behind the Front server: an order submitted in the form goes through Kafka and
+// back, and the server pushes OrderReceived over server-sent events (passed through by the Front server), so the
+// kitchen's list updates without a reload. Delete this spec with feature.order.
+
+// The Page URL of UiPage.Orders, rendered by the Front server from the OrderPage envelope.
+async function gotoOrders(page: Page) {
+	await page.goto("/orders");
+{{/honoInFront}}
 	await expect(page.getByRole("heading", {name: "Orders"})).toBeVisible();
 }
 

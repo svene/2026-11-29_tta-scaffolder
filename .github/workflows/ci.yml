@@ -50,6 +50,14 @@ jobs:
           - kafka+openapi
           - validation+openapi
           - kafka+validation+openapi
+          - hono-in-front
+          - kafka+hono-in-front
+          - hono-in-front+validation
+          - hono-in-front+playwright
+          - kafka+hono-in-front+validation
+          - kafka+hono-in-front+playwright
+          - hono-in-front+validation+playwright
+          - kafka+hono-in-front+validation+playwright
         include:
           - java: 25
             state: kafka+htmx-hono+validation+playwright

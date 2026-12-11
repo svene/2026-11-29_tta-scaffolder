@@ -32,8 +32,10 @@ class ChoicesTest {
         assertThat(Choices.validPackage("org.acme.class")).isNotNull();
         assertThat(Choices.validPackage("org.1acme")).isNotNull();
         assertThat(Choices.validJava(17)).isNotNull();
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, false, true))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, false, false, true))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, true, false, false, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.TWO_HTML_UIS);
     }
 
     @Test
@@ -42,11 +44,12 @@ class ChoicesTest {
         p.groupId = "a b";
         p.java = 17;
         p.htmxHono = false;
+        p.honoInFront = false;
         p.playwright = true;
         assertThat(p.problems()).hasSize(3)
                 .anySatisfy(s -> assertThat(s).startsWith("--group-id"))
                 .anySatisfy(s -> assertThat(s).startsWith("--java"))
-                .anySatisfy(s -> assertThat(s).startsWith("--playwright needs --htmx-hono"));
+                .anySatisfy(s -> assertThat(s).startsWith("--playwright needs --htmx-hono or --hono-in-front"));
     }
 
     @Test
@@ -54,11 +57,16 @@ class ChoicesTest {
         Choices.Partial p = new Choices.Partial();
         assertThat(p.missingFlags()).containsExactly("--artifact-id <artifact-id>", "--group-id <group-id>",
                 "--package <package>", "--java 21|25", "--kafka | --no-kafka", "--htmx-hono | --no-htmx-hono",
-                "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
+                "--hono-in-front | --no-hono-in-front", "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
         p.htmxHono = false;
+        assertThat(p.missingFlags()).contains("--playwright | --no-playwright", "--openapi | --no-openapi");
+        p.honoInFront = false;
         assertThat(p.missingFlags()).doesNotContain("--playwright | --no-playwright").contains("--openapi | --no-openapi");
+        p.honoInFront = true;
+        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi").contains("--playwright | --no-playwright");
+        p.honoInFront = null;
         p.htmxHono = true;
-        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi");
+        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi", "--hono-in-front | --no-hono-in-front");
     }
 
     @Test
@@ -68,15 +76,17 @@ class ChoicesTest {
         p.kafka = true;
         p.htmxHono = false;
         assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
-                + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]validation --[no-]openapi");
+                + " --package <package> --java 21|25 --kafka --no-htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi --[no-]playwright");
         assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
                 + " --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --validation --playwright");
     }
 
     @Test
     void openapi_with_htmx_hono_is_refused_until_a_later_release() {
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, true, false))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, false, true, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.OPENAPI_WITH_HTMX_HONO);
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, true, false, true, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.OPENAPI_WITH_HONO_IN_FRONT);
         Choices.Partial p = States.shop(false, true, false, false).toPartial();
         p.openapi = true;
         assertThat(p.problems()).contains("--openapi with --htmx-hono comes in a later release; for now pass --no-openapi or --no-htmx-hono");
@@ -94,9 +104,18 @@ class ChoicesTest {
     }
 
     @Test
+    void hono_in_front_renders_the_shared_module_and_its_own_layer() {
+        Choices c = States.shop(false, false, true, true, false, true);
+        assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.HONO_IN_FRONT, Step.VALIDATION, Step.PLAYWRIGHT);
+        Map<String, Object> m = Model.model(c, Step.PLAYWRIGHT, "1");
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "hono-in-front", "validation", "playwright"));
+        assertThat(m).containsEntry("honoInFront", true).containsEntry("htmxHono", false).containsEntry("httpJsonVm", true);
+    }
+
+    @Test
     void model_selects_layers_and_flags_for_a_prefix() {
         Map<String, Object> m = Model.model(States.allYes(), Step.HTMX_HONO, "1.0.0");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "htmx-hono"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "htmx-hono"));
         assertThat(m).containsEntry("triptych", true).containsEntry("kafka", true).containsEntry("htmxHono", true)
                 .containsEntry("validation", false).containsEntry("playwright", false)
                 .containsEntry("pkgPath", "org/acme/shop").containsEntry("sdkmanJava", "21.0.7-tem")
@@ -106,8 +125,8 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_17_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(17);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(17);
+    void there_are_25_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(25);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(25);
     }
 }

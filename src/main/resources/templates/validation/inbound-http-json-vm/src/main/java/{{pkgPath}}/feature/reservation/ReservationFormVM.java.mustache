@@ -1,4 +1,4 @@
-{{#htmxHono}}
+{{#httpJsonVm}}
 package {{package}}.feature.reservation;
 
 import {{package}}.cross.htmlrender.infra.FieldConstraints;
@@ -15,4 +15,4 @@ public record ReservationFormVM(Map<String, Map<String, String>> constraints) {
 
 	public static final ReservationFormVM EMPTY = new ReservationFormVM(FieldConstraints.of(Reservation.class));
 }
-{{/htmxHono}}
+{{/httpJsonVm}}

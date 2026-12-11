@@ -38,7 +38,7 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 `e2e-playwright` where Playwright is chosen.
 
 ```sh
-bin/matrix                          # all 13 states, Java 21
+bin/matrix                          # all 25 states, Java 21
 bin/matrix kafka+validation triptych
 bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
@@ -48,7 +48,7 @@ State names are the folder names under `src/test/resources/golden/`. Kafka state
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
-PR and on `main`: the 13 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
+PR and on `main`: the 25 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
 
 ## Bumping a dependency version
 
@@ -59,9 +59,12 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
 
 1. Change the literal(s).
    - For npm, regenerate the lock file with `npm install` in that template folder. The
-     `htmx-hono` `package.json` is a template (`package.json.mustache`). Generate a project, run
-     `npm install` in its `inbound-http-json-vm/`, and copy the new `package-lock.json` back to
-     `src/main/resources/templates/htmx-hono/inbound-http-json-vm/`.
+     `inbound-http-json-vm` `package.json`, shared by `htmx-hono` and `hono-in-front`, is a template
+     (`package.json.mustache`). Generate a project, run `npm install` in its `inbound-http-json-vm/`,
+     and copy the new `package-lock.json` back to
+     `src/main/resources/templates/http-json-vm/inbound-http-json-vm/`. The same goes for
+     `hono-in-front`'s `ui-hono/` (`src/main/resources/templates/hono-in-front/ui-hono/`); keep its
+     `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
    - For a vendored file, rename the folder and update every reference to it.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
 3. Get a green matrix, in CI or with `bin/matrix`.

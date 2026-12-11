@@ -9,6 +9,7 @@ public enum Step {
     TRIPTYCH("triptych", "Triptych"),
     KAFKA("kafka", "Kafka"),
     HTMX_HONO("htmx-hono", "htmx + Hono"),
+    HONO_IN_FRONT("hono-in-front", "Hono in front"),
     VALIDATION("validation", "Validation"),
     OPENAPI("openapi", "OpenAPI"),
     PLAYWRIGHT("playwright", "Playwright");
@@ -30,6 +31,7 @@ public enum Step {
             case TRIPTYCH -> "Apply triptych architecture";
             case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
             case HTMX_HONO -> "Add htmx + Hono frontend";
+            case HONO_IN_FRONT -> "Add Hono in front (ui-hono Front server)";
             case VALIDATION -> "Apply validation";
             case OPENAPI -> "Apply OpenAPI";
             case PLAYWRIGHT -> "Add Playwright browser tests";
@@ -41,11 +43,27 @@ public enum Step {
             case BARE, TRIPTYCH -> true;
             case KAFKA -> c.kafka();
             case HTMX_HONO -> c.htmxHono();
+            case HONO_IN_FRONT -> c.honoInFront();
             case VALIDATION -> c.validation();
             case OPENAPI -> c.openapi();
             case PLAYWRIGHT -> c.playwright();
         };
     }
+
+    /**
+     * The template directories this step renders, in order. Usually just {@link #layer}; the two HTML UIs share
+     * {@code http-json-vm} (the inbound-http-json-vm module: View models, Envelopes, templates, route table) and add
+     * their own directory on top.
+     */
+    public List<String> templateDirs() {
+        return switch (this) {
+            case HTMX_HONO, HONO_IN_FRONT -> List.of(SHARED_JSON_VM, layer);
+            default -> List.of(layer);
+        };
+    }
+
+    /** The template directory both HTML UIs render: the inbound-http-json-vm module. Not a step of its own. */
+    static final String SHARED_JSON_VM = "http-json-vm";
 
     /** The steps a run makes, one commit each. */
     public static List<Step> chosen(Choices c) {

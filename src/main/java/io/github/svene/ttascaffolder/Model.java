@@ -33,10 +33,12 @@ public final class Model {
         m.put("triptych", layers.contains(Step.TRIPTYCH));
         m.put("kafka", layers.contains(Step.KAFKA));
         m.put("htmxHono", layers.contains(Step.HTMX_HONO));
+        m.put("honoInFront", layers.contains(Step.HONO_IN_FRONT));
+        m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));
         m.put("validation", layers.contains(Step.VALIDATION));
         m.put("openapi", layers.contains(Step.OPENAPI));
         m.put("playwright", layers.contains(Step.PLAYWRIGHT));
-        m.put("layers", layers.stream().map(s -> s.layer).toList());
+        m.put("layers", layers.stream().flatMap(s -> s.templateDirs().stream()).toList());
         return m;
     }
 
