@@ -1,0 +1,2 @@
+# two pages share a Page URL; the boot check refuses the Page table
+pages Reservations and NewReservation share the path /reservations

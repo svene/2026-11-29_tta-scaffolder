@@ -1,0 +1,2 @@
+# pages.ts lost the check of the Page table against the UiPage union
+pages_are_checked_against_the_page_enum
