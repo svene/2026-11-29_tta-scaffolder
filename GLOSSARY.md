@@ -20,3 +20,8 @@ _Avoid_: nav, navigation bar (in prose)
 
 **Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, which the Front server redirects `/` to (Hono in front), or the page `index.html` loads into `main#app` (htmx + Hono). In the generated projects it is the Restaurant page.
 _Avoid_: home page, start page
+
+**Restaurant page**: The default page of a generated project's HTML UI: the table reservation (`feature.reservation`) and, with Kafka, the order section (`feature.order`). It stores what it receives.
+
+**Frontend demo page**: The second page of a generated project's HTML UI, at `/frontend-demo` under Hono in front, from the slice `feature.frontenddemo`. It shows how a form's errors reach the browser, in three sections: field validation (the browser's check from the Field constraints, the server's 400 at the field), a rule across fields and a Business rule (`to` after `from`, 400 at `to`; the name `taken`, 409 at `name`), and the error banner (an Action whose Handler throws, a 500). It stores nothing: the slice has a Handler but no SPI and no outbound adapter.
+_Avoid_: demo page, playground
