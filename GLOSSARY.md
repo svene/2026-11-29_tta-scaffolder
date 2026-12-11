@@ -11,3 +11,6 @@ _Avoid_: generator (unless a term for a concrete tool, e.g. a Maven archetype)
 _Avoid_: answers (for the set as a whole)
 
 **Choices file**: The record in a generated project of its Choices and of the Scaffolder version that produced it.
+
+**Library module**: A Maven module `lib-<technology>` of a generated project that holds code the project's Technology modules of one Technology share, inbound and outbound alike (`lib-http`: the RFC 9457 problem details in `cross.problem`). It is no part of the triptych (core, inbound, outbound): it holds only `cross.*` code and no Receivers, SPIs, Handlers or Services, and it may depend on core and the Technology's framework but never on a Technology module. `ArchitectureTest` checks these rules.
+_Avoid_: shared module, common module, `inbound-http-problem` (its name before 0.14.0)

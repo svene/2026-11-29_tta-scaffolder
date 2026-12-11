@@ -1,0 +1,3 @@
+# The Library module dependency rule fails, naming the planted class.
+library_modules_use_no_technology_module_and_no_spi
+ProblemOrderEcho

@@ -1,0 +1,3 @@
+# The Library module rule fails, naming the planted feature class.
+library_modules_hold_only_cross_code
+ReservationFormat
