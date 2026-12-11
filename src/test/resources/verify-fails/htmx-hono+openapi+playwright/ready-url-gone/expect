@@ -1,0 +1,2 @@
+# readyURL names a route the spec has no /uiroute/ path for.
+readyURL names ReservationsPage, which is not a /uiroute/<Route> path of inbound-http-json-vm.yaml

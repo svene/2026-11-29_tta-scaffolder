@@ -56,13 +56,18 @@ run_steps() {
 }
 
 # check_openapi_breaking <dir>: bin/openapi-breaking against a fake oasdiff that logs its
-# call and exits with $FAKE_EXIT. The project's last commit is "Apply OpenAPI".
+# calls and exits with $FAKE_EXIT: one call per spec (inbound-http-jsonapi, and inbound-http-json-vm
+# with an HTML UI); none against the commit before "Apply OpenAPI", where every spec is new.
 check_openapi_breaking() (
   set +e
   cd "$1" || exit 1
   bin=$(mktemp -d)
   printf '#!/bin/sh\necho "oasdiff $*" >> "%s/calls"\nexit "${FAKE_EXIT:-0}"\n' "$bin" > "$bin/oasdiff"
   chmod +x "$bin/oasdiff"
+  specs=(inbound-http-jsonapi/src/main/openapi/inbound-http-jsonapi.yaml)
+  [[ -f inbound-http-json-vm/src/main/openapi/inbound-http-json-vm.yaml ]] &&
+    specs+=(inbound-http-json-vm/src/main/openapi/inbound-http-json-vm.yaml)
+  before=$(git log --diff-filter=A --format=%H -- "${specs[0]}")~1
   expect() { # <want exit> <want calls> <args...>
     local want=$1 calls=$2; shift 2
     : > "$bin/calls"
@@ -73,10 +78,12 @@ check_openapi_breaking() (
       return 1
     fi
   }
-  expect 0 1 HEAD || exit 1
-  grep -q 'breaking .*/base.yaml inbound-http-jsonapi/src/main/openapi/inbound-http-jsonapi.yaml --fail-on ERR' "$bin/calls" ||
-    { echo "   openapi-breaking: unexpected oasdiff call: $(cat "$bin/calls")" >&2; exit 1; }
-  FAKE_EXIT=1 expect 1 1 HEAD && expect 0 0 HEAD~1 && expect 2 0 no-such-ref || exit 1
+  expect 0 "${#specs[@]}" HEAD || exit 1
+  for spec in "${specs[@]}"; do
+    grep -q "breaking .*/base.yaml $spec --fail-on ERR" "$bin/calls" ||
+      { echo "   openapi-breaking: no oasdiff call for $spec: $(cat "$bin/calls")" >&2; exit 1; }
+  done
+  FAKE_EXIT=1 expect 1 "${#specs[@]}" HEAD && expect 0 0 "$before" && expect 2 0 no-such-ref || exit 1
   # oasdiff missing: run with a PATH that has git but no oasdiff
   PATH="$(dirname "$(command -v git)"):/usr/bin:/bin" bin/openapi-breaking HEAD >/dev/null 2>&1
   [[ $? == 2 ]] || { echo "   openapi-breaking without oasdiff must exit 2" >&2; exit 1; }
