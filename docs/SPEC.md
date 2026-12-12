@@ -151,7 +151,7 @@ A **state** is one valid combination of Choices: the 40 combinations of Technolo
    - planted violations, ported from the skill-tests, live in `src/test/resources/verify-fails/<state>/<case>/`: files copied onto the state's clean project at their paths, plus an `expect` file of regexes, one per line (`#` starts a comment). After the state passes, each case runs the same steps; they must fail, and every regex must match their output.
 6. **Where tests run:**
    - `./mvnw verify` in this repo runs items 1–4. It is fast, needs no Docker, and runs locally and on every push.
-   - The build matrix runs on GitHub Actions, one job per state, on PRs and `main`. Locally, `bin/matrix [state]` runs it; Kafka states are skipped locally without Docker.
+   - The build matrix runs on GitHub Actions, one job per state, on PRs and `main`. Locally, `bin/matrix` runs a default set (the states that have planted cases, plus each HTML UI with every option), `bin/matrix --all` all states, and `bin/matrix <state>…` the named ones, `-j N` N states at a time; Kafka states are skipped locally without Docker.
    - A release tag is cut only from a commit with a green matrix.
 
 ## 8. Choices file

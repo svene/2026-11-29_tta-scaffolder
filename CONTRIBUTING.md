@@ -38,11 +38,28 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 `e2e-playwright` where Playwright is chosen.
 
 ```sh
-bin/matrix                          # all 41 states, Java 21
+bin/matrix                          # the default set, Java 21
+bin/matrix --all                    # all 41 states, as CI runs them
 bin/matrix kafka+validation triptych
 bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
+bin/matrix -j 3                     # three states at a time
 ```
+
+With `-j N` above 1, each state writes its output to `<work>/<state>-java<N>.out`, and the
+states take turns for their Playwright steps: dev mode uses fixed ports, and its `mvnw install`
+writes `org.acme:shop` to `~/.m2` for every state. Each test run gets a Kafka broker of its own
+(`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have the same app name and topics.
+A Playwright run that fails with Chromium's `ERR_NETWORK_CHANGED` (another state's Testcontainers adding or removing a Docker network) runs once more; any other failure stands. The longest states start first (many planted cases, Playwright, Kafka), so that none of them
+starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with `-j 3`, the
+default set 732 s with `-j 3`. One `./mvnw verify` keeps about four cores busy, so `-j 3` nearly
+fills such a machine, and a state's planted cases run one after another, so the longest state
+(`htmx-hono`, 19 cases, about 6 min) is the floor.
+
+The default set is every state that has planted cases (the folders under
+`src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
+`kafka+hono-in-front+validation+openapi+playwright`: 17 states that take about 60% of the time of
+all 41, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
