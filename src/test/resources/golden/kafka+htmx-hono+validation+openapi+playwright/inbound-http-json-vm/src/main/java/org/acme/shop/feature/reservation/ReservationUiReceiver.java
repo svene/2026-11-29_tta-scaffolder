@@ -1,6 +1,5 @@
 package org.acme.shop.feature.reservation;
 
-import org.acme.shop.cross.htmlrender.app.ReservationUiContract;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 

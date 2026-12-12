@@ -1,6 +1,5 @@
 package org.acme.shop.feature.frontenddemo;
 
-import org.acme.shop.cross.htmlrender.app.FrontendDemoUiContract;
 import jakarta.ws.rs.core.Response;
 
 /**

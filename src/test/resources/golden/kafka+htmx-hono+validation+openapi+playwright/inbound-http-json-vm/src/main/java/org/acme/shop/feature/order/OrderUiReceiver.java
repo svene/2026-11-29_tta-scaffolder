@@ -1,6 +1,5 @@
 package org.acme.shop.feature.order;
 
-import org.acme.shop.cross.htmlrender.app.OrderUiContract;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 

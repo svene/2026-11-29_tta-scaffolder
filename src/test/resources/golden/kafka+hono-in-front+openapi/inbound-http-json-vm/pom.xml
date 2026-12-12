@@ -80,49 +80,74 @@
       <plugin>
         <groupId>org.openapitools</groupId>
         <artifactId>openapi-generator-maven-plugin</artifactId>
+        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
+             its Contracts are generated into its own feature slice: <X>UiContract (the Component routes) and
+             <X>ActionContract (the Actions), one per tag. -->
+        <configuration>
+          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
+          <generatorName>jaxrs-spec</generatorName>
+          <library>quarkus</library>
+          <apiNameSuffix>Contract</apiNameSuffix>
+          <generateModels>false</generateModels>
+          <generateSupportingFiles>false</generateSupportingFiles>
+          <generateApiTests>false</generateApiTests>
+          <generateApiDocumentation>false</generateApiDocumentation>
+          <!-- One entry per Envelope; the view models are nested in them -->
+          <schemaMappings>
+            ReservationPageEnvelope=org.acme.shop.feature.reservation.ReservationPageEnvelope,
+            ReservationListEnvelope=org.acme.shop.feature.reservation.ReservationListEnvelope,
+            ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
+            FrontendDemoPageEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoPageEnvelope,
+            FrontendDemoFormEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoFormEnvelope,
+            FrontendDemoNoticeEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoNoticeEnvelope,
+            OrderPageEnvelope=org.acme.shop.feature.order.OrderPageEnvelope,
+            OrderListEnvelope=org.acme.shop.feature.order.OrderListEnvelope,
+            OrderFormEnvelope=org.acme.shop.feature.order.OrderFormEnvelope,
+            ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
+            InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
+            NameTakenProblem=org.acme.shop.cross.problem.ProblemDetail
+          </schemaMappings>
+          <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
+          <configOptions>
+            <interfaceOnly>true</interfaceOnly>
+            <returnResponse>true</returnResponse>
+            <useTags>true</useTags>
+            <useJakartaEe>true</useJakartaEe>
+            <useBeanValidation>false</useBeanValidation>
+            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+            <sourceFolder>src/gen/java</sourceFolder>
+          </configOptions>
+        </configuration>
         <executions>
-          <!-- One Contract per tag: <X>UiContract (the Component routes) and <X>ActionContract (the Actions) -->
           <execution>
-            <id>contracts</id>
+            <id>contracts-reservation</id>
             <goals>
               <goal>generate</goal>
             </goals>
             <configuration>
-              <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
-              <generatorName>jaxrs-spec</generatorName>
-              <library>quarkus</library>
-              <apiPackage>org.acme.shop.cross.htmlrender.app</apiPackage>
-              <apiNameSuffix>Contract</apiNameSuffix>
-              <generateModels>false</generateModels>
-              <generateSupportingFiles>false</generateSupportingFiles>
-              <generateApiTests>false</generateApiTests>
-              <generateApiDocumentation>false</generateApiDocumentation>
-              <!-- One entry per Envelope; the view models are nested in them -->
-              <schemaMappings>
-                ReservationPageEnvelope=org.acme.shop.feature.reservation.ReservationPageEnvelope,
-                ReservationListEnvelope=org.acme.shop.feature.reservation.ReservationListEnvelope,
-                ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
-                FrontendDemoPageEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoPageEnvelope,
-                FrontendDemoFormEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoFormEnvelope,
-                FrontendDemoNoticeEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoNoticeEnvelope,
-                OrderPageEnvelope=org.acme.shop.feature.order.OrderPageEnvelope,
-                OrderListEnvelope=org.acme.shop.feature.order.OrderListEnvelope,
-                OrderFormEnvelope=org.acme.shop.feature.order.OrderFormEnvelope,
-                ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
-                InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
-                NameTakenProblem=org.acme.shop.cross.problem.ProblemDetail
-              </schemaMappings>
-              <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
-              <configOptions>
-                <interfaceOnly>true</interfaceOnly>
-                <returnResponse>true</returnResponse>
-                <useTags>true</useTags>
-                <useJakartaEe>true</useJakartaEe>
-                <useBeanValidation>false</useBeanValidation>
-                <useSwaggerAnnotations>false</useSwaggerAnnotations>
-                <hideGenerationTimestamp>true</hideGenerationTimestamp>
-                <sourceFolder>src/gen/java</sourceFolder>
-              </configOptions>
+              <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-frontenddemo</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>FrontendDemoUi,FrontendDemoAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.frontenddemo</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.order</apiPackage>
             </configuration>
           </execution>
         </executions>

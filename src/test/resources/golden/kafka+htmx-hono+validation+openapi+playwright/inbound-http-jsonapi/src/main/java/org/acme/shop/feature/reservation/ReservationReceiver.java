@@ -2,7 +2,6 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.jsonapi.JsonInputErrors;
 import org.acme.shop.cross.problem.ProblemResponse;
-import org.acme.shop.cross.jsonapi.ReservationContract;
 import org.acme.shop.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.inject.Inject;
