@@ -50,8 +50,11 @@ With `-j N` above 1, each state writes its output to `<work>/<state>-java<N>.out
 states take turns for their Playwright steps: dev mode uses fixed ports, and its `mvnw install`
 writes `org.acme:shop` to `~/.m2` for every state. Each test run gets a Kafka broker of its own
 (`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have the same app name and topics.
-Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with `-j 3`; the Playwright
-states, which run their browser tests one at a time, set the floor.
+A Playwright run that fails with Chromium's `ERR_NETWORK_CHANGED` (another state's Testcontainers adding or removing a Docker network) runs once more; any other failure stands. The longest states start first (many planted cases, Playwright, Kafka), so that none of them
+starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with `-j 3`, the
+default set 732 s with `-j 3`. One `./mvnw verify` keeps about four cores busy, so `-j 3` nearly
+fills such a machine, and a state's planted cases run one after another, so the longest state
+(`htmx-hono`, 19 cases, about 6 min) is the floor.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and

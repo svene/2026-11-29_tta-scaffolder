@@ -19,6 +19,7 @@
 # generated projects somewhere specific; by default a temp dir is used.
 # With -j N above 1, each state's output goes to <work>/<state>-java<N>.out, and
 # the Playwright steps of the states run one at a time (fixed ports, ~/.m2).
+# The longest states start first: by planted cases, then Playwright and Kafka.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -83,7 +84,18 @@ run_steps() {
     if [[ ${3-} == install ]]; then
       (cd "$1/e2e-playwright" && npm ci && npm run install:browsers) || ok=1
     fi
-    [[ $ok == 0 ]] && { (cd "$1/e2e-playwright" && CI=1 npm test) || ok=1; }
+    # Another state's Testcontainers add and remove Docker networks; Chromium then aborts a
+    # page.goto with ERR_NETWORK_CHANGED. Such a run, and only such a run, gets one more try.
+    local log; log=$(mktemp)
+    if [[ $ok == 0 ]]; then
+      (cd "$1/e2e-playwright" && CI=1 npm test) 2>&1 | tee "$log" || ok=1
+      if [[ $ok == 1 && $jobs != 1 ]] && grep -q ERR_NETWORK_CHANGED "$log"; then
+        echo "matrix: ERR_NETWORK_CHANGED from a parallel state's Docker network, running the Playwright tests again"
+        ok=0
+        (cd "$1/e2e-playwright" && CI=1 npm test) || ok=1
+      fi
+    fi
+    rm -f "$log"
     rmdir "$lock"
     return $ok
   fi
@@ -188,7 +200,22 @@ run_state() {
   git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
 }
 
-for state in "${states[@]}"; do
+# Longest first, so that no long state starts last: a guess in seconds from what the
+# CI logs show (about 20 per planted case, 40 per state, 40 for Playwright, 30 for Kafka).
+order=("${states[@]}")
+if [[ $jobs != 1 ]]; then
+  mapfile -t order < <(for state in "${states[@]}"; do
+    n=0 cases="$root/src/test/resources/verify-fails/$state"
+    [[ -d $cases ]] && n=$(find "$cases" -mindepth 1 -maxdepth 1 -type d | wc -l)
+    cost=$(( 40 + 20 * n ))
+    [[ $state == *playwright* ]] && cost=$(( cost + 40 ))
+    [[ $state == *kafka* ]] && cost=$(( cost + 30 ))
+    echo "$cost $state"
+  done | sort -k1,1nr -k2 | cut -d' ' -f2)
+  [[ ${#order[@]} -eq ${#states[@]} ]] || { echo "matrix: ordering lost states (${#order[@]} of ${#states[@]})" >&2; exit 2; }
+fi
+
+for state in "${order[@]}"; do
   base="$work/$state-java$java"
   if [[ $jobs == 1 ]]; then
     run_state "$state" "$base.results"
