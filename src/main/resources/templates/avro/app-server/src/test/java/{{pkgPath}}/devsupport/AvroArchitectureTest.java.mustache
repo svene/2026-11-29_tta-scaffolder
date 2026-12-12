@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * A class generated from an Avro schema is a Wire type. It belongs to the Technology module that reads or writes it
  * (a Receiver, an outbound Service), never to core, so no Handler or SPI can see it. The Maven module graph already
- * keeps an inbound module's class out of core; what it cannot stop is a schema placed in core (core/src/main/avro),
+ * keeps a Technology module's class out of core; what it cannot stop is a schema placed in core (core/src/main/avro),
  * which would make the generated class visible to every slice. See "Avro channel" in docs/kafka-messaging.md.
  * <p>
  * The External surrogate (external-inbound-kafka) is not part of the system and is left out of the import.
@@ -76,7 +76,8 @@ class AvroArchitectureTest {
 		noClasses().that().haveSimpleNameEndingWith("Handler").or().haveSimpleNameEndingWith("SPI")
 			.should().dependOnClassesThat().areAnnotatedWith(AVRO_GENERATED)
 			.orShould().dependOnClassesThat().resideInAPackage("org.apache.avro..")
-			.because("a Handler or SPI speaks domain values; the Receiver turns the Wire type into one")
+			.because("a Handler or SPI speaks domain values; the Receiver or outbound Service translates them to and from"
+				+ " the Wire type")
 			.check(importedClasses);
 	}
 }

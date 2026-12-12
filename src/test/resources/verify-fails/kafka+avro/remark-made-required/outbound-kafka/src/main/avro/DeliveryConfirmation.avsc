@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "DeliveryConfirmation",
+  "namespace": "org.acme.shop.feature.delivery",
+  "doc": "Planted: remark made required (no null branch, no default). v1 records have no remark, so the current schema can't read them; the registry's BACKWARD rule would reject it at deployment.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"},
+    {"name": "remark", "type": "string"}
+  ]
+}

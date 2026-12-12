@@ -57,10 +57,14 @@ shows how this project realises them.
 {{#avro}}
 ## Avro channel
 
-Topic `deliveries` is a channel to an external system, a supplier that announces deliveries. Unlike `orders`, which
-this application writes and reads itself as JSON, its messages are Avro with a schema in a schema registry (Apicurio).
-The rules: [Kafka: Schemas](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#rules)
+The delivery slice talks to an external system, a supplier, both ways: the supplier announces deliveries on topic
+`deliveries`, and this application confirms each one on topic `delivery-confirmations`. Unlike `orders`, which this
+application writes and reads itself as JSON, these messages are Avro with a schema in a schema registry (Apicurio).
+Who owns a schema decides how it changes: the supplier owns the one of `deliveries`, this application the one of
+`delivery-confirmations`. A project that needs only one direction deletes the other. The rules: [Kafka: Schemas](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#rules)
 and [Kafka with validation: With a schema](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/validation.md#with-a-schema-avro).
+
+### In: `deliveries`
 
 - **The supplier owns the schema.** `inbound-kafka/src/main/avro/DeliveryNotification.avsc` is our copy of it.
   quarkus-avro generates `DeliveryNotification` from it during the build (`quarkus-maven-plugin:generate-code`, into
@@ -87,8 +91,40 @@ and [Kafka with validation: With a schema](https://github.com/svene/2026-12-06_t
 {{^validation}}
 - **Tombstones** (null value) are logged and skipped, as for orders.
 {{/validation}}
+
+### Out: `delivery-confirmations`
+
+- **This application owns the schema.** `outbound-kafka/src/main/avro/DeliveryConfirmation.avsc` is the original;
+  quarkus-avro generates the Wire type `DeliveryConfirmation` from it, into `outbound-kafka/target/generated-sources/avsc`.
+  `DeliveryHandler.receive` calls `DeliveryConfirmationSPI.confirm` (`core`); `DeliveryConfirmationPublishService`
+  implements it, maps the domain value `Delivery` to `DeliveryConfirmation` with its builder, and sends it with an
+  `Emitter`, keyed by the product name. A failed send is logged as `DELIVERY_CONFIRM_FAILED`.
+- **Registered at deployment, not by the application.** The serializer registers the schema itself
+  (`apicurio.registry.auto-register=true`) only in dev and test. Elsewhere the schema is registered before the new
+  version of the application starts, as subject `delivery-confirmations-value` with the compatibility rule `BACKWARD`
+  (e.g. with the `register` goal of `apicurio-registry-maven-plugin` in the deployment pipeline, or the registry's REST
+  API). So the registry rejects an incompatible schema before it reaches the topic, and only a deployment changes the
+  topic's contract. Outside dev and test the serializer writes with the subject's latest version
+  (`apicurio.registry.find-latest=true`): looking the schema up by its content fails, because quarkus-avro adds
+  `"avro.java.string": "String"` to the generated class's schema, so it no longer equals the registered file. Hence
+  the order: register first, then start the new version. The serializer encodes with the registered schema, so an
+  instance whose own schema is not the latest fails to send (an added field gives an `IndexOutOfBoundsException`):
+  during a rolling deployment the old instances' confirmations fail once they see the new version. Registering the
+  generated class's schema instead (`DeliveryConfirmation.getClassSchema()`) would let each instance find its own
+  version by content, at the price of registering a build output rather than the `.avsc` file.
+- **Offline compatibility test.** `src/test/resources/avro-history/` in `outbound-kafka` holds the released versions,
+  never edited. `DeliveryConfirmationCompatibilityTest` checks the `BACKWARD` rule in the build against the last
+  released one: the current schema must read what it wrote. A change the registry would reject at deployment, e.g. a
+  new field without a default, fails the build instead. When releasing a new version, add it to the history and point
+  the test at it.
+- **Tests:** `DeliveryConfirmationPublishServiceTest` in `app-server` confirms a delivery and reads
+  `delivery-confirmations` with a plain `KafkaConsumer` and Apicurio's deserializer, as the supplier would.
+  `AvroArchitectureTest` keeps `DeliveryConfirmation` inside `outbound-kafka` and its feature slice.
+
+### Both directions
+
 - **Registry:** `apicurio.registry.url` stays unset on purpose: Dev Services start an Apicurio Registry next to the
-  broker in dev and test (needs Docker). In production set it to the supplier's registry.
+  broker in dev and test (needs Docker). In production set it to the registry the supplier and this application share.
 - **External surrogate:** `external-inbound-kafka` plays the supplier in dev and test (`<root>.external.supplier`). It
   has its own copy of the schema, sends `GenericRecord`s and registers the schema itself (`auto-register` in dev and
   test only). Its beans are off in prod, and every architecture test leaves it out of its scan. In dev mode,

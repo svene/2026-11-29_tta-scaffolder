@@ -27,7 +27,8 @@ java -jar app-server/target/quarkus-app/quarkus-run.jar
 ### Sending a delivery in dev mode
 
 In dev mode the External surrogate of the supplier sends deliveries to topic `deliveries`; watch the log for
-`DELIVERY_RECEIVED`:
+`DELIVERY_RECEIVED`, and for `DELIVERY_CONFIRMING`: each delivery
+received is confirmed to the supplier on topic `delivery-confirmations`:
 
 ```sh
 curl -X POST 'localhost:8080/dev/send-deliveries?productName=bread&quantity=3'
@@ -50,4 +51,4 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 - [Triptych concepts](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/README.md)
 - [Hexagonal → Triptych naming](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/coming-from-hexagonal.md)
 - [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`
-- [Avro channel](docs/kafka-messaging.md#avro-channel): the delivery slice consumes topic `deliveries` from an external supplier as Avro with a schema registry (Apicurio, from Dev Services in dev and test). `inbound-kafka` keeps a copy of the supplier's schema in `src/main/avro`, generates the Wire type from it, and checks the copy against the released versions in `src/test/resources/avro-history`; what does not decode goes to `deliveries-dlq`. `external-inbound-kafka` plays the supplier in dev and test; `AvroArchitectureTest` in `app-server` keeps generated classes inside their module
+- [Avro channel](docs/kafka-messaging.md#avro-channel): the delivery slice exchanges Avro with an external supplier with a schema registry (Apicurio, from Dev Services in dev and test). `inbound-kafka` keeps a copy of the supplier's schema in `src/main/avro`, generates the Wire type from it, and checks the copy against the released versions in `src/test/resources/avro-history`; what does not decode goes to `deliveries-dlq`. The other way, `outbound-kafka` confirms each delivery on topic `delivery-confirmations` with a schema this application owns (`src/main/avro`): it is registered by the serializer only in dev and test, at deployment otherwise (compatibility BACKWARD), and checked offline against the last released version. `external-inbound-kafka` plays the supplier in dev and test; `AvroArchitectureTest` in `app-server` keeps generated classes inside their module

@@ -93,5 +93,21 @@ mp.messaging.incoming.deliveries-in.dead-letter-queue.value.serializer=io.apicur
 %dev.mp.messaging.incoming.deliveries-in.auto.offset.reset=earliest
 %test.mp.messaging.incoming.deliveries-in.auto.offset.reset=earliest
 %test.schema-registry-failure-handler.backoff=100ms
+
+# Producer (outbound-kafka): DeliveryConfirmationPublishService confirms each delivery to the supplier on the Avro
+# topic "delivery-confirmations". This app owns that schema (outbound-kafka/src/main/avro/DeliveryConfirmation.avsc).
+quarkus.kafka.devservices.topic-partitions.delivery-confirmations=1
+mp.messaging.outgoing.delivery-confirmations-out.connector=smallrye-kafka
+mp.messaging.outgoing.delivery-confirmations-out.topic=delivery-confirmations
+mp.messaging.outgoing.delivery-confirmations-out.key.serializer=org.apache.kafka.common.serialization.StringSerializer
+mp.messaging.outgoing.delivery-confirmations-out.value.serializer=io.apicurio.registry.serde.avro.AvroKafkaSerializer
+# The serializer registers the schema itself only in dev and test. Elsewhere it is registered at deployment, before
+# this version starts, as subject delivery-confirmations-value with the compatibility rule BACKWARD, so the registry
+# rejects an incompatible schema before it reaches the topic (see "Avro channel" in docs/kafka-messaging.md). The
+# serializer then writes with the subject's latest version: find-latest, since looking the schema up by its content
+# fails (quarkus-avro adds "avro.java.string" to the generated class's schema, so it differs from the registered file).
+%dev.mp.messaging.outgoing.delivery-confirmations-out.apicurio.registry.auto-register=true
+%test.mp.messaging.outgoing.delivery-confirmations-out.apicurio.registry.auto-register=true
+mp.messaging.outgoing.delivery-confirmations-out.apicurio.registry.find-latest=true
 {{/avro}}
 {{/kafka}}
