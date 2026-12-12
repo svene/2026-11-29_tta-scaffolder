@@ -29,11 +29,12 @@ class DiffTest {
             for (States.State to : States.all()) {
                 if (to.name().equals("bare") || to.name().equals(from.name())) continue;
                 Choices f = from.choices(), t = to.choices();
-                if ((f.kafka() && !t.kafka()) || (f.htmxHono() && !t.htmxHono())
+                if ((f.kafka() && !t.kafka()) || (f.avro() && !t.avro()) || (f.htmxHono() && !t.htmxHono())
                         || (f.honoInFront() && !t.honoInFront()) || (f.validation() && !t.validation())
                         || (f.openapi() && !t.openapi()) || (f.playwright() && !t.playwright())) continue;
                 List<String> add = new ArrayList<>();
                 if (t.kafka() && !f.kafka()) add.add("kafka");
+                if (t.avro() && !f.avro()) add.add("avro");
                 if (t.htmxHono() && !f.htmxHono()) add.add("htmx-hono");
                 if (t.honoInFront() && !f.honoInFront()) add.add("hono-in-front");
                 if (t.validation() && !f.validation()) add.add("validation");
@@ -96,6 +97,15 @@ class DiffTest {
             assertThat(e.run(args)).as(String.join(" ", args)).isEqualTo(2);
             assertThat(e.out()).isEmpty();
         }
+    }
+
+    @Test
+    void avro_needs_kafka_present_or_added() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        copyGolden("triptych", env.cwd);
+        assertThat(env.run("diff", "--add", "avro")).isEqualTo(2);
+        assertThat(env.err()).contains("avro needs kafka", "--add kafka,avro");
+        assertThat(env.out()).isEmpty();
     }
 
     @Test

@@ -32,6 +32,7 @@ public final class Model {
         m.put("sdkmanJava", SDKMAN_JAVA.get(c.java()));
         m.put("triptych", layers.contains(Step.TRIPTYCH));
         m.put("kafka", layers.contains(Step.KAFKA));
+        m.put("avro", layers.contains(Step.AVRO));
         m.put("htmxHono", layers.contains(Step.HTMX_HONO));
         m.put("honoInFront", layers.contains(Step.HONO_IN_FRONT));
         m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));

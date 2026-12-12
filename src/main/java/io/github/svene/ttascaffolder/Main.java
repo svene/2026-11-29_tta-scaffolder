@@ -42,6 +42,7 @@ public final class Main {
     @Option(names = "--package", paramLabel = "<package>") String pkg;
     @Option(names = "--java", paramLabel = "21|25") Integer java;
     @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
+    @Option(names = "--avro", negatable = true, description = "An Avro channel with a schema registry (Apicurio) and a supplier surrogate (external-inbound-kafka); needs --kafka.") Boolean avro;
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
     @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus (not with --htmx-hono).") Boolean honoInFront;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
@@ -194,6 +195,7 @@ public final class Main {
         p.pkg = pkg;
         p.java = java;
         p.kafka = kafka;
+        p.avro = avro;
         p.htmxHono = htmxHono;
         p.honoInFront = honoInFront;
         p.validation = validation;

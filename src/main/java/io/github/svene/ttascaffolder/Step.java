@@ -8,6 +8,7 @@ public enum Step {
     BARE("bare", "Bare project"),
     TRIPTYCH("triptych", "Triptych"),
     KAFKA("kafka", "Kafka"),
+    AVRO("avro", "Avro"),
     HTMX_HONO("htmx-hono", "htmx + Hono"),
     HONO_IN_FRONT("hono-in-front", "Hono in front"),
     VALIDATION("validation", "Validation"),
@@ -30,6 +31,7 @@ public enum Step {
             case BARE -> "Bare project " + c.artifactId() + " (Quarkus " + QUARKUS_VERSION + ", Java " + c.java() + ")";
             case TRIPTYCH -> "Apply triptych architecture";
             case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
+            case AVRO -> "Add Avro (Apicurio Registry, external-inbound-kafka)";
             case HTMX_HONO -> "Add htmx + Hono frontend";
             case HONO_IN_FRONT -> "Add Hono in front (ui-hono Front server)";
             case VALIDATION -> "Apply validation";
@@ -42,6 +44,7 @@ public enum Step {
         return switch (this) {
             case BARE, TRIPTYCH -> true;
             case KAFKA -> c.kafka();
+            case AVRO -> c.avro();
             case HTMX_HONO -> c.htmxHono();
             case HONO_IN_FRONT -> c.honoInFront();
             case VALIDATION -> c.validation();
