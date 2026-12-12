@@ -4,7 +4,6 @@ import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.validation.FieldViolation;
-import org.acme.shop.cross.htmlrender.app.ReservationActionContract;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;

@@ -3,6 +3,7 @@ package {{package}}.devsupport;
 // Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 app-server/.../devsupport/TriptychArchitecture.java; owned by this project from here on.
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -21,10 +22,14 @@ import java.util.Optional;
  * <pre>
  * triptychArchitecture("org.acme.app").check(importedClasses);
  * </pre>
- * Checks two structural guarantees:
+ * Checks these structural guarantees:
  * <ol>
  *   <li>No two feature slices depend on each other - cross-cutting classes are exempt by construction,
  *       since they never match the feature slice pattern in the first place.</li>
+ *   <li>No cross class depends on a feature class, without exception. Generated OpenAPI Contracts therefore
+ *       sit in their feature slice, one generator execution per feature.</li>
+ *   <li>The slices, feature and cross alike ({@code <root>.<bucket>.<slice>}), are free of cycles, also when
+ *       each single dependency is allowed.</li>
  *   <li>{@code *SPI}s are public interfaces, and every {@code *SPI}/{@code *Handler}/{@code *Receiver}/
  *       {@code *Service} class resides under a feature or cross package - nothing is left outside the
  *       scheme.</li>
@@ -76,7 +81,11 @@ public final class TriptychArchitecture implements ArchRule {
 			classes().that().haveNameMatching(".*(" + config.spiSuffix() + "|"
 					+ config.handlerSuffix() + "|" + config.receiverSuffix() + "|" + config.serviceSuffix() + ")")
 				.should().resideInAnyPackage(featureBucketPackage(), crossBucketPackage()),
-			slices().matching(featureSlicePackage()).should().notDependOnEachOther()
+			slices().matching(featureSlicePackage()).should().notDependOnEachOther(),
+			noClasses().that().resideInAPackage(crossBucketPackage())
+				.should().dependOnClassesThat().resideInAPackage(featureBucketPackage())
+				.as("no '" + config.crossSegment() + "' class depends on a '" + config.featureSegment() + "' class"),
+			slices().matching(config.rootPackage() + ".(*).(*)..").namingSlices("$1.$2").should().beFreeOfCycles()
 		);
 		return config.allowEmptyShould().map(allow -> rules.stream().map(rule -> rule.allowEmptyShould(allow)).toList())
 			.orElse(rules);
@@ -115,6 +124,8 @@ public final class TriptychArchitecture implements ArchRule {
 	public String getDescription() {
 		return config.overriddenDescription().orElseGet(() -> "Triptych architecture rooted at '" + config.rootPackage() + "': "
 			+ "no two '" + config.featureSegment() + ".*' slices depend on each other; "
+			+ "no '" + config.crossSegment() + "' class depends on a '" + config.featureSegment() + "' class; "
+			+ "slices are free of cycles; "
 			+ "'*" + config.spiSuffix() + "' are public interfaces; "
 			+ "every '*" + config.spiSuffix() + "|*" + config.handlerSuffix()
 			+ "|*" + config.receiverSuffix() + "|*" + config.serviceSuffix() + "' class "

@@ -6,7 +6,6 @@ import org.acme.shop.cross.problem.ProblemDetail;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.validation.FieldViolation;
-import org.acme.shop.cross.htmlrender.app.FrontendDemoActionContract;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;

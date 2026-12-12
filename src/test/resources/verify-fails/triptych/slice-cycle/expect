@@ -1,0 +1,5 @@
+# The cycle rule fails for the planted ring of two cross slices.
+triptych_architecture_is_respected
+Cycle detected: cross\.ping ->
+Ping\.ping\(int\)> calls method <org\.acme\.shop\.cross\.pong\.Pong\.pong
+Pong\.pong\(int\)> calls method <org\.acme\.shop\.cross\.ping\.Ping\.ping
