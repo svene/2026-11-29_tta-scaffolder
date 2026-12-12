@@ -43,6 +43,9 @@
     <module>inbound-kafka</module>
     <module>outbound-kafka</module>
 {{/kafka}}
+{{#avro}}
+    <module>external-inbound-kafka</module>
+{{/avro}}
 {{#httpJsonVm}}
     <module>inbound-http-json-vm</module>
 {{/httpJsonVm}}
@@ -120,6 +123,13 @@
         <version>${project.version}</version>
       </dependency>
 {{/kafka}}
+{{#avro}}
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>external-inbound-kafka</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+{{/avro}}
 {{#httpJsonVm}}
       <dependency>
         <groupId>${project.groupId}</groupId>

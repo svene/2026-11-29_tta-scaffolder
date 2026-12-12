@@ -1,0 +1,3 @@
+# The offline compatibility test fails backward only: v1 still reads what the copy writes.
+current_schema_reads_what_v1_wrote
+!v1_reads_what_the_current_schema_writes

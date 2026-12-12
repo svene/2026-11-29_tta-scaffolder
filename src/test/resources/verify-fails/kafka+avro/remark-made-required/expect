@@ -1,0 +1,4 @@
+# Our own outbound schema breaks BACKWARD: the offline test fails before the registry would reject it at deployment.
+DeliveryConfirmationCompatibilityTest
+current_schema_reads_what_v1_wrote
+!a_new_field_without_default_is_incompatible

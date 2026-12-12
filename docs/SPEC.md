@@ -28,7 +28,7 @@ Out of scope: upgrading already-generated projects to a newer tta version (an op
 
 ```
 tta [<target-dir>] --group-id … --artifact-id … --package … --java 21|25
-               --[no-]kafka --[no-]htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi
+               --[no-]kafka --[no-]avro --[no-]htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi
                --[no-]playwright
                [--choices <file>] [--verify] [--yes] [--non-interactive]
 ```
@@ -43,7 +43,7 @@ The Choices match the Setup guide:
   - an answer starting with `<groupId>.` is the whole package; any other answer is appended to the group ID;
   - it must be dot-separated Java identifiers.
 - **Java:** 21 or 25. Interactive runs default to 25. Non-interactive runs require `--java`. `--java 25` on a JDK 21 runtime only warns.
-- **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): yes/no, no defaults, in chain order: Kafka, htmx + Hono, Hono in front, validation, OpenAPI, Playwright. htmx + Hono and Hono in front are two HTML UIs: Hono in front is only asked after a no to htmx + Hono, and `--htmx-hono --hono-in-front` is a usage error. Playwright is only asked after a yes to one of the HTML UIs; `--playwright` with neither is a usage error. OpenAPI goes with either HTML UI or none: with an HTML UI it also makes the view-model routes spec first.
+- **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): yes/no, no defaults, in chain order: Kafka, Avro, htmx + Hono, Hono in front, validation, OpenAPI, Playwright. htmx + Hono and Hono in front are two HTML UIs: Hono in front is only asked after a no to htmx + Hono, and `--htmx-hono --hono-in-front` is a usage error. Playwright is only asked after a yes to one of the HTML UIs; `--playwright` with neither is a usage error. Avro (an Avro channel on Kafka in and out: inbound a supplier's Contract in an Avro schema and the supplier's External surrogate `external-inbound-kafka`; outbound this application's own Avro schema, auto-registered only in dev and test and checked offline for BACKWARD compatibility against the last released schema; both through Apicurio Registry) is asked right after a yes to Kafka; `--avro` without `--kafka` is a usage error, and after `--no-kafka` it is simply off. OpenAPI goes with either HTML UI or none: with an HTML UI it also makes the view-model routes spec first.
 - **Input validation:** group ID and artifact ID match `[A-Za-z0-9_.-]+` and are neither `.` nor `..`.
 
 **Interactive or not:** prompts appear only when stdin is a TTY and `--non-interactive` is absent. Otherwise every missing Choice is listed and the run exits 2; nothing is ever silently defaulted. `--yes` skips the confirm screen; non-interactive runs skip it automatically.
@@ -80,10 +80,11 @@ The Choices match the Setup guide:
   1. `Bare project <artifactId> (Quarkus <v>, Java <j>)`
   2. `Apply triptych architecture`
   3. `Add Kafka (inbound-kafka, outbound-kafka)`
-  4. `Add htmx + Hono frontend`
-  5. `Apply validation`
-  6. `Apply OpenAPI`
-  7. `Add Playwright browser tests`
+  4. `Add Avro (Apicurio Registry, external-inbound-kafka)`
+  5. `Add htmx + Hono frontend`
+  6. `Apply validation`
+  7. `Apply OpenAPI`
+  8. `Add Playwright browser tests`
 
   Bare and Triptych are always applied; the bare state exists only as the first commit. Each commit renders the cumulative prefix of the Choices into the same working tree: clear the tracked files, render, `git add -A`, commit. Every prefix is itself a valid state (see §7).
 - **No build by default.** With `--verify`, `./mvnw verify` runs once on the final state. With Playwright chosen, `npm ci`, `npm run install:browsers` and `npm test` also run in `e2e-playwright`. A failure keeps the project and its commits, prints the failing command's output and exits 1.
@@ -98,13 +99,13 @@ The Choices match the Setup guide:
 
 ([How are the templates laid out in this repo?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/9), [Kafka reference output](https://github.com/svene/2026-11-29_tta-scaffolder/issues/4))
 
-- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`. The two HTML UI steps first render the shared directory `http-json-vm` (`Step.templateDirs()`). It also holds `core` files: the Frontend demo slice (`feature.frontenddemo`) exists only with an HTML UI.
+- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `avro`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`. The two HTML UI steps first render the shared directory `http-json-vm` (`Step.templateDirs()`). It also holds `core` files: the Frontend demo slice (`feature.frontenddemo`) exists only with an HTML UI.
   - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
   - Layers only add or replace, never delete. A file that a later step makes obsolete is wrapped in a negated section of that step's Choice instead (the `UiRouteName`, `UiPage` and Page table classes in `{{^openapi}}…{{/openapi}}`: with OpenAPI the spec `inbound-http-json-vm.yaml` takes their place).
 - **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.
 - **Shared files** (parent pom, app-server pom, `application.properties`, `README.md`, `.gitignore`) are whole templates in the layer that creates them, with sections such as `{{#kafka}}…{{/kafka}}`. There are no fragments and no anchors.
 - **Render or copy:** only `*.mustache` files are rendered, with the suffix stripped. Everything else is copied byte-for-byte. Folder names are always rendered.
-- **Conditional files:** a `*.mustache` file that renders to nothing produces no file and replaces nothing. A layer's file that only exists with another Technology or Technique is wrapped whole in that section (the `validation` layer's Kafka-only files in `{{#kafka}}…{{/kafka}}`, its HTML-UI-only files, the Frontend demo slice's among them, in `{{#httpJsonVm}}…{{/httpJsonVm}}`). Within one file, sections pick a variant: the `playwright` layer's `navigation.spec.ts` has one test set per HTML UI, in `{{#honoInFront}}…{{/honoInFront}}` and `{{^honoInFront}}…{{/honoInFront}}`.
+- **Conditional files:** a `*.mustache` file that renders to nothing produces no file and replaces nothing. A layer's file that only exists with another Technology or Technique is wrapped whole in that section (the `validation` layer's Kafka-only files in `{{#kafka}}…{{/kafka}}` and its Avro-only Delivery slice files in `{{#avro}}…{{/avro}}`, its HTML-UI-only files, the Frontend demo slice's among them, in `{{#httpJsonVm}}…{{/httpJsonVm}}`). Within one file, sections pick a variant: the `playwright` layer's `navigation.spec.ts` has one test set per HTML UI, in `{{#honoInFront}}…{{/honoInFront}}` and `{{^honoInFront}}…{{/honoInFront}}`.
 - **Dotfiles and permissions:** dotfiles use the `dot-` prefix (`dot-gitignore` → `.gitignore`), and the executable bit is preserved.
 - **Path guard:** besides input validation (§2), every rendered path must normalise to inside the target directory; otherwise exit 1.
 - **Kafka + validation:** in a Kafka + validation run, the Kafka commit is the kafka-only state, Kafka-only example consumer included, and the validation commit replaces it. This knowingly differs from the Setup guide's `adapter=none`.
@@ -129,7 +130,7 @@ The Choices match the Setup guide:
 
 ([How is the Scaffolder tested?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/8))
 
-A **state** is one valid combination of Choices: the 40 combinations of Technologies and Techniques plus the bare project, per Java version.
+A **state** is one valid combination of Choices: the 42 combinations of Technologies and Techniques plus the bare project, per Java version. Avro adds only `kafka+avro` and `kafka+avro+validation`: it changes nothing in the UI, OpenAPI and Playwright layers, so its combinations with them are not states.
 
 1. **Unit tests (JUnit 5)** of `model(choices)` and the CLI. They cover:
    - package derivation;
@@ -147,7 +148,7 @@ A **state** is one valid combination of Choices: the 40 combinations of Technolo
 4. **Template lint:** fails on JMustache extras in templates.
 5. **Build matrix:**
    - each state is generated by the jar non-interactively and must pass its own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` where Playwright is chosen;
-   - the matrix is 41 states on JDK 21, plus all-yes and kafka+validation+openapi with `--java 25` on JDK 25;
+   - the matrix is 43 states on JDK 21, plus all-yes and kafka+validation+openapi with `--java 25` on JDK 25;
    - planted violations, ported from the skill-tests, live in `src/test/resources/verify-fails/<state>/<case>/`: files copied onto the state's clean project at their paths, plus an `expect` file of regexes, one per line (`#` starts a comment; a line `!<regex>` is one that must not match). After the state passes, each case runs the same steps; they must fail, every regex must match their output, and no `!` regex may. A `!` line lets a case show that something planted next to the violation is not reported (`kafka/external-surrogate-sends`: an External surrogate's Emitter is skipped, a feature class's is not).
 6. **Where tests run:**
    - `./mvnw verify` in this repo runs items 1–4. It is fast, needs no Docker, and runs locally and on every push.
@@ -167,6 +168,7 @@ A **state** is one valid combination of Choices: the 40 combinations of Technolo
   package=org.acme.shop
   java=21
   kafka=true
+  avro=false
   htmx-hono=true
   hono-in-front=false
   validation=false
@@ -189,12 +191,12 @@ The callers are people, scripts, CI and the skills (§10). Skills call only `./t
 
 - **`./ttaw`:** a POSIX shell script generated into every project (`bare` layer, executable). It runs the tta version recorded as `scaffolder-version` in `.tta-scaffolder.properties`, through JBang, from that version's GitHub release jar, e.g. `./ttaw diff --add kafka`. It exits 2 when the file, the version or JBang is missing. No Windows script for now. `docs/tta.md` (`bare` layer, static text) tells the project's users how to add a Technology or Technique with `./ttaw diff` and `git apply`, with and without conflicts; it is written for the tta version that generated the project.
 - **`tta diff --add <technique>[,…] [--choices <file>] [--target <dir>]`:** prints the patch that adds Technologies or Techniques to an existing project. It never touches the project.
-  - `<technique>`: `kafka`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`; `htmx-hono` and `hono-in-front` exclude each other; `playwright` needs one of them, present or added in the same call.
+  - `<technique>`: `kafka`, `avro` (needs `kafka`, present or added in the same call), `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`; `htmx-hono` and `hono-in-front` exclude each other; `playwright` needs one of them, present or added in the same call.
   - `--choices` defaults to `./.tta-scaffolder.properties`.
   - stdout is a git-format unified diff (`a/` and `b/` prefixes, paths relative to the project root, binary hunks, no renames) from the render of the file's Choices to the render of those Choices plus the added ones. It includes the `.tta-scaffolder.properties` change.
   - `--target <dir>` (new or empty) also writes the target render there, for copying files verbatim.
   - A different `scaffolder-version` only warns on stderr.
-  - Exit 2: unknown or already-present Technology or Technique, `htmx-hono` with `hono-in-front`, `playwright` without an HTML UI, missing or incomplete Choices file, non-empty `--target`.
+  - Exit 2: unknown or already-present Technology or Technique, `avro` without `kafka`, `htmx-hono` with `hono-in-front`, `playwright` without an HTML UI, missing or incomplete Choices file, non-empty `--target`.
 - **Exit codes:** 0 success; 1 any other failure (`n` at the confirm screen, git prerequisites, render error, path guard, `--verify` failure); 2 a usage error or a missing Choice.
 - **Stable:** flag names and meanings, exit code meanings, the Choices file's keys, the commit messages, `./ttaw`'s behaviour and the `tta diff` interface above (arguments, output format, exit codes). The skills build on the last two.
 - **Not stable:** human-readable text (prompt wording, screen layout, report and error wording). There is no machine-readable output.

@@ -1,0 +1,3 @@
+# find-latest: after a newer version is registered, the older class can no longer send (the rolling deployment).
+the_older_version_keeps_sending_after_a_newer_one_is_registered
+IndexOutOfBoundsException

@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "DeliveryConfirmation",
+  "namespace": "{{package}}.feature.delivery",
+  "doc": "This app's schema for topic delivery-confirmations (writer schema): it owns it, the supplier reads it. quarkus-avro generates the Wire type DeliveryConfirmation from it. Version 2: adds the optional remark. Every released version is kept in src/test/resources/avro-history.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"},
+    {"name": "remark", "type": ["null", "string"], "default": null}
+  ]
+}

@@ -39,7 +39,7 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 
 ```sh
 bin/matrix                          # the default set, Java 21
-bin/matrix --all                    # all 41 states, as CI runs them
+bin/matrix --all                    # all 43 states, as CI runs them
 bin/matrix kafka+validation triptych
 bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
@@ -62,14 +62,14 @@ run one after another, so the longest state (`htmx-hono`, 19 cases, about 6 min)
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
-`kafka+hono-in-front+validation+openapi+playwright`: 17 states that take about 60% of the time of
-all 41, and every planted case runs. A new planted case for another state adds that state to it.
+`kafka+hono-in-front+validation+openapi+playwright`: 19 states that take about 60% of the time of
+all 43, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
-PR and on `main`: the 41 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
+PR and on `main`: the 43 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
 
 ## Bumping a dependency version
 

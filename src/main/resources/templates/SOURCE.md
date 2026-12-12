@@ -8,6 +8,7 @@ Imported once, by hand, from the skills repo `svene/2026-11-17_ai-skills` at `ma
 | `bare`       | `bare-project`                                              | `Bare project <a> (Quarkus <v>, Java <j>)` |
 | `triptych`   | `triptych`                                                  | `Apply triptych architecture`      |
 | `kafka`      | `reference/kafka-only` branch of this repo (`c8ee9a5`)      | `Add Kafka (inbound-kafka)`        |
+| `avro`       | written by hand from the tta prototype `prototypes/avro-channel` (inbound) and from the issue #24 decision (outbound, which the prototype lacks) | `Add Avro (Apicurio Registry, external-inbound-kafka)` |
 | `htmx-hono`  | `htmx-hono`                                                 | `Add htmx + Hono frontend`         |
 | `hono-in-front` | written by hand from the tta prototype, for `svene/2026-12-06_tta` issue #6 (ADR 0006) | `Add Hono in front (ui-hono Front server)` |
 | `validation` | `validation` (with `add-infrastructure.sh`)                 | `Apply validation`                 |
@@ -21,7 +22,9 @@ files (`pom.xml`, `app-server/pom.xml`, `core/pom.xml`, `README.md`, `.gitignore
 
 A `.mustache` file whose render is empty produces no file. The validation layer uses this for
 files that exist only with Kafka (`{{#kafka}}…{{/kafka}}`) or the `inbound-http-json-vm` module
-(`{{#httpJsonVm}}…{{/httpJsonVm}}`) chosen.
+(`{{#httpJsonVm}}…{{/httpJsonVm}}`) chosen. The delivery slice's `Delivery`, `ParsedDelivery` and
+`DeliveryNotificationReceiver` in the validation layer exist only with Avro (`{{#avro}}…{{/avro}}`) and
+replace the avro layer's plain versions.
 
 `http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module both HTML
 UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it

@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "SharedDelivery",
+  "namespace": "org.acme.shop.feature.delivery",
+  "doc": "Planted: a schema in core makes its generated class visible to every slice.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"}
+  ]
+}

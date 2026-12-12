@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "DeliveryNotification",
+  "namespace": "{{package}}.feature.delivery",
+  "doc": "This consumer's copy of the supplier's schema for topic deliveries (reader schema). quarkus-avro generates the Wire type DeliveryNotification from it. Version 2: adds the optional deliveryNote. Every released version is kept in src/test/resources/avro-history.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"},
+    {"name": "deliveryNote", "type": ["null", "string"], "default": null}
+  ]
+}

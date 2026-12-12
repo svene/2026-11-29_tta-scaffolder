@@ -11,7 +11,7 @@ import java.util.Properties;
 public final class ChoicesFile {
 
     public static final List<String> KEYS = List.of("scaffolder-version", "group-id", "artifact-id", "package",
-            "java", "kafka", "htmx-hono", "hono-in-front", "validation", "openapi", "playwright");
+            "java", "kafka", "avro", "htmx-hono", "hono-in-front", "validation", "openapi", "playwright");
 
     /** An unknown key or an invalid value; names the key. */
     public static final class InvalidException extends Exception {
@@ -49,6 +49,7 @@ public final class ChoicesFile {
             if (Choices.validJava(c.java) != null) throw invalid("java", java, file);
         }
         c.kafka = bool(p, "kafka", file);
+        c.avro = bool(p, "avro", file);
         c.htmxHono = bool(p, "htmx-hono", file);
         c.honoInFront = bool(p, "hono-in-front", file);
         c.validation = bool(p, "validation", file);
@@ -59,6 +60,8 @@ public final class ChoicesFile {
         if (c.openapi == null && version != null) c.openapi = false;
         // A file the Scaffolder wrote before 0.12 has no hono-in-front key: Hono in front did not exist then.
         if (c.honoInFront == null && version != null) c.honoInFront = false;
+        // A file the Scaffolder wrote before 0.17 has no avro key: Avro did not exist then.
+        if (c.avro == null && version != null) c.avro = false;
         return new Loaded(c, version);
     }
 

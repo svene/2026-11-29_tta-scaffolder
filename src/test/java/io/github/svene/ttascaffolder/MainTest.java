@@ -18,9 +18,17 @@ class MainTest {
         TestEnv env = new TestEnv(tmp);
         assertThat(env.run("shop", "--kafka", "--no-htmx-hono")).isEqualTo(2);
         assertThat(env.err()).contains("missing choices", "  --group-id <group-id>", "  --java 21|25",
-                "  --hono-in-front | --no-hono-in-front", "  --validation | --no-validation",
-                "--kafka --no-htmx-hono --[no-]hono-in-front --[no-]validation")
+                "  --avro | --no-avro", "  --hono-in-front | --no-hono-in-front", "  --validation | --no-validation",
+                "--kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]validation")
                 .doesNotContain("--kafka | --no-kafka", "  --htmx-hono | --no-htmx-hono");
+        assertThat(env.cwd.resolve("shop")).doesNotExist();
+    }
+
+    @Test
+    void avro_without_kafka_exits_2() {
+        TestEnv env = new TestEnv(tmp);
+        assertThat(env.run("shop", "--avro", "--no-kafka")).isEqualTo(2);
+        assertThat(env.err()).contains("--avro needs --kafka");
         assertThat(env.cwd.resolve("shop")).doesNotExist();
     }
 
@@ -92,7 +100,7 @@ class MainTest {
     void interactive_run_asks_shows_the_confirm_screen_and_n_writes_nothing() {
         TestEnv env = new TestEnv(tmp);
         env.terminal = true;
-        env.stdin = "\norg.acme\n\n21\ny\nn\nn\nn\nn\nn\n";
+        env.stdin = "\norg.acme\n\n21\ny\nn\nn\nn\nn\nn\nn\n";
         assertThat(env.run("shop", "--verify")).isEqualTo(1);
         Path dir = env.cwd.resolve("shop");
         assertThat(env.out()).contains(
@@ -104,7 +112,7 @@ class MainTest {
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
                         + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --java 21 --kafka --no-htmx-hono --no-hono-in-front --no-validation --no-openapi --verify\n"
+                        + " --java 21 --kafka --no-avro --no-htmx-hono --no-hono-in-front --no-validation --no-openapi --verify\n"
                         + "Create this project? (y/n) Nothing written.");
         assertThat(dir).doesNotExist();
     }

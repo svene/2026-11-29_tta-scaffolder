@@ -7,7 +7,7 @@
 # a line "!<regex>" must not match it.
 #
 #   bin/matrix                    the default set, --java 21
-#   bin/matrix --all              all 41 states, as CI runs them
+#   bin/matrix --all              all 43 states, as CI runs them
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix --java 25 all-yes  the JDK 25 job
 #   bin/matrix -j 3               three states at a time
@@ -141,13 +141,14 @@ check_openapi_breaking() (
 # run_state <state> <results file>: generate, run the steps, then the planted cases; one
 # "passed|failed|skipped <name>" line per result.
 run_state() {
-  local state=$1 results=$2 k h f v o p t dir case name log missing
+  local state=$1 results=$2 k a h f v o p t dir case name log missing
   : > "$results"
-  k=--no-kafka h=--no-htmx-hono f=() v=--no-validation o=() p=()
+  k=--no-kafka a=() h=--no-htmx-hono f=() v=--no-validation o=() p=()
   if [[ $state != bare && $state != triptych ]]; then
     for t in ${state//+/ }; do
       case $t in
         kafka) k=--kafka ;;
+        avro) a=(--avro) ;;
         htmx-hono) h=--htmx-hono; [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         hono-in-front) f=(--hono-in-front); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         validation) v=--validation ;;
@@ -160,6 +161,8 @@ run_state() {
   # hono-in-front is asked only without htmx-hono
   [[ $h == --no-htmx-hono && ${#f[@]} -eq 0 ]] && f=(--no-hono-in-front)
   [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
+  # avro is asked only with kafka
+  [[ $k == --kafka && ${#a[@]} -eq 0 ]] && a=(--no-avro)
 
   if [[ $k == --kafka && $docker_ok == false ]]; then
     echo "== $state: skipped (no Docker)"; echo "skipped $state" >> "$results"; return 0
@@ -169,7 +172,7 @@ run_state() {
   rm -rf "$dir"
   echo "== $state (Java $java) in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
-      --package org.acme.shop --java "$java" "$k" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
+      --package org.acme.shop --java "$java" "$k" "${a[@]}" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
     echo "failed $state (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.
