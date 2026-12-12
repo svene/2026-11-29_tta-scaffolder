@@ -107,7 +107,8 @@ class HonoInFrontConventionsTest {
 
 		importedClasses = new ClassFileImporter(List.of(
 			ImportOption.Predefined.DO_NOT_INCLUDE_TESTS,
-			EXCLUDE_THIRD_PARTY_JARS
+			EXCLUDE_THIRD_PARTY_JARS,
+			new ExcludeExternalSurrogates()
 		)).importPackages(PKG_ROOT);
 
 		assertTrue(Files.isDirectory(HTMLRENDER), "no " + HTMLRENDER + "; run from app-server");

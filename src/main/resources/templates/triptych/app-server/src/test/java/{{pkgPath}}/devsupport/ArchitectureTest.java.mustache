@@ -39,7 +39,9 @@ import java.util.stream.Stream;
  * and every receiver of the JSON API that reads a body answers an unreadable one.
  * <p>
  * Every module reaches app-server as a JAR dependency, so the scan must include project JARs: the predefined
- * DO_NOT_INCLUDE_JARS option would leave only app-server's own classes and make every rule vacuous.
+ * DO_NOT_INCLUDE_JARS option would leave only app-server's own classes and make every rule vacuous. External
+ * surrogates ({@code <root>.external}) are no part of the system and stay out of the scan
+ * ({@link ExcludeExternalSurrogates}), here and in every other test that imports the root package.
  */
 class ArchitectureTest {
 	private static final String PKG_ROOT = "{{package}}";
@@ -113,7 +115,8 @@ class ArchitectureTest {
 
 		importedClasses = new ClassFileImporter(List.of(
 			ImportOption.Predefined.DO_NOT_INCLUDE_TESTS,
-			EXCLUDE_THIRD_PARTY_JARS
+			EXCLUDE_THIRD_PARTY_JARS,
+			new ExcludeExternalSurrogates()
 		)).importPackages(PKG_ROOT);
 	}
 
