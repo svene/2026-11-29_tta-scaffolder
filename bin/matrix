@@ -5,10 +5,13 @@
 # is copied onto the clean project: the same steps must fail, and every regex
 # line of the case's expect file (# starts a comment) must match their output.
 #
-#   bin/matrix                    all 41 states, --java 21
+#   bin/matrix                    the default set, --java 21
+#   bin/matrix --all              all 41 states, as CI runs them
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix --java 25 all-yes  the JDK 25 job
 #
+# The default set is every state that has planted cases, plus each HTML UI with
+# every option: about 60% of the time of --all, and every planted case runs.
 # States are named like src/test/resources/golden/<state>; "all-yes" is
 # kafka+htmx-hono+validation+playwright. Kafka states are skipped when Docker
 # is not available (Dev Services need it). Set MATRIX_WORK to keep the
@@ -18,17 +21,25 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 jar="$root/target/tta-scaffolder.jar"
 java=21
+all=false
 states=()
 
 while [[ $# -gt 0 ]]; do
   case $1 in
     --java) java=$2; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --all) all=true; shift ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) states+=("$1"); shift ;;
   esac
 done
-if [[ ${#states[@]} -eq 0 ]]; then
+if [[ $all == true ]]; then
   mapfile -t states < <(ls "$root/src/test/resources/golden")
+elif [[ ${#states[@]} -eq 0 ]]; then
+  mapfile -t states < <({
+    ls "$root/src/test/resources/verify-fails"
+    echo kafka+htmx-hono+validation+openapi+playwright
+    echo kafka+hono-in-front+validation+openapi+playwright
+  } | sort -u)
 fi
 
 if [[ ! -f $jar ]]; then

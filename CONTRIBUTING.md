@@ -38,11 +38,17 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 `e2e-playwright` where Playwright is chosen.
 
 ```sh
-bin/matrix                          # all 41 states, Java 21
+bin/matrix                          # the default set, Java 21
+bin/matrix --all                    # all 41 states, as CI runs them
 bin/matrix kafka+validation triptych
 bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 ```
+
+The default set is every state that has planted cases (the folders under
+`src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
+`kafka+hono-in-front+validation+openapi+playwright`: 17 states that take about 60% of the time of
+all 41, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
