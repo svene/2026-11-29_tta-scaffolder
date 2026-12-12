@@ -1,0 +1,4 @@
+# The cross-to-feature rule fails, naming the planted class and the feature class it uses.
+triptych_architecture_is_respected
+no 'cross' class depends on a 'feature' class
+ReservationAudit.*org\.acme\.shop\.feature\.reservation\.Reservation
