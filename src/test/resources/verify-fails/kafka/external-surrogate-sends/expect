@@ -1,0 +1,7 @@
+# An External surrogate (<root>.external) is no part of the system: the architecture tests skip it
+# (ExcludeExternalSurrogates), so its Emitter is not reported. It sits in inbound-kafka on purpose: there the
+# module regexes match, so only the package keeps it out. The feature class next to it, which sends the same way,
+# still fails the sending rule: the tests ran and the rule bites.
+only_outbound_services_send_messages
+OrderForwarder
+!SupplierDeliveries

@@ -3,7 +3,8 @@
 # and run its own ./mvnw verify, plus the Playwright npm steps where chosen.
 # Then each planted violation in src/test/resources/verify-fails/<state>/<case>/
 # is copied onto the clean project: the same steps must fail, and every regex
-# line of the case's expect file (# starts a comment) must match their output.
+# line of the case's expect file (# starts a comment) must match their output;
+# a line "!<regex>" must not match it.
 #
 #   bin/matrix                    the default set, --java 21
 #   bin/matrix --all              all 41 states, as CI runs them
@@ -194,9 +195,10 @@ run_state() {
       echo "   passed, but must fail: $log"; echo "failed $name" >> "$results"; continue
     fi
     missing=$(grep -v -e '^#' -e '^$' "$case/expect" | while IFS= read -r re; do
-      grep -Eq -- "$re" "$log" || echo "$re"; done)
+      if [[ $re == !* ]]; then if grep -Eq -- "${re#!}" "$log"; then echo "$re"; fi
+      else grep -Eq -- "$re" "$log" || echo "$re"; fi; done)
     if [[ -n $missing ]]; then
-      echo "   failed, but not with: $missing ($log)"; echo "failed $name" >> "$results"
+      echo "   failed, but not as expected: $missing ($log)"; echo "failed $name" >> "$results"
     else echo "passed $name" >> "$results"; fi
   done
   git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
