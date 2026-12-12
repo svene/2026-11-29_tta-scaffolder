@@ -1,6 +1,6 @@
 import path from "node:path";
 import {defineConfig, devices} from "@playwright/test";
-import {JAR_PORT, baseURL, mode, readyURL} from "./server";
+import {baseURL, mode, port, readyURL} from "./server";
 
 // -D flags for the app under test, e.g. to switch off scheduled jobs that would change data mid-test.
 const appFlags = "";
@@ -12,14 +12,14 @@ const webServer =
 		? {
 				command:
 					`./mvnw -B -q package -DskipTests && ` +
-					`java -Dquarkus.http.port=${JAR_PORT} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
+					`java -Dquarkus.http.port=${port} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
 				reuseExistingServer: false,
 			}
 		: {
 				command:
 					`./mvnw -B -q install -DskipTests && ` +
 					`./mvnw -B quarkus:dev -pl app-server -Ddebug=false -Dquarkus.console.enabled=false ` +
-					`-Dquarkus.analytics.disabled=true ${appFlags}`,
+					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,
 				reuseExistingServer: !process.env.CI,
 			};
 

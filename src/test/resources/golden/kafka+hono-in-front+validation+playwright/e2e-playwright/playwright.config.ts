@@ -1,6 +1,6 @@
 import path from "node:path";
 import {defineConfig, devices} from "@playwright/test";
-import {DEV_PORT, JAR_PORT, QUARKUS_JAR_PORT, baseURL, mode, readyURL, upstreamReadyURL, upstreamURL} from "./server";
+import {baseURL, mode, port, quarkusPort, readyURL, upstreamReadyURL, upstreamURL} from "./server";
 
 // -D flags for the app under test, e.g. to switch off scheduled jobs that would change data mid-test.
 const appFlags = "";
@@ -15,13 +15,13 @@ const webServer =
 				{
 					command:
 						`./mvnw -B -q package -DskipTests && ` +
-						`java -Dquarkus.http.port=${QUARKUS_JAR_PORT} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
+						`java -Dquarkus.http.port=${quarkusPort} ${appFlags} -jar app-server/target/quarkus-app/quarkus-run.jar`,
 					url: upstreamReadyURL,
 					reuseExistingServer: false,
 				},
 				{
 					command: "node ui-hono/dist/server.mjs",
-					env: {PORT: String(JAR_PORT), UPSTREAM: upstreamURL},
+					env: {PORT: String(port), UPSTREAM: upstreamURL},
 					url: readyURL,
 					reuseExistingServer: false,
 				},
@@ -31,14 +31,14 @@ const webServer =
 					command:
 						`./mvnw -B -q install -DskipTests && ` +
 						`./mvnw -B quarkus:dev -pl app-server -Ddebug=false -Dquarkus.console.enabled=false ` +
-						`-Dquarkus.analytics.disabled=true ${appFlags}`,
+						`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${quarkusPort} ${appFlags}`,
 					url: upstreamReadyURL,
 					reuseExistingServer: !process.env.CI,
 				},
 				{
 					command: "npm run dev",
 					cwd: path.join(root, "ui-hono"),
-					env: {PORT: String(DEV_PORT), UPSTREAM: upstreamURL},
+					env: {PORT: String(port), UPSTREAM: upstreamURL},
 					url: readyURL,
 					reuseExistingServer: !process.env.CI,
 				},

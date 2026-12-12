@@ -47,14 +47,18 @@ bin/matrix -j 3                     # three states at a time
 ```
 
 With `-j N` above 1, each state writes its output to `<work>/<state>-java<N>.out`, and the
-states take turns for their Playwright steps: dev mode uses fixed ports, and its `mvnw install`
-writes `org.acme:shop` to `~/.m2` for every state. Each test run gets a Kafka broker of its own
-(`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have the same app name and topics.
-A Playwright run that fails with Chromium's `ERR_NETWORK_CHANGED` (another state's Testcontainers adding or removing a Docker network) runs once more; any other failure stands. The longest states start first (many planted cases, Playwright, Kafka), so that none of them
-starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with `-j 3`, the
-default set 732 s with `-j 3`. One `./mvnw verify` keeps about four cores busy, so `-j 3` nearly
-fills such a machine, and a state's planted cases run one after another, so the longest state
-(`htmx-hono`, 19 cases, about 6 min) is the floor.
+Playwright steps of the states run side by side. Each state gets ports of its own (`E2E_PORT`,
+and `E2E_QUARKUS_PORT` for the Quarkus behind a Front server; the generated `server.ts` reads
+them), and a local Maven repo of its own under `<work>/m2/` that reads what it lacks from
+`~/.m2`, since dev mode's `mvnw install` writes `org.acme:shop` for every state. Each test run
+gets a Kafka broker of its own (`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have
+the same app name and topics. A Playwright run that fails with Chromium's `ERR_NETWORK_CHANGED`
+(another state's Testcontainers adding or removing a Docker network) runs once more; any other
+failure stands. The longest states start first (many planted cases, Playwright, Kafka), so that
+none of them starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with
+`-j 3`, the default set 720 s with `-j 3`, and `--all` 1023 s with `-j 4`. One `./mvnw verify`
+keeps about four cores busy, so `-j 3` nearly fills such a machine, and a state's planted cases
+run one after another, so the longest state (`htmx-hono`, 19 cases, about 6 min) is the floor.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
