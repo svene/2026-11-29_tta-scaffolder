@@ -1,0 +1,4 @@
+# A schema in core: the generated class lives outside a Technology module, and core depends on Avro.
+avro_generated_classes_live_in_a_technology_module
+only_technology_modules_use_avro
+SharedDelivery

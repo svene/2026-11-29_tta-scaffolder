@@ -1,0 +1,3 @@
+# The parse rule fails, naming the Receiver that calls the constructor.
+inbound_adapters_construct_domain_values_only_via_parse
+DeliveryNotificationReceiver

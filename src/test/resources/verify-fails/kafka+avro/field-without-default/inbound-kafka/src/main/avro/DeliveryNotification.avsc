@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "DeliveryNotification",
+  "namespace": "org.acme.shop.feature.delivery",
+  "doc": "Planted: a new field without a default; our copy can no longer read what v1 wrote.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"},
+    {"name": "deliveryNote", "type": ["null", "string"], "default": null},
+    {"name": "supplierId", "type": "string"}
+  ]
+}
