@@ -62,7 +62,7 @@ run one after another, so the longest state (`htmx-hono`, 19 cases, about 6 min)
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
-`kafka+hono-in-front+validation+openapi+playwright`: 17 states that take about 60% of the time of
+`kafka+hono-in-front+validation+openapi+playwright`: 19 states that take about 60% of the time of
 all 43, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
