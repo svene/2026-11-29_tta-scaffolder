@@ -44,6 +44,44 @@ shows how this project realises them.
   `*Service` sends, core uses a Kafka type, a message type comes from another module, or this guide loses its README
   link. Each failure message says what to change.
 
+## Avro channel
+
+Topic `deliveries` is a channel to an external system, a supplier that announces deliveries. Unlike `orders`, which
+this application writes and reads itself as JSON, its messages are Avro with a schema in a schema registry (Apicurio).
+The rules: [Kafka: Schemas](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#rules)
+and [Kafka with validation: With a schema](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/validation.md#with-a-schema-avro).
+
+- **The supplier owns the schema.** `inbound-kafka/src/main/avro/DeliveryNotification.avsc` is our copy of it.
+  quarkus-avro generates `DeliveryNotification` from it during the build (`quarkus-maven-plugin:generate-code`, into
+  `inbound-kafka/target/generated-sources/avsc`): that class is the module's Wire type, nothing about the message shape
+  is written by hand. It stays in `inbound-kafka` and its feature slice; `DeliveryNotificationReceiver` turns it into
+  the domain value `Delivery` (`core`) with `Delivery.parse` and hands that to
+  `DeliveryHandler.receive`. Keys are strings (the product name); the Receiver reads no headers (a header it read would
+  go through `parse()` too).
+- **Offline compatibility test.** `src/test/resources/avro-history/` in `inbound-kafka` holds every schema version the
+  supplier has released, never edited. `DeliveryNotificationCompatibilityTest` checks with Avro's `SchemaCompatibility`
+  that our copy reads each of them and that they read our copy, so a change that would break reading fails the build,
+  not production. When the supplier releases a new version, add it to the history first, then update the copy.
+- **Pinned reader schema.** `DeliveryNotificationDeserializer` decodes with the writer schema from the registry and
+  the reader schema of the generated class, so a newer writer schema with extra fields still decodes into our class.
+- **What does not decode goes to `deliveries-dlq`**, with the header `dead-letter-reason`: `no schema id` (the bytes do
+  not start with the registry's magic byte and schema id, e.g. plain JSON) or `unknown schema id N` (the registry does
+  not know the id). `SchemaRegistryFailureHandler` (`cross.messaging`) decides: a registry that cannot be reached or
+  answers 5xx is retried (`schema-registry-failure-handler.retries`, `.backoff`) and then stops the channel without
+  committing, so a registry outage never dead-letters a good message (`DeliveryRegistryOutageTest`).
+- **Validation:** a delivery that decodes but breaks a rule (quantity -5) is logged as `DELIVERY_INVALID` and skipped,
+  as for orders; a tombstone goes to `deliveries-dlq` with the reason `null payload (tombstone)`.
+- **Registry:** `apicurio.registry.url` stays unset on purpose: Dev Services start an Apicurio Registry next to the
+  broker in dev and test (needs Docker). In production set it to the supplier's registry.
+- **External surrogate:** `external-inbound-kafka` plays the supplier in dev and test (`<root>.external.supplier`). It
+  has its own copy of the schema, sends `GenericRecord`s and registers the schema itself (`auto-register` in dev and
+  test only). Its beans are off in prod, and every architecture test leaves it out of its scan. In dev mode,
+  `POST /dev/send-deliveries` sends a delivery; see the README.
+- **Tests:** `DeliveryNotificationReceiverTest` sends through the surrogate and, as a foreign producer with a plain
+  `KafkaProducer`, plain JSON and an unknown schema id, and reads `deliveries-dlq` with a plain `KafkaConsumer`.
+  `AvroArchitectureTest` in `app-server` keeps generated classes out of `core` and inside their Technology module and
+  feature slice, and keeps `.avsc` files out of `core`.
+
 ## Emitter or KafkaProducer?
 
 **In production code, send with a SmallRye `Emitter`.** **In tests that play a foreign system, especially with messages

@@ -38,6 +38,11 @@
       <groupId>${project.groupId}</groupId>
       <artifactId>outbound-kafka</artifactId>
     </dependency>
+    <!-- External surrogate of the supplier, for dev and test only: its beans are off in prod (see its pom) -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>external-inbound-kafka</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-arc</artifactId>

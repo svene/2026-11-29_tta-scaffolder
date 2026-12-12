@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "DeliveryNotification",
+  "namespace": "{{package}}.feature.delivery",
+  "doc": "The supplier's schema for topic deliveries (writer schema), version 1. The supplier owns it; inbound-kafka keeps its own copy.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"}
+  ]
+}

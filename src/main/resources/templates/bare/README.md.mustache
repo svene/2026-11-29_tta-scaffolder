@@ -23,6 +23,31 @@ Run the packaged app:
 ```sh
 java -jar app-server/target/quarkus-app/quarkus-run.jar
 ```
+{{#avro}}
+
+### Sending a delivery in dev mode
+
+In dev mode the External surrogate of the supplier sends deliveries to topic `deliveries`; watch the log for
+`DELIVERY_RECEIVED`{{#validation}} and `DELIVERY_INVALID`{{/validation}}:
+
+```sh
+curl -X POST 'localhost:8080/dev/send-deliveries?productName=bread&quantity=3'
+```
+{{#validation}}
+
+A delivery that breaks a rule is logged and skipped:
+
+```sh
+curl -X POST 'localhost:8080/dev/send-deliveries?productName=bread&quantity=-5'
+```
+{{/validation}}
+
+Bytes without a schema id go to the dead-letter topic `deliveries-dlq` with the reason `no schema id`:
+
+```sh
+curl -X POST 'localhost:8080/dev/send-deliveries?broken=true'
+```
+{{/avro}}
 
 ## The tta Scaffolder
 
@@ -44,6 +69,9 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 {{#kafka}}
 - [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`
 {{/kafka}}
+{{#avro}}
+- [Avro channel](docs/kafka-messaging.md#avro-channel): the delivery slice consumes topic `deliveries` from an external supplier as Avro with a schema registry (Apicurio, from Dev Services in dev and test). `inbound-kafka` keeps a copy of the supplier's schema in `src/main/avro`, generates the Wire type from it, and checks the copy against the released versions in `src/test/resources/avro-history`; what does not decode goes to `deliveries-dlq`. `external-inbound-kafka` plays the supplier in dev and test; `AvroArchitectureTest` in `app-server` keeps generated classes inside their module
+{{/avro}}
 {{#validation}}
 - [Input validation](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/validation/README.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape
 {{/validation}}
