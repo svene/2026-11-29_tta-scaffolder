@@ -43,7 +43,15 @@ bin/matrix --all                    # all 41 states, as CI runs them
 bin/matrix kafka+validation triptych
 bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
+bin/matrix -j 3                     # three states at a time
 ```
+
+With `-j N` above 1, each state writes its output to `<work>/<state>-java<N>.out`, and the
+states take turns for their Playwright steps: dev mode uses fixed ports, and its `mvnw install`
+writes `org.acme:shop` to `~/.m2` for every state. Each test run gets a Kafka broker of its own
+(`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have the same app name and topics.
+Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with `-j 3`; the Playwright
+states, which run their browser tests one at a time, set the floor.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and

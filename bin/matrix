@@ -9,6 +9,7 @@
 #   bin/matrix --all              all 41 states, as CI runs them
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix --java 25 all-yes  the JDK 25 job
+#   bin/matrix -j 3               three states at a time
 #
 # The default set is every state that has planted cases, plus each HTML UI with
 # every option: about 60% of the time of --all, and every planted case runs.
@@ -16,11 +17,14 @@
 # kafka+htmx-hono+validation+playwright. Kafka states are skipped when Docker
 # is not available (Dev Services need it). Set MATRIX_WORK to keep the
 # generated projects somewhere specific; by default a temp dir is used.
+# With -j N above 1, each state's output goes to <work>/<state>-java<N>.out, and
+# the Playwright steps of the states run one at a time (fixed ports, ~/.m2).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 jar="$root/target/tta-scaffolder.jar"
 java=21
+jobs=1
 all=false
 states=()
 
@@ -28,7 +32,9 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --java) java=$2; shift 2 ;;
     --all) all=true; shift ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -j) jobs=$2; shift 2 ;;
+    -j*) jobs=${1#-j}; shift ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) states+=("$1"); shift ;;
   esac
 done
@@ -41,6 +47,13 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     echo kafka+hono-in-front+validation+openapi+playwright
   } | sort -u)
 fi
+for i in "${!states[@]}"; do
+  [[ ${states[i]} == all-yes ]] && states[i]=kafka+htmx-hono+validation+playwright
+  if [[ ! -d $root/src/test/resources/golden/${states[i]} ]]; then
+    echo "matrix: unknown state ${states[i]}" >&2; exit 2
+  fi
+done
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "matrix: -j needs a number, not $jobs" >&2; exit 2; }
 
 if [[ ! -f $jar ]]; then
   (cd "$root" && ./mvnw -q -B -DskipTests package)
@@ -51,7 +64,11 @@ if command -v docker >/dev/null && docker info >/dev/null 2>&1; then docker_ok=t
 
 work=${MATRIX_WORK:-$(mktemp -d)}
 mkdir -p "$work"
-passed=() skipped=() failed=()
+lock="$work/.playwright.lock"
+rm -rf "$lock"
+# Each state's test runs start a Kafka broker of their own: shared Dev Services would let
+# the states, which all have the same app name and topics, take each other's messages.
+export QUARKUS_KAFKA_DEVSERVICES_SHARED=false
 
 # run_steps <dir> <playwright flag> [install]: verify, plus the Playwright tests where chosen.
 # $mvnq is -q, except for the planted cases, whose logs need tsc's output (it is Maven INFO).
@@ -59,10 +76,16 @@ mvnq=-q
 run_steps() {
   (cd "$1" && ./mvnw $mvnq -B verify) || return 1
   if [[ $2 == --playwright ]]; then
+    # One Playwright run at a time: dev mode has fixed ports, and its mvnw install writes
+    # org.acme:shop to ~/.m2 for every state. CI=1: start fresh servers, never reuse one.
+    until mkdir "$lock" 2>/dev/null; do sleep 2; done
+    local ok=0
     if [[ ${3-} == install ]]; then
-      (cd "$1/e2e-playwright" && npm ci && npm run install:browsers) || return 1
+      (cd "$1/e2e-playwright" && npm ci && npm run install:browsers) || ok=1
     fi
-    (cd "$1/e2e-playwright" && npm test) || return 1
+    [[ $ok == 0 ]] && { (cd "$1/e2e-playwright" && CI=1 npm test) || ok=1; }
+    rmdir "$lock"
+    return $ok
   fi
 }
 
@@ -100,8 +123,11 @@ check_openapi_breaking() (
   [[ $? == 2 ]] || { echo "   openapi-breaking without oasdiff must exit 2" >&2; exit 1; }
 )
 
-for state in "${states[@]}"; do
-  [[ $state == all-yes ]] && state=kafka+htmx-hono+validation+playwright
+# run_state <state> <results file>: generate, run the steps, then the planted cases; one
+# "passed|failed|skipped <name>" line per result.
+run_state() {
+  local state=$1 results=$2 k h f v o p t dir case name log missing
+  : > "$results"
   k=--no-kafka h=--no-htmx-hono f=() v=--no-validation o=() p=()
   if [[ $state != bare && $state != triptych ]]; then
     for t in ${state//+/ }; do
@@ -112,7 +138,7 @@ for state in "${states[@]}"; do
         validation) v=--validation ;;
         openapi) o=(--openapi) ;;
         playwright) p=(--playwright) ;;
-        *) echo "matrix: unknown state $state" >&2; exit 2 ;;
+        *) echo "matrix: unknown state $state" >&2; return 2 ;;
       esac
     done
   fi
@@ -121,7 +147,7 @@ for state in "${states[@]}"; do
   [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
 
   if [[ $k == --kafka && $docker_ok == false ]]; then
-    echo "== $state: skipped (no Docker)"; skipped+=("$state"); continue
+    echo "== $state: skipped (no Docker)"; echo "skipped $state" >> "$results"; return 0
   fi
 
   dir="$work/$state-java$java"
@@ -129,17 +155,17 @@ for state in "${states[@]}"; do
   echo "== $state (Java $java) in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
       --package org.acme.shop --java "$java" "$k" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
-    failed+=("$state (generate)"); continue
+    echo "failed $state (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.
   if [[ $state == bare ]]; then
     git -C "$dir" checkout -q "$(git -C "$dir" rev-list --max-parents=0 HEAD)"
   fi
 
-  if run_steps "$dir" "${p[*]-}" install; then passed+=("$state"); else failed+=("$state"); continue; fi
+  if run_steps "$dir" "${p[*]-}" install; then echo "passed $state" >> "$results"; else echo "failed $state" >> "$results"; return 0; fi
   if [[ ${o[*]-} == --openapi ]]; then
     echo "== $state: bin/openapi-breaking with a fake oasdiff"
-    if check_openapi_breaking "$dir"; then passed+=("$state/openapi-breaking"); else failed+=("$state/openapi-breaking"); fi
+    if check_openapi_breaking "$dir"; then echo "passed $state/openapi-breaking" >> "$results"; else echo "failed $state/openapi-breaking" >> "$results"; fi
   fi
 
   for case in "$root/src/test/resources/verify-fails/$state"/*/; do
@@ -151,19 +177,34 @@ for state in "${states[@]}"; do
     (cd "$case" && tar --exclude=./expect -cf - .) | tar -C "$dir" -xmf -
     log="$dir.$(basename "$case").log"
     if mvnq= run_steps "$dir" "${p[*]-}" >"$log" 2>&1; then
-      echo "   passed, but must fail: $log"; failed+=("$name"); continue
+      echo "   passed, but must fail: $log"; echo "failed $name" >> "$results"; continue
     fi
     missing=$(grep -v -e '^#' -e '^$' "$case/expect" | while IFS= read -r re; do
       grep -Eq -- "$re" "$log" || echo "$re"; done)
     if [[ -n $missing ]]; then
-      echo "   failed, but not with: $missing ($log)"; failed+=("$name")
-    else passed+=("$name"); fi
+      echo "   failed, but not with: $missing ($log)"; echo "failed $name" >> "$results"
+    else echo "passed $name" >> "$results"; fi
   done
   git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
-done
+}
 
+for state in "${states[@]}"; do
+  base="$work/$state-java$java"
+  if [[ $jobs == 1 ]]; then
+    run_state "$state" "$base.results"
+  else
+    while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do wait -n || true; done
+    echo "== $state (Java $java): started, output in $base.out"
+    { run_state "$state" "$base.results" > "$base.out" 2>&1
+      echo "== $state (Java $java): done, $(grep -c '^failed' "$base.results") failed"; } &
+  fi
+done
+wait
+
+results() { for state in "${states[@]}"; do sed -n "s/^$1 //p" "$work/$state-java$java.results"; done | tr '\n' ' '; }
+failed=$(results failed)
 echo
-echo "passed:  ${passed[*]-}"
-echo "skipped: ${skipped[*]-}"
-echo "failed:  ${failed[*]-}"
-[[ ${#failed[@]} -eq 0 ]]
+echo "passed:  $(results passed)"
+echo "skipped: $(results skipped)"
+echo "failed:  $failed"
+[[ -z ${failed// /} ]]
