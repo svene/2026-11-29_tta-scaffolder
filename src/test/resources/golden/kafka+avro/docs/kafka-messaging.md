@@ -79,25 +79,31 @@ and [Kafka with validation: With a schema](https://github.com/svene/2026-12-06_t
   implements it, maps the domain value `Delivery` to `DeliveryConfirmation` with its builder, and sends it with an
   `Emitter`, keyed by the product name. A failed send is logged as `DELIVERY_CONFIRM_FAILED`.
 - **Registered at deployment, not by the application.** The serializer registers the schema itself
-  (`apicurio.registry.auto-register=true`) only in dev and test. Elsewhere the schema is registered before the new
-  version of the application starts, as subject `delivery-confirmations-value` with the compatibility rule `BACKWARD`
-  (e.g. with the `register` goal of `apicurio-registry-maven-plugin` in the deployment pipeline, or the registry's REST
-  API). So the registry rejects an incompatible schema before it reaches the topic, and only a deployment changes the
-  topic's contract. Outside dev and test the serializer writes with the subject's latest version
-  (`apicurio.registry.find-latest=true`): looking the schema up by its content fails, because quarkus-avro adds
-  `"avro.java.string": "String"` to the generated class's schema, so it no longer equals the registered file. Hence
-  the order: register first, then start the new version. The serializer encodes with the registered schema, so an
-  instance whose own schema is not the latest fails to send (an added field gives an `IndexOutOfBoundsException`):
-  during a rolling deployment the old instances' confirmations fail once they see the new version. Registering the
-  generated class's schema instead (`DeliveryConfirmation.getClassSchema()`) would let each instance find its own
-  version by content, at the price of registering a build output rather than the `.avsc` file.
+  (`apicurio.registry.auto-register=true`) only in dev and test. Elsewhere the deployment registers it before the new
+  version of the application starts, as subject `delivery-confirmations-value` with the compatibility rule `BACKWARD`,
+  so the registry rejects an incompatible schema before it reaches the topic, and only a deployment changes the
+  topic's contract.
+- **What is registered: the generated class's schema, not the `.avsc` file.** The build writes
+  `outbound-kafka/target/registry/delivery-confirmations-value.avsc` (`DeliveryConfirmationRegistryFileTest`): the
+  schema of `DeliveryConfirmation` exactly as the serializer sends it, `getClassSchema().toString()`. The deployment
+  registers that file, with the `register` goal of `apicurio-registry-maven-plugin` in the deployment pipeline or with
+  the registry's REST API (`POST /apis/registry/v3/groups/default/artifacts`, then
+  `.../artifacts/delivery-confirmations-value/versions` for each later version). Why not `src/main/avro`: the serializer
+  finds its version in the registry by content, and quarkus-avro adds `"avro.java.string": "String"` to the generated
+  schema, so the `.avsc` file's text never matches and every send fails. Looking up the subject's latest version
+  instead (`apicurio.registry.find-latest=true`) would make the serializer encode with a schema that may not be its
+  own: during a rolling deployment, once the new version is registered, the old instances' sends fail. Registering
+  the class's schema lets every instance find its own version, old and new side by side.
+  `DeliveryConfirmationRegistrationTest` in `app-server` plays this with auto-register off: it registers the file,
+  then a newer version, and the application, still on the older class, keeps sending.
 - **Offline compatibility test.** `src/test/resources/avro-history/` in `outbound-kafka` holds the released versions,
   never edited. `DeliveryConfirmationCompatibilityTest` checks the `BACKWARD` rule in the build against the last
   released one: the current schema must read what it wrote. A change the registry would reject at deployment, e.g. a
   new field without a default, fails the build instead. When releasing a new version, add it to the history and point
   the test at it.
 - **Tests:** `DeliveryConfirmationPublishServiceTest` in `app-server` confirms a delivery and reads
-  `delivery-confirmations` with a plain `KafkaConsumer` and Apicurio's deserializer, as the supplier would.
+  `delivery-confirmations` with a plain `KafkaConsumer` and Apicurio's deserializer, as the supplier would;
+  `DeliveryConfirmationRegistrationTest` (above) does the same with the schema registered at deployment.
   `AvroArchitectureTest` keeps `DeliveryConfirmation` inside `outbound-kafka` and its feature slice.
 
 ### Both directions
