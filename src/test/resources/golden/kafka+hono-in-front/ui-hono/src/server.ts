@@ -1,6 +1,5 @@
 import {Hono, type Context} from "hono";
 import type {ContentfulStatusCode, StatusCode} from "hono/utils/http-status";
-import {streamSSE} from "hono/streaming";
 import {serve, type ServerType} from "@hono/node-server";
 import {serveStatic} from "@hono/node-server/serve-static";
 import {getConnInfo} from "@hono/node-server/conninfo";
@@ -8,7 +7,10 @@ import {render, routes} from "./inbound";
 import {defaultPage, pageList} from "./pages";
 import {errorHtml, pageFragment, shell} from "./shell";
 
-/** The dev profile's live reload: the id changes when the server restarts or the browser bundle is rebuilt. */
+/**
+ * The dev profile's live reload: the id changes when the server restarts or the browser bundle is rebuilt. The Front
+ * server adds it to the passing `/ui-events` stream as the UI event `DevReload`, on connect and on each change.
+ */
 export type DevReload = {
 	id: () => string;
 	onChange: (listener: () => void) => () => void;
@@ -76,7 +78,7 @@ export function createApp(options: FrontOptions): Hono {
 			const fragment = failed ? errorHtml(result.message) : result.join("");
 			const status = (failed ? result.status : 200) as any;
 			if (isFragmentRequest(c)) return c.html(pageFragment(page, fragment), status);
-			return c.html(shell({version: options.version, page, pages: pageList, fragment, devReload: !!options.devReload}), status);
+			return c.html(shell({version: options.version, page, pages: pageList, fragment}), status);
 		});
 	}
 
@@ -84,12 +86,13 @@ export function createApp(options: FrontOptions): Hono {
 
 	const devReload = options.devReload;
 	if (devReload) {
-		app.get("/__dev-reload", (c) => streamSSE(c, async (stream) => {
-			await stream.writeSSE({data: devReload.id(), retry: 500});
-			const off = devReload.onChange(() => void stream.writeSSE({data: devReload.id()}));
-			await new Promise<void>((resolve) => stream.onAbort(resolve));
-			off();
-		}));
+		// Dev only: the channel passes through, with DevReload events added (production passes it on unchanged).
+		app.get("/ui-events", async (c) => {
+			const response = await upstreamFetch(`${upstream}/ui-events`, {headers: forwardedHeaders(c), signal: c.req.raw.signal});
+			if (!(response instanceof Response)) return c.html(errorHtml(response.message), response.status as any);
+			if (!response.ok || !response.body) return passOn(c, response);
+			return passOn(c, new Response(withDevReload(response.body, devReload), response));
+		});
 	}
 
 	app.all("*", async (c) => {
@@ -103,6 +106,53 @@ export function createApp(options: FrontOptions): Hono {
 	});
 
 	return app;
+}
+
+/**
+ * The upstream's event stream plus `event: DevReload` with the build id: first, and again on each rebuild. A message is
+ * never cut in two: one that is due while an upstream message is half through waits for its end (a blank line).
+ */
+function withDevReload(upstream: ReadableStream<Uint8Array>, devReload: DevReload): ReadableStream<Uint8Array> {
+	const encoder = new TextEncoder();
+	const reader = upstream.getReader();
+	let controller!: ReadableStreamDefaultController<Uint8Array>;
+	let atMessageEnd = true;
+	let due = false;
+	let off = () => {};
+	const send = () => {
+		if (!atMessageEnd) {
+			due = true;
+			return;
+		}
+		due = false;
+		try {
+			controller.enqueue(encoder.encode(`event: DevReload\ndata: ${JSON.stringify({id: devReload.id()})}\n\n`));
+		} catch {
+			off(); // the stream is closed
+		}
+	};
+	return new ReadableStream<Uint8Array>({
+		start(c) {
+			controller = c;
+			off = devReload.onChange(send);
+			send();
+		},
+		async pull(c) {
+			const {done, value} = await reader.read();
+			if (done) {
+				off();
+				c.close();
+				return;
+			}
+			c.enqueue(value);
+			atMessageEnd = value.length >= 2 && value[value.length - 1] === 10 && value[value.length - 2] === 10;
+			if (atMessageEnd && due) send();
+		},
+		async cancel(reason) {
+			off();
+			await reader.cancel(reason);
+		},
+	});
 }
 
 /** Starts the Front server on Node. */

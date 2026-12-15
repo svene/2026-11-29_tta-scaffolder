@@ -80,8 +80,8 @@ class HonoInFrontConventionsTest {
 	private static final Pattern EXECUTION = Pattern.compile("(?s)<execution>(.*?)</execution>");
 	private static final Pattern PHASE = Pattern.compile("<phase>\\s*([\\w-]+)\\s*</phase>");
 
-	/** What shell.ts may hand to raw(): HTML the Front server rendered itself, and its own dev reload script. */
-	private static final Set<String> SHELL_RAW_ARGUMENTS = Set.of("options.fragment", "DEV_RELOAD");
+	/** What shell.ts may hand to raw(): HTML the Front server rendered itself. */
+	private static final Set<String> SHELL_RAW_ARGUMENTS = Set.of("options.fragment");
 	/** The Maven default lifecycle up to verify: typecheck bound to a later phase does not run in ./mvnw verify. */
 	private static final List<String> PHASES_UP_TO_VERIFY = List.of("validate", "initialize", "generate-sources",
 		"process-sources", "generate-resources", "process-resources", "compile", "process-classes",
@@ -167,7 +167,7 @@ class HonoInFrontConventionsTest {
 	/**
 	 * The Front server renders HTML on the server, so an unescaped View model value is an injection there, not only in
 	 * one browser. raw() is allowed in the templates' attrs.ts, which escapes what it joins, and in shell.ts for the
-	 * fragment the Front server rendered and its own dev reload script.
+	 * fragment the Front server rendered.
 	 */
 	@Test
 	void no_raw_html_from_view_model_data() {

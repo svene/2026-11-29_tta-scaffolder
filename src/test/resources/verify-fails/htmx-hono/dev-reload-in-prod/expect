@@ -1,2 +1,2 @@
-# a dev reload bean without @IfBuildProfile("dev")
-cross.devreload classes without @IfBuildProfile\("dev"\).*DevReloadSSE
+# the bean that pushes DevReload without @IfBuildProfile("dev"), so production would send it
+cross.devreload classes without @IfBuildProfile\("dev"\).*JsBundleWatcher

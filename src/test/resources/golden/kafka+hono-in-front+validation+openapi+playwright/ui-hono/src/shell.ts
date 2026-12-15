@@ -8,7 +8,6 @@ export type ShellOptions = {
 	pages: readonly Page[];
 	/** HTML the Front server rendered itself (render() of the page's routes, or an error); never View model data. */
 	fragment: string;
-	devReload: boolean;
 };
 
 /**
@@ -31,7 +30,6 @@ export function shell(options: ShellOptions): string {
 	<script src="${assets}/js/htmx/4.0.2/htmx.js"></script>
 	<script src="${assets}/js/htmx/4.0.2/ext/hx-sse.js"></script>
 	<script src="${assets}/js/front.js"></script>
-	${options.devReload ? raw(DEV_RELOAD) : ""}
 </head>
 <body hx-ext="front-errors, form-problems, sse, ui-events">
 	<!-- The push channel (GET /ui-events, passed through to Quarkus): one per page, outside every swap target. The
@@ -72,16 +70,3 @@ export function pageFragment(page: Page, fragment: string): string {
 export function errorHtml(message: string): string {
 	return String(html`<div class="notification is-danger" role="alert">${message}</div>`);
 }
-
-/**
- * Dev only: reloads the page when the Front server restarts (tsx watch, on a change to ui-hono or to the templates)
- * or rebuilds the browser bundle. The server sends its build id on connect; a different id after a reconnect means
- * new code.
- */
-const DEV_RELOAD = `<script>(() => {
-	let id;
-	new EventSource("/__dev-reload").onmessage = (e) => {
-		if (id && id !== e.data) location.reload();
-		id = e.data;
-	};
-})();</script>`;

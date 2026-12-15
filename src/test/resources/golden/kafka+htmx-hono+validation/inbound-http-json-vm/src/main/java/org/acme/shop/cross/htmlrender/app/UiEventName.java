@@ -15,6 +15,8 @@ public enum UiEventName {
     OrderPlaced,
     /** Fired by the browser (hx-ui-events) each time /ui-events opens, the first time included: components catch up. */
     ChannelOpened,
+    /** Dev only, pushed over server-sent events with the build id in the data: the page reloads when the id changes. */
+    DevReload,
     /** Pushed over server-sent events (see OrderEventReceiver), not sent in a response header. */
     OrderReceived,
 }
