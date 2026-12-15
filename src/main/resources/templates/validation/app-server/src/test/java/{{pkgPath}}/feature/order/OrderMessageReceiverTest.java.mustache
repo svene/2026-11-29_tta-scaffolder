@@ -160,11 +160,14 @@ class OrderMessageReceiverTest {
                 } catch (InterruptedException e) {
                     throw new IllegalStateException(e);
                 }
-                received.add(id);
+                if (id > 1000) {
+                    received.add(id);
+                }
                 inFlight.decrementAndGet();
             }
         }, OrderHandler.class);
-        List<Long> sent = LongStream.rangeClosed(1, 10).boxed().toList();
+        // Ids no other test sends: a message that an earlier test left on the topic must not count.
+        List<Long> sent = LongStream.rangeClosed(1001, 1010).boxed().toList();
 
         for (long id : sent) {
             send(message(id, "kafka-order", "1"));
