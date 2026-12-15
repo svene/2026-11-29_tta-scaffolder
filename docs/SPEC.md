@@ -10,10 +10,10 @@ Out of scope: upgrading already-generated projects to a newer tta version (an op
 
 ([Which language](https://github.com/svene/2026-11-29_tta-scaffolder/issues/5), [How is the Scaffolder distributed and invoked?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/6), [Templating head-to-head](https://github.com/svene/2026-11-29_tta-scaffolder/issues/2))
 
-- **Language:** Java, compiled with `--release 21`, the lowest Java a generated project supports.
+- **Language:** Java, compiled with `--release 25`, the Java version of the generated projects. There is one Java version, the current LTS; at the next LTS both move to it ([#33](https://github.com/svene/2026-11-29_tta-scaffolder/issues/33)). The jar's manifest says `Build-Jdk: 25`, from which JBang picks, or downloads, a Java that can run it.
 - **Rendering:** JMustache (`com.samskivert:jmustache`), with HTML escaping **off** and strict missing variables **on**.
 - **Templates:** spec-only Mustache: variables, sections, inverted sections and partials. No JMustache extras (`-first`, `-last`, `-index`, `this`, lambdas); a lint test enforces this.
-- **Logic:** all logic lives in one function, `model(choices)`, which builds the render context: derived names, the package path, the layer list, the flags and the SDKMAN JDK id. The Scaffolder never patches its own output.
+- **Logic:** all logic lives in one function, `model(choices)`, which builds the render context: derived names, the package path, the layer list and the flags. The Scaffolder never patches its own output.
 - **CLI:** picocli for flags, `--help`, `--version` and negatable booleans. Prompts are plain lines on stdin; there is no TUI library.
 - **Build:** Maven, the Maven wrapper and maven-shade-plugin produce one self-contained runnable jar, with templates as classpath resources.
 - **Distribution:**
@@ -27,7 +27,7 @@ Out of scope: upgrading already-generated projects to a newer tta version (an op
 ([How is the Scaffolder distributed and invoked?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/6))
 
 ```
-tta [<target-dir>] --group-id … --artifact-id … --package … --java 21|25
+tta [<target-dir>] --group-id … --artifact-id … --package …
                --[no-]kafka --[no-]avro --[no-]htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi
                --[no-]playwright
                [--choices <file>] [--verify] [--yes] [--non-interactive]
@@ -42,7 +42,7 @@ The Choices match the Setup guide:
   - suggested as `<groupId>.<artifactId with non-alphanumerics removed, lower-cased>`;
   - an answer starting with `<groupId>.` is the whole package; any other answer is appended to the group ID;
   - it must be dot-separated Java identifiers.
-- **Java:** 21 or 25. Interactive runs default to 25. Non-interactive runs require `--java`. `--java 25` on a JDK 21 runtime only warns.
+- **Java:** not a Choice. Generated projects use Java 25.
 - **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): yes/no, no defaults, in chain order: Kafka, Avro, htmx + Hono, Hono in front, validation, OpenAPI, Playwright. htmx + Hono and Hono in front are two HTML UIs: Hono in front is only asked after a no to htmx + Hono, and `--htmx-hono --hono-in-front` is a usage error. Playwright is only asked after a yes to one of the HTML UIs; `--playwright` with neither is a usage error. Avro (an Avro channel on Kafka in and out: inbound a supplier's Contract in an Avro schema and the supplier's External surrogate `external-inbound-kafka`; outbound this application's own Avro schema, auto-registered only in dev and test and checked offline for BACKWARD compatibility against the last released schema; both through Apicurio Registry) is asked right after a yes to Kafka; `--avro` without `--kafka` is a usage error, and after `--no-kafka` it is simply off. OpenAPI goes with either HTML UI or none: with an HTML UI it also makes the view-model routes spec first.
 - **Input validation:** group ID and artifact ID match `[A-Za-z0-9_.-]+` and are neither `.` nor `..`.
 
@@ -52,23 +52,23 @@ The Choices match the Setup guide:
 
 ([How do the interactive prompts and confirm screen read?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/12), prototype branch `prototype/prompts`)
 
-- **Question order:** artifact ID, group ID, package, Java, then the yes/no questions in chain order.
-- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Java version (21 or 25) [25]: `, `Kafka (inbound-kafka, outbound-kafka)? (y/n) `.
+- **Question order:** artifact ID, group ID, package, then the yes/no questions in chain order.
+- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Kafka (inbound-kafka, outbound-kafka)? (y/n) `.
 - **Given Choices:** Choices given by flags or `--choices` are neither asked nor echoed during the questions.
 - **Invalid input:** one indented reason line, then the same question again, with no retry limit. End of input exits 2.
 - **Confirm screen:**
   ```
-  New project org.acme:shop, package org.acme.shop, Java 21, in /abs/dir
-    1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 21)
+  New project org.acme:shop, package org.acme.shop, Java 25, in /abs/dir
+    1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 25)
     2. Triptych               commit: Apply triptych architecture
     …                         (only the chosen steps)
   Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.
   Same run, non-interactive:
-    tta /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --java 21 --kafka --htmx-hono --no-validation --playwright
+    tta /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --kafka --htmx-hono --no-validation --playwright
   Create this project? (y/n)
   ```
   With `--verify`, the second-to-last line reads `./mvnw verify runs once at the end.` Answering `n` prints `Nothing written.` and exits 1.
-- **Errors:** on stderr as `tta: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--java 21|25`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
+- **Errors:** on stderr as `tta: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--group-id <group-id>`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
 - **Plain text only:** no ANSI colour or cursor control.
 
 ## 4. Generation, git and verify
@@ -77,7 +77,7 @@ The Choices match the Setup guide:
 
 - **Prerequisites,** checked before anything is written: `git` on PATH and `user.name`/`user.email` resolvable. If either is missing, exit 1 with a hint. There is no `--no-git`.
 - **One commit per step,** using the Setup guide's exact messages, for the chosen steps only:
-  1. `Bare project <artifactId> (Quarkus <v>, Java <j>)`
+  1. `Bare project <artifactId> (Quarkus <v>, Java 25)`
   2. `Apply triptych architecture`
   3. `Add Kafka (inbound-kafka, outbound-kafka)`
   4. `Add Avro (Apicurio Registry, external-inbound-kafka)`
@@ -117,7 +117,7 @@ The Choices match the Setup guide:
 ([Where are dependency versions pinned and how are they bumped?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/10), [Drift](https://github.com/svene/2026-11-29_tta-scaffolder/issues/13))
 
 - **Literals in place:** each version stays a literal in the template that uses it: pom `<properties>`, `package.json` plus its lock file, `maven-wrapper.properties`, and vendored folder names (`…/js/htmx/4.0.2/htmx.js`, Bulma `1.0.4`).
-- **Exceptions:** only the SDKMAN JDK id (`21.0.7-tem` / `25.0.1-tem`) is looked up in `model(choices)`. Quarkus (`3.40.1.2` at import) is a literal in the `bare` parent pom, with no override. `versions.env` is not carried over.
+- **No exceptions:** the SDKMAN JDK id is a literal in `dot-sdkmanrc.mustache`, and Quarkus (`3.40.1.2` at import) is a literal in the `bare` parent pom, with no override. `versions.env` is not carried over.
 - **No version inventory file.**
 - **No drift check:** after the import, nothing is synced with the skills repo. A later improvement there is ported only by deliberate choice, as an ordinary template change.
 - **Bumps:** made by hand in this repo; no Renovate or Dependabot. The procedure, written down in the contributor docs:
@@ -130,7 +130,7 @@ The Choices match the Setup guide:
 
 ([How is the Scaffolder tested?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/8))
 
-A **state** is one valid combination of Choices: the 42 combinations of Technologies and Techniques plus the bare project, per Java version. Avro adds only `kafka+avro` and `kafka+avro+validation`: it changes nothing in the UI, OpenAPI and Playwright layers, so its combinations with them are not states.
+A **state** is one valid combination of Choices: the 42 combinations of Technologies and Techniques plus the bare project. Avro adds only `kafka+avro` and `kafka+avro+validation`: it changes nothing in the UI, OpenAPI and Playwright layers, so its combinations with them are not states.
 
 1. **Unit tests (JUnit 5)** of `model(choices)` and the CLI. They cover:
    - package derivation;
@@ -148,7 +148,7 @@ A **state** is one valid combination of Choices: the 42 combinations of Technolo
 4. **Template lint:** fails on JMustache extras in templates. A further unit test plants every case of item 5 in its state's rendered tree, so an edit that no longer fits fails without the matrix.
 5. **Build matrix:**
    - each state is generated by the jar non-interactively and must pass its own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` where Playwright is chosen;
-   - the matrix is 43 states on JDK 21, plus all-yes and kafka+validation+openapi with `--java 25` on JDK 25;
+   - the matrix is the 43 states, on JDK 25;
    - planted violations, ported from the skill-tests, live in `src/test/resources/verify-fails/<state>/<case>/`: new files, copied to their paths in the state's clean project, and an `edits` file that changes files the project already has, plus an `expect` file of regexes, one per line (`#` starts a comment; a line `!<regex>` is one that must not match). After the state passes, each case runs the same steps; they must fail, every regex must match their output, and no `!` regex may. A `!` line lets a case show that something planted next to the violation is not reported (`kafka/external-surrogate-sends`: an External surrogate's Emitter is skipped, a feature class's is not);
    - an `edits` file holds blocks of `@@ <file>` followed by `-`, `+` and context lines, a diff without line numbers (format: CONTRIBUTING.md, "Planted cases"). The text to replace must be in the file exactly once; otherwise the case fails, naming the case and the file. A case never holds a full copy of a file that the clean project has.
 6. **Where tests run:**
@@ -167,7 +167,6 @@ A **state** is one valid combination of Choices: the 42 combinations of Technolo
   group-id=org.acme
   artifact-id=shop
   package=org.acme.shop
-  java=21
   kafka=true
   avro=false
   htmx-hono=true
@@ -180,6 +179,7 @@ A **state** is one valid combination of Choices: the 42 combinations of Technolo
   - it loads every Choice from the file, and explicit flags override it;
   - an unknown key or invalid value exits 2 and names the key;
   - a missing key counts as a missing Choice;
+  - the key `java`, which tta wrote up to 0.18.0, is no Choice any more: `java=25` is ignored, and `java=21` exits 2 with the hint that 0.18.0 is the last version that supports Java 21. `tta diff` does the same;
   - a different `scaffolder-version` only warns;
   - the target directory still comes from the argument or the current directory.
 - **The reproduction line** stays a flags command.

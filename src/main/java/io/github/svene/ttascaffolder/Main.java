@@ -1,11 +1,11 @@
 package io.github.svene.ttascaffolder;
 
 import java.io.BufferedReader;
+import java.io.Console;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -40,7 +40,6 @@ public final class Main {
     @Option(names = "--group-id", paramLabel = "<group-id>") String groupId;
     @Option(names = "--artifact-id", paramLabel = "<artifact-id>", description = "Default: the target directory's name.") String artifactId;
     @Option(names = "--package", paramLabel = "<package>") String pkg;
-    @Option(names = "--java", paramLabel = "21|25") Integer java;
     @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
     @Option(names = "--avro", negatable = true, description = "An Avro channel in and out with a schema registry (Apicurio): a supplier's deliveries in, this app's delivery confirmations out, and a supplier surrogate (external-inbound-kafka); needs --kafka.") Boolean avro;
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
@@ -57,12 +56,12 @@ public final class Main {
     public record Env(BufferedReader in, PrintStream out, PrintStream err, boolean terminal, Path cwd,
                       Map<String, String> gitEnv,
                       Function<Map<String, Object>, Map<String, Renderer.OutputFile>> renderer,
-                      String version, int runtimeJava) {
+                      String version) {
 
         public static Env system() {
             return new Env(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)),
                     System.out, System.err, stdinIsTerminal(), Path.of("").toAbsolutePath(), Map.of(),
-                    model -> new Renderer().render(model), Main.version(), Runtime.version().feature());
+                    model -> new Renderer().render(model), Main.version());
         }
     }
 
@@ -105,7 +104,7 @@ public final class Main {
             } catch (NoSuchFileException e) {
                 return error(env, "choices file not found: " + choicesFile, "Pass the path of a .tta-scaffolder.properties file.", USAGE);
             } catch (ChoicesFile.InvalidException e) {
-                return error(env, e.getMessage(), "Fix or remove that line; the keys are " + String.join(", ", ChoicesFile.KEYS) + ".", USAGE);
+                return error(env, e.getMessage(), e.hint, USAGE);
             } catch (IOException e) {
                 return error(env, "cannot read " + choicesFile + ": " + e.getMessage(), "Check the path and its permissions.", USAGE);
             }
@@ -142,9 +141,6 @@ public final class Main {
                 prompter.askMissing(c, dir.getFileName() != null ? dir.getFileName().toString() : null);
             }
             Choices choices = c.complete();
-            if (choices.java() > env.runtimeJava())
-                warn(env, "--java " + choices.java() + " on a Java " + env.runtimeJava()
-                        + " runtime: the project is generated, but building it needs JDK " + choices.java() + ".");
 
             if (interactive && !yes) {
                 out.println();
@@ -193,7 +189,6 @@ public final class Main {
         p.groupId = groupId;
         p.artifactId = artifactId;
         p.pkg = pkg;
-        p.java = java;
         p.kafka = kafka;
         p.avro = avro;
         p.htmxHono = htmxHono;
@@ -205,7 +200,7 @@ public final class Main {
     }
 
     private void confirmScreen(PrintStream out, Path dir, Choices c) {
-        out.println("New project " + c.groupId() + ":" + c.artifactId() + ", package " + c.pkg() + ", Java " + c.java() + ", in " + dir);
+        out.println("New project " + c.groupId() + ":" + c.artifactId() + ", package " + c.pkg() + ", Java " + Step.JAVA_VERSION + ", in " + dir);
         int i = 1;
         for (Step s : Step.chosen(c)) out.printf("  %d. %-22s commit: %s%n", i++, s.label, s.commitMessage(c));
         out.println(verify ? "Each step gets its own commit. ./mvnw verify runs once at the end."
@@ -290,18 +285,12 @@ public final class Main {
     }
 
     /**
-     * Whether stdin is an interactive terminal. On JDK 22+ {@link System#console()} is non-null even when
-     * stdin is redirected, so {@code Console.isTerminal()} (JDK 22+) decides there.
+     * Whether stdin is an interactive terminal. {@link System#console()} can be non-null even when
+     * stdin is redirected, so {@link Console#isTerminal()} decides.
      */
     static boolean stdinIsTerminal() {
-        Object console = System.console();
-        if (console == null) return false;
-        try {
-            Method m = console.getClass().getMethod("isTerminal");
-            return (Boolean) m.invoke(console);
-        } catch (ReflectiveOperationException e) {
-            return true;
-        }
+        Console console = System.console();
+        return console != null && console.isTerminal();
     }
 
     /** The Scaffolder's own version, filtered into a resource at build time. */

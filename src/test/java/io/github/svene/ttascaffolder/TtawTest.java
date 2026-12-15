@@ -43,7 +43,7 @@ class TtawTest {
         Files.setPosixFilePermissions(ttaw, PosixFilePermissions.fromString("rwxr-xr-x"));
         Files.createDirectories(dir.resolve("core/src"));
         if (version != null)
-            Files.writeString(dir.resolve(".tta-scaffolder.properties"), "group-id=org.acme\nscaffolder-version=" + version + "\njava=21\n");
+            Files.writeString(dir.resolve(".tta-scaffolder.properties"), "group-id=org.acme\nscaffolder-version=" + version + "\nkafka=false\n");
         return dir;
     }
 
@@ -58,7 +58,7 @@ class TtawTest {
     @Test
     void without_a_recorded_version_it_exits_2() throws Exception {
         Path dir = project(null);
-        Files.writeString(dir.resolve(".tta-scaffolder.properties"), "java=21\n");
+        Files.writeString(dir.resolve(".tta-scaffolder.properties"), "kafka=false\n");
         Result r = ttaw(dir, dir, true);
         assertThat(r.exit()).isEqualTo(2);
         assertThat(r.err()).contains("no scaffolder-version");

@@ -12,10 +12,9 @@
 # The full matrix (--all) runs in CI, on the PR. Locally, run ./mvnw verify
 # plus the one to three states that the change affects.
 #
-#   bin/matrix                    the default set, --java 21
+#   bin/matrix                    the default set
 #   bin/matrix --all              all 43 states, as CI runs them
 #   bin/matrix kafka+validation   one or more named states
-#   bin/matrix --java 25 all-yes  the JDK 25 job
 #   bin/matrix -j 3               three states at a time
 #
 # The default set is every state that has planted cases, plus each HTML UI with
@@ -24,7 +23,7 @@
 # kafka+htmx-hono+validation+playwright. Kafka states are skipped when Docker
 # is not available (Dev Services need it). Set MATRIX_WORK to keep the
 # generated projects somewhere specific; by default a temp dir is used.
-# With -j N above 1, each state's output goes to <work>/<state>-java<N>.out, and
+# With -j N above 1, each state's output goes to <work>/<state>.out, and
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT)
 # and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
@@ -32,14 +31,12 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 jar="$root/target/tta-scaffolder.jar"
-java=21
 jobs=1
 all=false
 states=()
 
 while [[ $# -gt 0 ]]; do
   case $1 in
-    --java) java=$2; shift 2 ;;
     --all) all=true; shift ;;
     -j) jobs=$2; shift 2 ;;
     -j*) jobs=${1#-j}; shift ;;
@@ -174,11 +171,11 @@ run_state() {
     echo "== $state: skipped (no Docker)"; echo "skipped $state" >> "$results"; return 0
   fi
 
-  dir="$work/$state-java$java"
+  dir="$work/$state"
   rm -rf "$dir"
-  echo "== $state (Java $java) in $dir"
+  echo "== $state in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
-      --package org.acme.shop --java "$java" "$k" "${a[@]}" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
+      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
     echo "failed $state (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.
@@ -232,22 +229,22 @@ fi
 
 slot=0
 for state in "${order[@]}"; do
-  base="$work/$state-java$java"
+  base="$work/$state"
   slot=$(( slot + 1 ))
   if [[ $jobs == 1 ]]; then
     run_state "$state" "$base.results"
   else
     while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do wait -n || true; done
-    echo "== $state (Java $java): started, output in $base.out"
+    echo "== $state: started, output in $base.out"
     # Ports of its own for the state's Playwright servers, below Linux's ephemeral range.
     { export E2E_PORT=$(( 20000 + 10 * slot )) E2E_QUARKUS_PORT=$(( 20001 + 10 * slot ))
       run_state "$state" "$base.results" > "$base.out" 2>&1
-      echo "== $state (Java $java): done, $(grep -c '^failed' "$base.results") failed"; } &
+      echo "== $state: done, $(grep -c '^failed' "$base.results") failed"; } &
   fi
 done
 wait
 
-results() { for state in "${states[@]}"; do sed -n "s/^$1 //p" "$work/$state-java$java.results"; done | tr '\n' ' '; }
+results() { for state in "${states[@]}"; do sed -n "s/^$1 //p" "$work/$state.results"; done | tr '\n' ' '; }
 failed=$(results failed)
 echo
 echo "passed:  $(results passed)"

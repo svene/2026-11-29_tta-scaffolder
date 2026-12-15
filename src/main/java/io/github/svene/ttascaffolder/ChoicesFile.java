@@ -11,12 +11,22 @@ import java.util.Properties;
 public final class ChoicesFile {
 
     public static final List<String> KEYS = List.of("scaffolder-version", "group-id", "artifact-id", "package",
-            "java", "kafka", "avro", "htmx-hono", "hono-in-front", "validation", "openapi", "playwright");
+            "kafka", "avro", "htmx-hono", "hono-in-front", "validation", "openapi", "playwright");
 
-    /** An unknown key or an invalid value; names the key. */
+    /** Files written up to 0.18 have a {@code java} key, from when the Java version was a Choice. */
+    private static final String JAVA = "java";
+
+    /** An unknown key or an invalid value; names the key. {@code hint} says what to do about it. */
     public static final class InvalidException extends Exception {
+        public final String hint;
+
         InvalidException(String message) {
+            this(message, "Fix or remove that line; the keys are " + String.join(", ", KEYS) + ".");
+        }
+
+        InvalidException(String message, String hint) {
             super(message);
+            this.hint = hint;
         }
     }
 
@@ -32,22 +42,14 @@ public final class ChoicesFile {
             p.load(r);
         }
         for (String k : p.stringPropertyNames()) {
-            if (!KEYS.contains(k)) throw new InvalidException("unknown key " + k + " in " + file);
+            if (!KEYS.contains(k) && !k.equals(JAVA)) throw new InvalidException("unknown key " + k + " in " + file);
         }
+        checkJava(p.getProperty(JAVA), file);
         Choices.Partial c = new Choices.Partial();
         c.groupId = id(p, "group-id", file);
         c.artifactId = id(p, "artifact-id", file);
         c.pkg = p.getProperty("package");
         if (c.pkg != null && Choices.validPackage(c.pkg) != null) throw invalid("package", c.pkg, file);
-        String java = p.getProperty("java");
-        if (java != null) {
-            try {
-                c.java = Integer.parseInt(java.trim());
-            } catch (NumberFormatException e) {
-                throw invalid("java", java, file);
-            }
-            if (Choices.validJava(c.java) != null) throw invalid("java", java, file);
-        }
         c.kafka = bool(p, "kafka", file);
         c.avro = bool(p, "avro", file);
         c.htmxHono = bool(p, "htmx-hono", file);
@@ -63,6 +65,16 @@ public final class ChoicesFile {
         // A file the Scaffolder wrote before 0.17 has no avro key: Avro did not exist then.
         if (c.avro == null && version != null) c.avro = false;
         return new Loaded(c, version);
+    }
+
+    /** The version every project has is accepted and ignored; 21 was the other answer. */
+    private static void checkJava(String java, Path file) throws InvalidException {
+        if (java == null || java.trim().equals(Step.JAVA_VERSION)) return;
+        if (java.trim().equals("21"))
+            throw new InvalidException("java=21 in " + file + ": this version needs Java " + Step.JAVA_VERSION,
+                    "tta 0.18.0 is the last version that supports Java 21. Use that one, or remove the line to get a Java "
+                            + Step.JAVA_VERSION + " project.");
+        throw invalid(JAVA, java, file);
     }
 
     private static String id(Properties p, String key, Path file) throws InvalidException {

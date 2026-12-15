@@ -22,7 +22,6 @@ final class TestEnv {
     Function<Map<String, Object>, Map<String, Renderer.OutputFile>> renderer = m -> new Renderer().render(m);
     boolean terminal;
     String stdin = "";
-    int runtimeJava = 25;
 
     TestEnv(Path tmp) {
         try {
@@ -42,7 +41,7 @@ final class TestEnv {
     int run(String... args) {
         Main.Env env = new Main.Env(new BufferedReader(new StringReader(stdin)),
                 new PrintStream(out, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8),
-                terminal, cwd, gitEnv, renderer, States.VERSION, runtimeJava);
+                terminal, cwd, gitEnv, renderer, States.VERSION);
         return Main.run(args, env);
     }
 

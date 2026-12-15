@@ -55,10 +55,6 @@ public final class Prompter {
                     a -> Choices.validPackage(Choices.packageFromAnswer(groupId, a)));
             c.pkg = Choices.packageFromAnswer(c.groupId, answer);
         }
-        if (c.java == null) {
-            c.java = Integer.parseInt(text("Java version (21 or 25)", "25",
-                    a -> a.equals("21") || a.equals("25") ? null : "answer 21 or 25"));
-        }
         if (c.kafka == null) c.kafka = yesNo("Kafka (inbound-kafka, outbound-kafka)? (y/n) ");
         if (c.avro == null) c.avro = c.kafka && yesNo("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
         if (c.htmxHono == null) c.htmxHono = yesNo("HTML UI with htmx + Hono? (y/n) ");
