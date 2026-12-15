@@ -70,7 +70,7 @@ public class ReservationUiReceiver implements ReservationUiContract {
 	}
 
 	private OccupiedTablesVM occupied() {
-		return OccupiedTablesVM.of(tableHandler.tables());
+		return OccupiedTablesVM.of(reservationHandler.bookings(), tableHandler.tables());
 	}
 
 	private TablesPageVM tables() {

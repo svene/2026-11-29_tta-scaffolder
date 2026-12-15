@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {freeAllTables, heading, openPage, seatGuests} from "./restaurant";
+import {DECIDED, freeAllTables, heading, occupiedRow, openPage, openRestaurant, seatGuests} from "./restaurant";
 
 // The orders, from the order slice of the htmx-hono UI: an order is placed at an occupied table, listed at the table
 // and on the Kitchen page, and goes with the guests when they leave.
@@ -43,6 +43,32 @@ test("an order at an occupied table is listed at the table and on the Kitchen pa
 	await openPage(page, "Kitchen");
 	const kitchen = page.locator("#kitchen-orders tr").filter({hasText: item});
 	await expect(kitchen.locator("td")).toHaveText([String(table), `2× ${item}`, "in the kitchen"], {timeout: 30_000});
+});
+
+test("text typed into an order form survives a re-fetch another page caused, until new guests sit there", async ({context, page}) => {
+	const first = `Krause ${Date.now()}`;
+	const {row} = await seatGuests(page, first, 2);
+	const other = await context.newPage();
+	try {
+		await openRestaurant(other);
+		const typed = occupiedRow(other, first, 2).getByLabel("Meal or beverage");
+		await typed.fill("half a sent");
+
+		// Other guests are seated: the occupied tables re-fetch on the other page too.
+		const second = `Hofmann ${Date.now()}`;
+		await seatGuests(page, second, 4);
+		await expect(occupiedRow(other, second, 4).getByLabel("Meal or beverage")).toBeVisible({timeout: DECIDED});
+		await expect(typed).toHaveValue("half a sent");
+
+		// The first guests' table goes to new ones: they get an empty form, not the text typed for the first.
+		await row.getByRole("button", {name: "Guests leave"}).click();
+		await expect(row).toHaveCount(0);
+		const third = `Albrecht ${Date.now()}`;
+		await seatGuests(page, third, 2);
+		await expect(occupiedRow(other, third, 2).getByLabel("Meal or beverage")).toHaveValue("", {timeout: DECIDED});
+	} finally {
+		await other.close();
+	}
 });
 
 test("guests leaving take the table's orders with them", async ({page}) => {

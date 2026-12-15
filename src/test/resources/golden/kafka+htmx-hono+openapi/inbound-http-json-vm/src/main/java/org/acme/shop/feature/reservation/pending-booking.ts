@@ -1,12 +1,15 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
-import {nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
 
 /**
  * The PendingBooking route: one request, by its state.
- * - waiting: polls itself every 2 s, showing how long it waits.
- * - confirmed: no text; it re-fetches the occupied tables once, where the guests now show.
- * - declined: says no table was free; it stops polling, and the next re-fetch of the list drops it.
+ * - waiting: re-fetches itself when the server pushes ReservationConfirmed with its id (the request was decided, either
+ *   way), and every 2 s, which shows how long it waits and catches a signal that got lost. Waiting is state on the
+ *   server, so a reload shows it too.
+ * - confirmed: no text; it re-fetches the occupied tables once, where the guests now show, also after a lost signal.
+ * - declined: says no table was free; the next re-fetch of the list drops it.
+ * Only the waiting row has an `hx-trigger` that repeats, so the swap of a decided one ends the polling.
  */
 export const PendingBooking = (vm: VmOf<"PendingBooking">): HtmlResult => {
 	switch (vm.state) {
@@ -17,8 +20,9 @@ export const PendingBooking = (vm: VmOf<"PendingBooking">): HtmlResult => {
 					class="block"
 					data-booking-state="waiting"
 					hx-get="${nameUrl("PendingBooking", {id: vm.id})}"
-					hx-trigger="every 2s"
-					hx-swap="outerHTML"
+					hx-trigger="every 2s, ${eventName("ReservationConfirmed")}[detail.id=='${vm.id}'] from:body"
+					hx-swap="outerMorph"
+					hx-sync="this:queue last"
 				>${vm.text}</p>
 			`;
 		case "confirmed":
@@ -30,7 +34,7 @@ export const PendingBooking = (vm: VmOf<"PendingBooking">): HtmlResult => {
 					hx-get="${nameUrl("OccupiedTables")}"
 					hx-trigger="load"
 					hx-target="#occupied-tables"
-					hx-swap="outerHTML"
+					hx-swap="outerMorph"
 				></div>
 			`;
 		default:

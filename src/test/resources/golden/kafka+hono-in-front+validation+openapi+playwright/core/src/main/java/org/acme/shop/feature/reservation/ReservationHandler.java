@@ -4,6 +4,7 @@ import org.acme.shop.cross.table.Table;
 import org.acme.shop.cross.table.TableHandler;
 import org.acme.shop.cross.table.TableNotOccupied;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -34,6 +35,9 @@ public class ReservationHandler {
     @Inject
     TableHandler tableHandler;
 
+    @Inject
+    Event<ReservationConfirmed> reservationConfirmed;
+
     /** How long a request waits before it is decided, so the guest sees "waiting" first. */
     @ConfigProperty(name = "restaurant.confirm-delay", defaultValue = "3s")
     Duration confirmDelay;
@@ -62,22 +66,28 @@ public class ReservationHandler {
 
     /**
      * Decides a pending booking: {@link BookingStatus#CONFIRMED} at the smallest free table that fits, else
-     * {@link BookingStatus#DECLINED}. A booking is decided once; deciding it again returns it unchanged.
+     * {@link BookingStatus#DECLINED}. Either way {@link ReservationConfirmed} is fired, after the decision is stored and
+     * outside the lock, so observers may call back. A booking is decided once; deciding it again returns it unchanged
+     * and fires nothing.
      */
-    public synchronized Booking decide(long id) {
-        Booking booking = find(id).orElseThrow(() -> new IllegalArgumentException("no booking " + id));
-        if (booking.status() != BookingStatus.PENDING) {
-            LOG.infof("RESERVATION_ALREADY_DECIDED id=%d status=%s", id, booking.status());
-            return booking;
+    public Booking decide(long id) {
+        Booking decided;
+        synchronized (this) {
+            Booking booking = find(id).orElseThrow(() -> new IllegalArgumentException("no booking " + id));
+            if (booking.status() != BookingStatus.PENDING) {
+                LOG.infof("RESERVATION_ALREADY_DECIDED id=%d status=%s", id, booking.status());
+                return booking;
+            }
+            Optional<Table> table = tableHandler.occupySmallestFree(booking.name(), booking.persons());
+            decided = table
+                .map(t -> new Booking(id, booking.name(), booking.persons(), BookingStatus.CONFIRMED, t.number(),
+                    booking.requestedAt(), Instant.now(), null))
+                .orElseGet(() -> new Booking(id, booking.name(), booking.persons(), BookingStatus.DECLINED, null,
+                    booking.requestedAt(), Instant.now(), null));
+            replace(decided);
         }
-        Optional<Table> table = tableHandler.occupySmallestFree(booking.name(), booking.persons());
-        Booking decided = table
-            .map(t -> new Booking(id, booking.name(), booking.persons(), BookingStatus.CONFIRMED, t.number(),
-                booking.requestedAt(), Instant.now(), null))
-            .orElseGet(() -> new Booking(id, booking.name(), booking.persons(), BookingStatus.DECLINED, null,
-                booking.requestedAt(), Instant.now(), null));
-        replace(decided);
         LOG.infof("RESERVATION_%s id=%d table=%s", decided.status(), id, decided.table());
+        reservationConfirmed.fire(new ReservationConfirmed(id));
         return decided;
     }
 

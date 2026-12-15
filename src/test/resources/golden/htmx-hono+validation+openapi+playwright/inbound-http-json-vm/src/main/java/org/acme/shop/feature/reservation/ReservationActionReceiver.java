@@ -2,6 +2,7 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiEventsSSE;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
@@ -21,8 +22,8 @@ import java.util.Map;
  * A success is 204 plus an HX-Trigger event the affected components re-fetch on. Invalid input is a 400 problem
  * details of type invalid-input from ProblemResponse, one entry per violated field; nothing is swapped, and the
  * form-problems extension shows each violation on its field. A request is only pending at first: the restaurant
- * decides it later and the pending row polls for that, so a declined request is state the row shows, not an error. A
- * table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
+ * decides it later and ReservationEventReceiver pushes that, so a declined request is state the row shows, not an
+ * error. A table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
  * Paths, verbs, form fields and the HX-Trigger events come from ReservationActionContract, generated from
  * inbound-http-json-vm.yaml.
  */
@@ -34,14 +35,19 @@ public class ReservationActionReceiver implements ReservationActionContract {
 	@Inject
 	ReservationHandler reservationHandler;
 
+	@Inject
+	UiEventsSSE uiEventsSSE;
+
 	@Override
 	public Response request(String name, String persons) {
 		LOG.infof("RESERVATION_FORM_RECEIVED name=%s persons=%s", name, persons);
 		return switch (Reservation.parse(name, persons)) {
 			case Reservation reservation -> {
-				reservationHandler.request(reservation);
+				Booking booking = reservationHandler.request(reservation);
+				// The header reaches the page that asked, the push every other open page.
+				uiEventsSSE.broadcast(UiEventName.ReservationAccepted.name(), String.valueOf(booking.id()));
 				yield Response.noContent()
-					.header(HtmxHeaders.HX_TRIGGER, UiEventName.ReservationRequested.name())
+					.header(HtmxHeaders.HX_TRIGGER, UiEventName.ReservationAccepted.name())
 					.build();
 			}
 			case ParsedReservation.Invalid invalid ->

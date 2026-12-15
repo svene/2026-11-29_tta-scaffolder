@@ -1,3 +1,3 @@
 # a literal route URL in hx-get and a literal event name in hx-trigger
 literal route URLs or event names.*hx-get="/uiroute/PendingBookings".*use nameUrl/nameIdUrl
-literal route URLs or event names.*hx-trigger="ReservationRequested from:body, ChannelOpened from:body".*use eventName
+literal route URLs or event names.*hx-trigger="ReservationAccepted from:body, ChannelOpened from:body".*use eventName

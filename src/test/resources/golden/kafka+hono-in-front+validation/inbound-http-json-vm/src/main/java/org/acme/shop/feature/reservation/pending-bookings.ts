@@ -5,8 +5,9 @@ import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
 import {PendingBooking} from "./pending-booking";
 
 /**
- * The PendingBookings route: the requests the restaurant has not decided yet, each polling for its decision.
- * Re-fetches itself when a reservation was requested (HX-Trigger of the request action) and when the channel opens
+ * The PendingBookings route: the requests the restaurant has not decided yet, each waiting for its decision.
+ * Re-fetches itself when a reservation was accepted (HX-Trigger of the request action, and pushed, so the page that
+ * asked fetches twice and every other page once) and when the channel opens
  * (ChannelOpened, so a page catches up on what it missed); a decided request is gone from it then. `hx-sync="this:queue
  * last"` keeps one waiting re-fetch; the swap is `outerMorph`, which keeps the element and with it that re-fetch
  * (`outerHTML` would remove both with the first answer).
@@ -16,7 +17,7 @@ export const PendingBookings = (vm: PendingBookingsVM): HtmlResult => html`
 		id="pending-bookings"
 		class="box"
 		hx-get="${nameUrl("PendingBookings")}"
-		hx-trigger="${eventName("ReservationRequested")} from:body, ${eventName("ChannelOpened")} from:body"
+		hx-trigger="${eventName("ReservationAccepted")} from:body, ${eventName("ChannelOpened")} from:body"
 		hx-swap="outerMorph"
 		hx-sync="this:queue last"
 	>

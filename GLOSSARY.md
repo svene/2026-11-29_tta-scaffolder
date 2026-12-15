@@ -21,7 +21,7 @@ _Avoid_: nav, navigation bar (in prose)
 **Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, which the Front server redirects `/` to (Hono in front), or the page `index.html` loads into `main#app` (htmx + Hono). In the generated projects it is the Restaurant page.
 _Avoid_: home page, start page
 
-**Restaurant page**: The default page of a generated project's HTML UI, from the slices `feature.reservation` and `feature.order`: the reservation form, the waiting requests (each polls itself until it is confirmed with a table or declined) and the occupied tables, each with its order form, its orders and "Guests leave". It stores what it receives.
+**Restaurant page**: The default page of a generated project's HTML UI, from the slices `feature.reservation` and `feature.order`: the reservation form, the waiting requests (each shown until it is confirmed with a table or declined: the server pushes `ReservationConfirmed`, and the row polls in case the signal is lost) and the occupied tables, each with its order form, its orders and "Guests leave". It stores what it receives.
 
 **Tables page**: The second page of a generated project's HTML UI: the five tables, free or occupied, and the reservation history with times.
 

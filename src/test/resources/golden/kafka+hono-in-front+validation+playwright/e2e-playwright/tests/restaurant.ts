@@ -7,7 +7,7 @@ import {expect, Locator, Page} from "@playwright/test";
 /** The Page URL of UiPage.Restaurant, the default page. */
 export const restaurantURL = "/restaurant";
 
-/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the waiting row notices within 2 s. */
+/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the server pushes ReservationConfirmed. */
 export const DECIDED = 15_000;
 
 export type PageName = "Restaurant" | "Tables" | "Kitchen";

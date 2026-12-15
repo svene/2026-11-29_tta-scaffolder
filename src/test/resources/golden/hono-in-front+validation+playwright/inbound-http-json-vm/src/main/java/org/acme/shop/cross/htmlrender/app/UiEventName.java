@@ -7,7 +7,10 @@ package org.acme.shop.cross.htmlrender.app;
  * {@code eventName(...)} from app/api.ts and a renamed event breaks {@code tsc --noEmit}.
  */
 public enum UiEventName {
-    ReservationRequested,
+    /** A request was stored, still pending: in HX-Trigger for the acting page, and pushed for every other one. */
+    ReservationAccepted,
+    /** Pushed over server-sent events (see ReservationEventReceiver) once a request is decided, also when declined. */
+    ReservationConfirmed,
     GuestsLeft,
     OrderPlaced,
     /** Fired by the browser (hx-ui-events) each time /ui-events opens, the first time included: components catch up. */

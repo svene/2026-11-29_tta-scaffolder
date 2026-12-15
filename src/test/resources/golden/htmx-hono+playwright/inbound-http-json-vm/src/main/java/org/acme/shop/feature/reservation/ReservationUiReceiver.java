@@ -59,7 +59,7 @@ public class ReservationUiReceiver implements UiRouteSource {
 	}
 
 	private OccupiedTablesVM occupied() {
-		return OccupiedTablesVM.of(tableHandler.tables());
+		return OccupiedTablesVM.of(reservationHandler.bookings(), tableHandler.tables());
 	}
 
 	private TablesPageVM tables() {

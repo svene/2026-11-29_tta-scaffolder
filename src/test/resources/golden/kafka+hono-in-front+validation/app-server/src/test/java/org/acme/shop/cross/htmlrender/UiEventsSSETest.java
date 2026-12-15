@@ -7,14 +7,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -35,43 +28,17 @@ class UiEventsSSETest {
 
 	@Test
 	void streams_ui_events_with_the_id_in_the_data_and_a_heartbeat() throws Exception {
-		HttpRequest request = HttpRequest.newBuilder(channel).header("Accept", "text/event-stream").build();
-		HttpResponse<Stream<String>> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofLines());
-		// The lines of messages, without the blank separators; the heartbeat comments (":") are only counted, since one
-		// can arrive between any two messages.
-		BlockingQueue<String> lines = new LinkedBlockingQueue<>();
-		AtomicInteger heartbeats = new AtomicInteger();
-		Thread reader = Thread.startVirtualThread(() -> response.body().forEach(line -> {
-			if (line.equals(":")) {
-				heartbeats.incrementAndGet();
-			} else if (!line.isEmpty()) {
-				lines.add(line);
-			}
-		}));
-		try {
-			assertThat(response.statusCode()).isEqualTo(200);
-			assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(type -> assertThat(type).startsWith("text/event-stream"));
-			assertThat(next(lines)).as("the stream is open").isEqualTo(": open");
+		try (UiEventStream stream = UiEventStream.open(channel)) {
+			assertThat(stream.response().headers().firstValue("Content-Type")).hasValueSatisfying(type -> assertThat(type).startsWith("text/event-stream"));
 
 			uiEvents.broadcast("OrderPlaced", "4711");
-			assertThat(next(lines)).isEqualTo("event: OrderPlaced");
-			assertThat(next(lines)).as("the id is in the data").isEqualTo("data: {\"id\":\"4711\"}");
+			assertThat(stream.dataOf("OrderPlaced")).as("the id is in the data").isEqualTo("data: {\"id\":\"4711\"}");
 
 			uiEvents.broadcast("GuestsLeft");
-			assertThat(next(lines)).isEqualTo("event: GuestsLeft");
-			assertThat(next(lines)).as("without an id").isEqualTo("data: {}");
+			assertThat(stream.dataOf("GuestsLeft")).as("without an id").isEqualTo("data: {}");
 
-			await().atMost(10, TimeUnit.SECONDS).untilAtomic(heartbeats, org.hamcrest.Matchers.greaterThanOrEqualTo(1));
-			assertThat(lines).as("no SSE id: field, which would stick to every later message").noneMatch(line -> line.startsWith("id:"));
-		} finally {
-			response.body().close();
-			reader.interrupt();
+			await().atMost(10, TimeUnit.SECONDS).untilAtomic(stream.heartbeats(), org.hamcrest.Matchers.greaterThanOrEqualTo(1));
+			assertThat(stream.lines()).as("no SSE id: field, which would stick to every later message").noneMatch(line -> line.startsWith("id:"));
 		}
-	}
-
-	private static String next(BlockingQueue<String> lines) throws InterruptedException {
-		String line = lines.poll(10, TimeUnit.SECONDS);
-		assertThat(line).as("a line of the stream within 10 s").isNotNull();
-		return line;
 	}
 }

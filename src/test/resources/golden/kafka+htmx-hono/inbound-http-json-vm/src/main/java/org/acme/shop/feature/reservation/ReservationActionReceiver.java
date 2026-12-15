@@ -2,6 +2,7 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiEventsSSE;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
@@ -29,8 +30,8 @@ import java.util.Map;
  * here fed by a form. A success is 204 plus an HX-Trigger event the affected components re-fetch on. Invalid input is
  * a 400 with problem details of the type {@code invalid-input} from {@link ProblemResponse}; the browser's
  * form-problems extension shows each violation on its field, and nothing is swapped. A request is only pending at
- * first: the restaurant decides it later and the pending row polls for that, so a declined request is state the row
- * shows, not an error. A table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown
+ * first: the restaurant decides it later and ReservationEventReceiver pushes that, so a declined request is state the
+ * row shows, not an error. A table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown
  * table is a 404.
  */
 @RunOnVirtualThread
@@ -42,6 +43,9 @@ public class ReservationActionReceiver {
 	@Inject
 	ReservationHandler reservationHandler;
 
+	@Inject
+	UiEventsSSE uiEventsSSE;
+
 	@POST
 	@Path("reservations")
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -52,9 +56,11 @@ public class ReservationActionReceiver {
 		if (!violations.isEmpty()) {
 			return ProblemResponse.invalidInput(LOG, "RESERVATION_FORM_INVALID", violations);
 		}
-		reservationHandler.request(new Reservation(name, Integer.parseInt(persons.strip())));
+		Booking booking = reservationHandler.request(new Reservation(name, Integer.parseInt(persons.strip())));
+		// The header reaches the page that asked, the push every other open page.
+		uiEventsSSE.broadcast(UiEventName.ReservationAccepted.name(), String.valueOf(booking.id()));
 		return Response.noContent()
-			.header(HtmxHeaders.HX_TRIGGER, UiEventName.ReservationRequested.name())
+			.header(HtmxHeaders.HX_TRIGGER, UiEventName.ReservationAccepted.name())
 			.build();
 	}
 

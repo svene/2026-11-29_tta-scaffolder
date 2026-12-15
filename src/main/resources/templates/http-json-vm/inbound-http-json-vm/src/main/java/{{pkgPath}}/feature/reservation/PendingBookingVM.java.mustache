@@ -5,7 +5,7 @@ import java.time.Instant;
 
 /**
  * View model of the PendingBooking route: one request and its {@code state}, {@code waiting}, {@code confirmed} or
- * {@code declined}. While waiting the row polls itself; once decided it stops: a confirmed request re-fetches the
+ * {@code declined}. While waiting the row re-fetches itself; once decided it stops: a confirmed request re-fetches the
  * occupied tables, a declined one shows why. {@code text} is what the row shows.
  */
 public record PendingBookingVM(long id, String state, String text) {
