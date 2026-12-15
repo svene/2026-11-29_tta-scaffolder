@@ -2,6 +2,7 @@ package org.acme.shop.feature.order;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiEventsSSE;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
@@ -27,7 +28,8 @@ import java.util.Map;
 /**
  * The order slice's mutation, for the htmx UI: the guests at a table order a meal or a beverage, which OrderHandler
  * publishes to Kafka; the kitchen has it once it comes back (OrderReceived, pushed over server-sent events).
- * A success is 204 plus an HX-Trigger event the table's form and the order lists re-fetch on. The form is checked
+ * A success is 204 plus an HX-Trigger event the table's form and the order lists re-fetch on, and the same event
+ * pushed to every other open page. The form is checked
  * first: invalid input is a 400 with problem details of the type {@code invalid-input} from {@link ProblemResponse};
  * the browser's form-problems extension shows each violation on its field, and nothing is swapped. A table nobody sits
  * at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
@@ -41,6 +43,9 @@ public class OrderActionReceiver {
 	@Inject
 	OrderHandler orderHandler;
 
+	@Inject
+	UiEventsSSE uiEventsSSE;
+
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 	@Produces(MediaType.APPLICATION_JSON)
@@ -50,7 +55,9 @@ public class OrderActionReceiver {
 		if (!violations.isEmpty()) {
 			return ProblemResponse.invalidInput(LOG, "ORDER_FORM_INVALID", violations);
 		}
-		orderHandler.place(number, new Order(item, Integer.parseInt(quantity.strip())));
+		PlacedOrder placed = orderHandler.place(number, new Order(item, Integer.parseInt(quantity.strip())));
+		// The header reaches the page that asked, the push every other open page.
+		uiEventsSSE.broadcast(UiEventName.OrderPlaced.name(), String.valueOf(placed.id()));
 		return Response.noContent()
 			.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderPlaced.name())
 			.build();

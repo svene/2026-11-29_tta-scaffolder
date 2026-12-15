@@ -2,6 +2,7 @@ package org.acme.shop.feature.order;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.htmlrender.infra.UiEventsSSE;
 import org.acme.shop.cross.problem.ProblemResponse;
 import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
@@ -39,6 +40,9 @@ public class OrderActionReceiver {
 	@Inject
 	OrderHandler orderHandler;
 
+	@Inject
+	UiEventsSSE uiEventsSSE;
+
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 	// No @Produces: the browser's Accept (htmx sends text/html) reaches this method unchanged through the Front
@@ -47,7 +51,9 @@ public class OrderActionReceiver {
 		LOG.infof("ORDER_FORM_RECEIVED table=%d item=%s quantity=%s", number, item, quantity);
 		return switch (Order.parse(item, quantity)) {
 			case Order order -> {
-				orderHandler.place(number, order);
+				PlacedOrder placed = orderHandler.place(number, order);
+				// The header reaches the page that asked, the push every other open page.
+				uiEventsSSE.broadcast(UiEventName.OrderPlaced.name(), String.valueOf(placed.id()));
 				yield Response.noContent()
 					.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderPlaced.name())
 					.build();

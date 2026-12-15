@@ -4,7 +4,7 @@ import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
 
 /**
  * The TableOrderList route: one table's orders, "2× Pasta in the kitchen". Re-fetches itself when an order was placed
- * (HX-Trigger of the place action), when the kitchen received one (OrderReceived, pushed over server-sent events;
+ * (HX-Trigger of the place action, pushed to the other pages), when the kitchen received one (OrderReceived, pushed over server-sent events;
  * hx-ui-events turns it into an event on document.body) and when the channel opens (ChannelOpened, so a page catches
  * up on what it missed).
  * Several of these can come close together: `hx-sync="this:queue last"` keeps one waiting re-fetch, with the values of

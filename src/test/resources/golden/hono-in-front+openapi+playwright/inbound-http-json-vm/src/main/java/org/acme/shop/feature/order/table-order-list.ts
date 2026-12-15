@@ -4,7 +4,7 @@ import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
 
 /**
  * The TableOrderList route: one table's orders, "2× Pasta in the kitchen". Re-fetches itself when an order was placed
- * (HX-Trigger of the place action) and when the channel opens (ChannelOpened, so a page catches up on what it missed).
+ * (HX-Trigger of the place action, pushed to the other pages) and when the channel opens (ChannelOpened, so a page catches up on what it missed).
  * Several of these can come close together: `hx-sync="this:queue last"` keeps one waiting re-fetch, with the values of
  * the latest event, instead of the first one's.
  * The swap is `outerMorph`, not `outerHTML`: morphing keeps the element, and with it the re-fetch waiting in its
