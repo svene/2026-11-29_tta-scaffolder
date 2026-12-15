@@ -3,6 +3,7 @@ package {{package}}.feature.order;
 
 import {{package}}.cross.htmlrender.app.UiEventName;
 import {{package}}.cross.htmlrender.infra.HtmxHeaders;
+import {{package}}.cross.htmlrender.infra.UiEventsSSE;
 import {{package}}.cross.problem.ProblemResponse;
 import {{package}}.cross.problem.ProblemType;
 import {{package}}.cross.table.TableNotOccupied;
@@ -65,6 +66,9 @@ public class OrderActionReceiver implements OrderActionContract {
 	@Inject
 	OrderHandler orderHandler;
 
+	@Inject
+	UiEventsSSE uiEventsSSE;
+
 {{^openapi}}
 	@POST
 	@Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -84,7 +88,9 @@ public class OrderActionReceiver implements OrderActionContract {
 		LOG.infof("ORDER_FORM_RECEIVED table=%d item=%s quantity=%s", number, item, quantity);
 		return switch (Order.parse(item, quantity)) {
 			case Order order -> {
-				orderHandler.place(number, order);
+				PlacedOrder placed = orderHandler.place(number, order);
+				// The header reaches the page that asked, the push every other open page.
+				uiEventsSSE.broadcast(UiEventName.OrderPlaced.name(), String.valueOf(placed.id()));
 				yield Response.noContent()
 					.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderPlaced.name())
 					.build();

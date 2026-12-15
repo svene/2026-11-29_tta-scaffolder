@@ -30,6 +30,14 @@ shows how this project realises them.
 - **Config:** `app-server/src/main/resources/application.properties` (`mp.messaging.outgoing.orders-out.*`,
   `mp.messaging.incoming.orders-in.*`). Dev Services creates topic `orders` up front, and dev and test read from the
   earliest offset, so a message sent before the consumer joined is not lost.
+- **Every replica gets every push (limit):** `orders-in` is on one consumer group, so each message goes to one replica:
+  the one that moves the order to the kitchen and fires `OrderReceived`, which that replica broadcasts on `/ui-events`.
+  Pages open on other replicas do not hear it. This project does not fan out: the orders live in memory of one replica
+  anyway. With a shared store, keep `orders-in` on the shared group (one replica processes each message) and read the
+  topic a second time on a group per replica, only to broadcast
+  ([Server push with Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/server-push/quarkus.md#fan-out-across-replicas)):
+  `mp.messaging.incoming.orders-ui-in.group.id=${quarkus.uuid}` and `auto.offset.reset=latest`. Broadcast only once
+  the processing replica has stored the new status, or the re-fetch shows "sent" again.
 - **Dead-letter topic:** messages that cannot be deserialized go to `orders-dlq` (`failure-strategy=dead-letter-queue`,
   `fail-on-deserialization-failure=false`); a bad message never stops the channel. A message whose retries run out
   goes there too: this is the standard dead-letter queue, not fail-stop. When to choose which:

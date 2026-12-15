@@ -70,6 +70,8 @@ public class ReservationActionReceiver {
 	public Response leave(@PathParam("number") int number) {
 		LOG.infof("GUESTS_LEAVE_RECEIVED table=%d", number);
 		reservationHandler.leave(number);
+		// The header reaches the page that asked, the push every other open page.
+		uiEventsSSE.broadcast(UiEventName.GuestsLeft.name());
 		return Response.noContent()
 			.header(HtmxHeaders.HX_TRIGGER, UiEventName.GuestsLeft.name())
 			.build();

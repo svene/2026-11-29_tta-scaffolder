@@ -103,3 +103,28 @@ test("guests leaving take the table's orders with them", async ({page}) => {
 	await expect(page.locator("#kitchen-orders")).toContainText("No orders yet.");
 	await expect(page.locator("#kitchen-orders tr").filter({hasText: item})).toHaveCount(0);
 });
+
+test("another page shows an order and the guests leaving without a reload", async ({context, page}) => {
+	const item = `salad ${Date.now()}`;
+	const {row} = await seatGuests(page, `Neumann ${Date.now()}`, 2);
+	const other = await context.newPage();
+	try {
+		await openRestaurant(other);
+		await openPage(other, "Kitchen"); // the menu swaps the page: no navigation, one channel
+		const kitchen = other.locator("#kitchen-orders tr").filter({hasText: item});
+		await expect(kitchen).toHaveCount(0);
+
+		await row.getByLabel("Meal or beverage").fill(item);
+		await row.getByLabel("Quantity").fill("3");
+		await row.getByRole("button", {name: "Send to kitchen"}).click();
+		// Pushed twice: OrderPlaced shows the order as "sent" (or already received, if the broker was faster), then
+		// OrderReceived turns it into "in the kitchen".
+		await expect(kitchen).toContainText(`3× ${item}`, {timeout: DECIDED});
+		await expect(kitchen).toContainText("in the kitchen", {timeout: 30_000});
+
+		await row.getByRole("button", {name: "Guests leave"}).click();
+		await expect(kitchen).toHaveCount(0, {timeout: DECIDED});
+	} finally {
+		await other.close();
+	}
+});
