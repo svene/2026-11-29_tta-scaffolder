@@ -58,8 +58,9 @@ function rebuild(page: Page): () => Promise<void> {
 	};
 }
 
-/** The mark of mark() is gone: the page was reloaded. */
-const reloaded = async (page: Page) => !(await page.evaluate(() => (window as any).__marked ?? false));
+/** The mark of mark() is gone: the page was reloaded. A page that is navigating right now has no context to ask: it is reloading. */
+const reloaded = async (page: Page) =>
+	page.evaluate(() => !((window as any).__marked ?? false)).catch((e: Error) => /context was destroyed|navigation/.test(e.message));
 
 test("the page reloads when the browser bundle is rebuilt", async ({page}) => {
 	test.skip(mode !== "dev", "only the dev profile sends DevReload");
