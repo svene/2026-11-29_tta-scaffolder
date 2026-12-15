@@ -1,0 +1,2 @@
+# hx-hono.ts overwrites the Accept header of the push channel's connect, so /ui-events answers 406
+no longer keeps text/event-stream in the Accept header

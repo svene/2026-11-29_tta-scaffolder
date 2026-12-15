@@ -1,13 +1,16 @@
 package org.acme.shop.cross.htmlrender.app;
 
 /**
- * The events the action receivers send in {@code HX-Trigger}, as Java constants. The spec's {@code HX-Trigger} enums
- * (inbound-http-json-vm.yaml) are the source of truth: templates name events through {@code eventName(...)} from
- * infra/spec.ts, the contract tests check every header an action receiver sends against the enum, and
- * WireTypeStructureTest checks these constants against the enums.
+ * The events the action receivers send in {@code HX-Trigger} or the server pushes over {@code /ui-events} (or the
+ * browser fires itself: {@code ChannelOpened}), as Java constants. The spec (inbound-http-json-vm.yaml) is the source
+ * of truth: its {@code HX-Trigger} enums and the {@code UiPushEvent} enum. Templates name events through
+ * {@code eventName(...)} from infra/spec.ts, the contract tests check every header an action receiver sends against
+ * the enum, and WireTypeStructureTest checks these constants against both.
  */
 public enum UiEventName {
     ReservationRequested,
     GuestsLeft,
     OrderPlaced,
+    /** Fired by the browser (hx-ui-events) each time /ui-events opens, the first time included: components catch up. */
+    ChannelOpened,
 }

@@ -472,10 +472,11 @@ components:
           type: string
     UiPushEvent:
       description: |
-        Every event the server pushes over server-sent events (`/ui-events`, outside this spec) instead of an
-        `HX-Trigger` header; templates listen for it like for an HX-Trigger event.
+        Every event that does not come in an `HX-Trigger` header: the server pushes it over server-sent events
+        (`/ui-events`, outside this spec), or the browser fires it itself (`ChannelOpened`, on every opening of the
+        channel). Templates listen for it like for an HX-Trigger event.
       type: string
-      enum: [OrderReceived]
+      enum: [ChannelOpened, OrderReceived]
     ProblemDetail:
       type: object
       required: [type, title, status]

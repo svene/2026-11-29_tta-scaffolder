@@ -5,16 +5,19 @@ import {PendingBooking} from "./pending-booking";
 
 /**
  * The PendingBookings route: the requests the restaurant has not decided yet, each polling for its decision.
- * Re-fetches itself when a reservation was requested (HX-Trigger of the request action); a decided request is gone
- * from it then.
+ * Re-fetches itself when a reservation was requested (HX-Trigger of the request action) and when the channel opens
+ * (ChannelOpened, so a page catches up on what it missed); a decided request is gone from it then. `hx-sync="this:queue
+ * last"` keeps one waiting re-fetch; the swap is `outerMorph`, which keeps the element and with it that re-fetch
+ * (`outerHTML` would remove both with the first answer).
  */
 export const PendingBookings = (vm: VmOf<"PendingBookings">): HtmlResult => html`
 	<div
 		id="pending-bookings"
 		class="box"
 		hx-get="${nameUrl("PendingBookings")}"
-		hx-trigger="${eventName("ReservationRequested")} from:body"
-		hx-swap="outerHTML"
+		hx-trigger="${eventName("ReservationRequested")} from:body, ${eventName("ChannelOpened")} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
 	>
 		${vm.items.length
 			? vm.items.map((item) => PendingBooking(item))

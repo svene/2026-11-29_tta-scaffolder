@@ -1,10 +1,5 @@
 {{#openapi}}
-{{^kafka}}
-import type { paths } from "../generated/types/api";
-{{/kafka}}
-{{#kafka}}
 import type { components, paths } from "../generated/types/api";
-{{/kafka}}
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Op<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
@@ -41,10 +36,10 @@ export const nameUrl = <R extends UiRouteName>(route: R, ...q: [QueryOf<R>] exte
 /** A header's enum, required or optional; unknown is what the headers' index signature gives when it is absent. */
 type Present<T> = unknown extends T ? never : Exclude<T, undefined>;
 
-/** Event names, from the HX-Trigger header enums{{#kafka}} and the UiPushEvent enum (events pushed over server-sent events){{/kafka}}. */
+/** Event names, from the HX-Trigger header enums and the UiPushEvent enum (events pushed over server-sent events). */
 type Trig<O> = O extends { responses: infer R }
   ? { [S in keyof R]: R[S] extends { headers: { "HX-Trigger"?: infer T } } ? Present<T> : never }[keyof R] : never;
-export type UiEventName = Trig<Ops>{{#kafka}} | components["schemas"]["UiPushEvent"]{{/kafka}};
+export type UiEventName = Trig<Ops> | components["schemas"]["UiPushEvent"];
 export const eventName = <E extends UiEventName>(e: E) => e;
 {{#honoInFront}}
 

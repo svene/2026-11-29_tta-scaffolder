@@ -1,4 +1,4 @@
-import type { paths } from "../generated/types/api";
+import type { components, paths } from "../generated/types/api";
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Op<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
@@ -35,10 +35,10 @@ export const nameUrl = <R extends UiRouteName>(route: R, ...q: [QueryOf<R>] exte
 /** A header's enum, required or optional; unknown is what the headers' index signature gives when it is absent. */
 type Present<T> = unknown extends T ? never : Exclude<T, undefined>;
 
-/** Event names, from the HX-Trigger header enums. */
+/** Event names, from the HX-Trigger header enums and the UiPushEvent enum (events pushed over server-sent events). */
 type Trig<O> = O extends { responses: infer R }
   ? { [S in keyof R]: R[S] extends { headers: { "HX-Trigger"?: infer T } } ? Present<T> : never }[keyof R] : never;
-export type UiEventName = Trig<Ops>;
+export type UiEventName = Trig<Ops> | components["schemas"]["UiPushEvent"];
 export const eventName = <E extends UiEventName>(e: E) => e;
 
 /** Page URLs an Action redirects to, from the HX-Redirect header enums. */

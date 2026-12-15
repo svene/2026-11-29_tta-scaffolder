@@ -44,6 +44,11 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
     </dependency>
+    <!-- UiEventsSSE (/ui-events); the Front server passes the stream through -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-reactive-routes</artifactId>
+    </dependency>
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
     <dependency>
