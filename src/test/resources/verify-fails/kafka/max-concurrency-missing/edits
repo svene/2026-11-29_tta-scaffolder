@@ -1,0 +1,2 @@
+@@ app-server/src/main/resources/application.properties
+-smallrye.messaging.worker.<virtual-thread>.max-concurrency=1

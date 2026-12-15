@@ -2,6 +2,7 @@ package org.acme.shop.feature.order;
 
 import org.acme.shop.cross.table.TableHandler;
 import org.acme.shop.cross.table.UnknownTable;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
@@ -12,6 +13,7 @@ import jakarta.ws.rs.core.Response;
  * unknown table is a 404. Paths, verbs, parameters and media types come from OrderUiContract, generated from
  * inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class OrderUiReceiver implements OrderUiContract {
 
 	@Inject

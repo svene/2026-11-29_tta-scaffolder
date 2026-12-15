@@ -34,4 +34,5 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 
 - [Triptych concepts](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/README.md)
 - [Hexagonal → Triptych naming](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/coming-from-hexagonal.md)
+- [Virtual threads](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md): every blocking entry point (REST Receivers) is `@RunOnVirtualThread`, nothing is `@Blocking`; `ArchitectureTest` checks both
 - [Input validation](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/validation/README.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape

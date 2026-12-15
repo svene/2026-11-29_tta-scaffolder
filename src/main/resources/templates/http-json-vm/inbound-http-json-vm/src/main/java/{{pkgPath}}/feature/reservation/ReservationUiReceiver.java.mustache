@@ -5,6 +5,9 @@ import {{package}}.cross.htmlrender.app.UiRouteName;
 import {{package}}.cross.htmlrender.infra.UiRouteSource;
 {{/openapi}}
 import {{package}}.cross.table.TableHandler;
+{{#openapi}}
+import io.smallrye.common.annotation.RunOnVirtualThread;
+{{/openapi}}
 {{^openapi}}
 import jakarta.enterprise.context.ApplicationScoped;
 {{/openapi}}
@@ -36,6 +39,7 @@ public class ReservationUiReceiver implements UiRouteSource {
  * Read only. PendingBooking names its request with the query parameter {@code id}; an unknown id is a 404. Paths,
  * verbs, parameters and media types come from ReservationUiContract, generated from inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class ReservationUiReceiver implements ReservationUiContract {
 {{/openapi}}
 

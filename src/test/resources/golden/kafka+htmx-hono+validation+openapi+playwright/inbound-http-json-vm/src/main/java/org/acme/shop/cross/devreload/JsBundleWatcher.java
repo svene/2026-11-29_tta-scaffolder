@@ -3,6 +3,7 @@ package org.acme.shop.cross.devreload;
 import io.quarkus.arc.profile.IfBuildProfile;
 import io.quarkus.runtime.Startup;
 import io.quarkus.scheduler.Scheduled;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -34,6 +35,7 @@ public class JsBundleWatcher {
 	private long lastModified = -1;
 
 	@Scheduled(every = "1s")
+	@RunOnVirtualThread
 	void checkBundle() throws IOException {
 		if (!Files.exists(Path.of(bundle))) return;
 		long current = Files.getLastModifiedTime(Path.of(bundle)).toMillis();

@@ -1,0 +1,3 @@
+# A REST Receiver without the annotation: the thread rule fails, naming the method.
+entry_points_run_on_virtual_threads
+TableReceiver\.tables

@@ -1,0 +1,5 @@
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/cross/table/TableReceiver.java
+-import io.smallrye.common.annotation.RunOnVirtualThread;
+
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/cross/table/TableReceiver.java
+-@RunOnVirtualThread

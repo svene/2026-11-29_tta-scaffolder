@@ -2,7 +2,7 @@ package org.acme.shop.feature.order;
 
 import org.acme.shop.cross.messaging.UnprocessableMessageException;
 import org.acme.shop.cross.validation.FieldViolation;
-import io.smallrye.reactive.messaging.annotations.Blocking;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.faulttolerance.Retry;
@@ -33,7 +33,7 @@ public class OrderMessageReceiver {
     OrderHandler orderHandler;
 
     @Incoming("orders-in")
-    @Blocking
+    @RunOnVirtualThread
     @Retry(maxRetries = 3, delay = 1, delayUnit = ChronoUnit.SECONDS, abortOn = UnprocessableMessageException.class)
     public void receive(OrderMessage message) {
         LOG.infof("ORDER_RECEIVED %s", message == null ? "null payload (tombstone)" : message);

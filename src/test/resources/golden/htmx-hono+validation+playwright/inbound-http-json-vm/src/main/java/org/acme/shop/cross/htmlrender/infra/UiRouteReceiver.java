@@ -1,6 +1,7 @@
 package org.acme.shop.cross.htmlrender.infra;
 
 import io.quarkus.runtime.StartupEvent;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
@@ -28,6 +29,7 @@ import java.util.function.Function;
  * <p>
  * The table is built at startup; a route served twice or not at all fails the boot (and AppServerBootTest).
  */
+@RunOnVirtualThread
 @Path("/uiroute")
 public class UiRouteReceiver {
 

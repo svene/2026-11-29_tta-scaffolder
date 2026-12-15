@@ -7,6 +7,7 @@ import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
@@ -26,6 +27,7 @@ import java.util.Map;
  * {@code table-not-occupied}, an unknown table a 404.
  * The paths, verbs and media types come from {@link ReservationContract}, generated from the spec.
  */
+@RunOnVirtualThread
 public class ReservationReceiver implements ReservationContract {
 
     private static final Logger LOG = Logger.getLogger(ReservationReceiver.class);

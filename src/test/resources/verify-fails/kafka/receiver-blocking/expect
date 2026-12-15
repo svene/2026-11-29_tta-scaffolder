@@ -1,0 +1,3 @@
+# @Blocking in place of @RunOnVirtualThread: the worker thread rule fails, naming the method.
+nothing_runs_on_platform_worker_threads
+OrderMessageReceiver\.receive

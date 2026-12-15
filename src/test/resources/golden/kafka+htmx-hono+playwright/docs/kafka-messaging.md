@@ -18,13 +18,15 @@ shows how this project realises them.
   modules do not depend on each other, so it cannot reuse `OrderMessage` from `inbound-kafka`; the JSON shape is the same.
 - **Inbound:** `inbound-kafka` holds `OrderMessageReceiver`, which consumes topic `orders` (channel `orders-in`) with
   `@Incoming` and hands the order's id to `OrderHandler.receive`.
-- **Threads:** the Receiver is `@Blocking`, so it runs on a platform worker thread, one message at a time and in
-  order. This project does not adopt the
-  [virtual-threads Technique](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md),
-  which would put every blocking entry point on a virtual thread (`@RunOnVirtualThread`, Java 24 or later) and cap
-  each Kafka channel at one message at a time
+- **Threads:** the Receiver is `@RunOnVirtualThread`, as every blocking entry point of this project is, so a
+  `@Retry` that waits holds no platform thread
+  ([virtual-threads Technique](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md)).
+  SmallRye would then process a channel's messages concurrently and out of order;
+  `smallrye.messaging.worker.<virtual-thread>.max-concurrency=1` keeps them one at a time and in order, for each
+  Receiver method on its own
   ([with Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/quarkus.md#kafka)).
-  Adopting it means replacing `@Blocking` everywhere and `KafkaConventionsTest.retried_consumers_are_blocking`.
+  `OrderMessageReceiverTest` checks the order; `ArchitectureTest` fails the build when an entry point lacks
+  `@RunOnVirtualThread` or a method is `@Blocking`.
 - **Config:** `app-server/src/main/resources/application.properties` (`mp.messaging.outgoing.orders-out.*`,
   `mp.messaging.incoming.orders-in.*`). Dev Services creates topic `orders` up front, and dev and test read from the
   earliest offset, so a message sent before the consumer joined is not lost.
@@ -45,7 +47,7 @@ shows how this project realises them.
   plain `KafkaConsumer` to check the JSON. `OrderMessageReceiverTest` plays a foreign producer (see below); it switches
   publishing off with `QuarkusMock`, so an order stays `SENT` until the test's own message names it.
 - **Conventions:** `KafkaConventionsTest` in `app-server` fails the build when a consumer lacks the dead-letter
-  config or `earliest` in dev and test, a `@Retry` consumer is not `@Blocking`, a broker address hides Dev Services, a class other than an outbound
+  config or `earliest` in dev and test, a broker address hides Dev Services, a class other than an outbound
   `*Service` sends, core uses a Kafka type, a message type comes from another module, or this guide loses its README
   link. Each failure message says what to change.
 
