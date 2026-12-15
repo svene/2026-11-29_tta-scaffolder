@@ -200,6 +200,36 @@ describe("Page URL", () => {
 	});
 });
 
+describe("a Page URL and the Actions under its path", () => {
+	/*
+	 * A page is a GET of exactly its path; an Action under it (POST /tables/3/leave next to GET /tables) differs in
+	 * method or in depth, so Hono's page route must not capture it: it goes to Quarkus verbatim.
+	 */
+	for (const p of pageList) {
+		test(`${p.path}: a POST, a deeper path and a trailing slash go to Quarkus, not to the page`, async () => {
+			for (const [method, path] of [["POST", p.path], ["POST", `${p.path}/3/leave`], ["POST", `${p.path}/3/orders`], ["GET", `${p.path}/3/leave`]] as const) {
+				seen.length = 0;
+				const res = await fetch(`${base}${path}`, {method, body: method === "POST" ? "item=Pasta&quantity=2" : undefined});
+				assert.equal(res.status, 201, `${method} ${path}`);
+				assert.equal(seen.length, 1, `${method} ${path}`);
+				assert.equal(last().method, method);
+				assert.equal(last().url, path);
+				assert.match(res.headers.get("content-type") ?? "", /application\/json/);
+			}
+		});
+	}
+
+	test("a GET of a page path is answered by the Front server, one envelope request per route", async () => {
+		for (const p of pageList) {
+			seen.length = 0;
+			const res = await fetch(`${base}${p.path}`);
+			assert.match(res.headers.get("content-type") ?? "", /text\/html/, p.path);
+			assert.equal(seen.length, p.routes.length, p.path);
+			for (const s of seen) assert.match(s.url, /^\/uiroute\//, p.path);
+		}
+	});
+});
+
 describe("/uiroute/:name", () => {
 	test("answers the rendered HTML of the envelope, with the request's query", async () => {
 		const res = await fetch(`${base}/uiroute/${page.routes[0]!.name}?id=7`, {headers: {"HX-Request": "true"}});

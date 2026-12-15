@@ -81,11 +81,17 @@
           <generateApiDocumentation>false</generateApiDocumentation>
           <schemaMappings>
             ReservationRequest={{package}}.feature.reservation.ReservationRequest,
-            ReservationAcceptance={{package}}.feature.reservation.ReservationAcceptance,
+            BookingJson={{package}}.feature.reservation.BookingJson,
+            TableJson={{package}}.cross.table.TableJson,
+            OrderRequest={{package}}.feature.order.OrderRequest,
+            PlacedOrderJson={{package}}.feature.order.PlacedOrderJson,
             ProblemDetail={{package}}.cross.problem.ProblemDetail,
-            InvalidInputProblem={{package}}.cross.problem.ProblemDetail
+            InvalidInputProblem={{package}}.cross.problem.ProblemDetail,
+            TableNotOccupiedProblem={{package}}.cross.problem.ProblemDetail
           </schemaMappings>
-          <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+          <!-- Scalars in a request body are text, so a wrong type reaches validation as a violation. A path parameter
+               with a format keeps its type (int32 here; int64 is Long anyway): RESTEasy answers 404 for a non-number. -->
+          <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer,integer+int32=Integer</typeMappings>
           <configOptions>
             <interfaceOnly>true</interfaceOnly>
             <returnResponse>true</returnResponse>
@@ -106,6 +112,26 @@
             <configuration>
               <apisToGenerate>Reservation</apisToGenerate>
               <apiPackage>{{package}}.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Order</apisToGenerate>
+              <apiPackage>{{package}}.feature.order</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-table</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Table</apisToGenerate>
+              <apiPackage>{{package}}.cross.table</apiPackage>
             </configuration>
           </execution>
         </executions>

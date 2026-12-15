@@ -1,0 +1,63 @@
+import {expect, test} from "@playwright/test";
+import {freeAllTables, heading, openPage, seatGuests} from "./restaurant";
+
+// The orders, from the order slice of the htmx-hono UI: an order is placed at an occupied table, listed at the table
+// and on the Kitchen page, and goes with the guests when they leave.
+// Without Kafka an order is "in the kitchen" at once.
+// Delete this spec with feature.order.
+
+// The tables are shared by every test: each starts with all of them free, so without orders, on the Restaurant page.
+test.beforeEach(async ({page}) => {
+	await freeAllTables(page);
+});
+
+test("the Kitchen page shows no order while nobody ordered", async ({page}) => {
+	await openPage(page, "Kitchen");
+	await expect(heading(page, "Kitchen")).toBeVisible();
+	await expect(page.locator("#kitchen-orders")).toContainText("No orders yet.");
+});
+
+test("a field the server rejects shows its problem detail on the order form", async ({page}) => {
+	const {row} = await seatGuests(page, `Lang ${Date.now()}`, 2);
+	await row.getByLabel("Meal or beverage").fill("   "); // passes `required`; only the server knows it is blank
+	await row.getByLabel("Quantity").fill("2");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	const item = row.getByLabel("Meal or beverage");
+	await expect.poll(() => item.evaluate((e: HTMLInputElement) => e.validationMessage)).toBe("must not be blank");
+	await expect(item).toHaveValue("   ");
+	await expect(page.locator("#error-banner")).toBeHidden();
+	await expect(row.getByText("No orders yet.")).toBeVisible();
+});
+
+test("an order at an occupied table is listed at the table and on the Kitchen page", async ({page}) => {
+	const item = `soup ${Date.now()}`; // unique per run
+	const {table, row} = await seatGuests(page, `Braun ${Date.now()}`, 2);
+	await expect(row.getByText("No orders yet.")).toBeVisible();
+	await row.getByLabel("Meal or beverage").fill(item);
+	await row.getByLabel("Quantity").fill("2");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	await expect(row.getByLabel("Meal or beverage")).toHaveValue(""); // the form re-fetches empty
+	await expect(row.getByLabel("Quantity")).toHaveValue("");
+	const list = page.locator(`#table-order-list-${table}`);
+	await expect(list).toContainText(`2× ${item} in the kitchen`);
+	await openPage(page, "Kitchen");
+	const kitchen = page.locator("#kitchen-orders tr").filter({hasText: item});
+	await expect(kitchen.locator("td")).toHaveText([String(table), `2× ${item}`, "in the kitchen"], {timeout: 30_000});
+});
+
+test("guests leaving take the table's orders with them", async ({page}) => {
+	const item = `pasta ${Date.now()}`;
+	const {row} = await seatGuests(page, `Vogel ${Date.now()}`, 4);
+	await row.getByLabel("Meal or beverage").fill(item);
+	await row.getByLabel("Quantity").fill("1");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	await expect(row).toContainText(`1× ${item} in the kitchen`, {timeout: 30_000});
+	await openPage(page, "Kitchen");
+	await expect(page.locator("#kitchen-orders tr").filter({hasText: item})).toHaveCount(1);
+	await openPage(page, "Restaurant");
+	await page.getByRole("button", {name: "Guests leave"}).click();
+	await expect(page.getByText("No table is occupied.")).toBeVisible();
+	await openPage(page, "Kitchen");
+	await expect(page.locator("#kitchen-orders")).toContainText("No orders yet.");
+	await expect(page.locator("#kitchen-orders tr").filter({hasText: item})).toHaveCount(0);
+});

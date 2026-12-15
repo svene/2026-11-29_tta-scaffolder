@@ -78,11 +78,17 @@
           <generateApiDocumentation>false</generateApiDocumentation>
           <schemaMappings>
             ReservationRequest=org.acme.shop.feature.reservation.ReservationRequest,
-            ReservationAcceptance=org.acme.shop.feature.reservation.ReservationAcceptance,
+            BookingJson=org.acme.shop.feature.reservation.BookingJson,
+            TableJson=org.acme.shop.cross.table.TableJson,
+            OrderRequest=org.acme.shop.feature.order.OrderRequest,
+            PlacedOrderJson=org.acme.shop.feature.order.PlacedOrderJson,
             ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
-            InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail
+            InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
+            TableNotOccupiedProblem=org.acme.shop.cross.problem.ProblemDetail
           </schemaMappings>
-          <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer</typeMappings>
+          <!-- Scalars in a request body are text, so a wrong type reaches validation as a violation. A path parameter
+               with a format keeps its type (int32 here; int64 is Long anyway): RESTEasy answers 404 for a non-number. -->
+          <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer,integer+int32=Integer</typeMappings>
           <configOptions>
             <interfaceOnly>true</interfaceOnly>
             <returnResponse>true</returnResponse>
@@ -103,6 +109,26 @@
             <configuration>
               <apisToGenerate>Reservation</apisToGenerate>
               <apiPackage>org.acme.shop.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Order</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.order</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-table</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Table</apisToGenerate>
+              <apiPackage>org.acme.shop.cross.table</apiPackage>
             </configuration>
           </execution>
         </executions>

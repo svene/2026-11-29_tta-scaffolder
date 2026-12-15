@@ -3,19 +3,26 @@ package org.acme.shop.feature.order;
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
 import org.acme.shop.cross.problem.ProblemResponse;
+import org.acme.shop.cross.problem.ProblemType;
+import org.acme.shop.cross.table.TableNotOccupied;
+import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+
+import java.util.Map;
 
 /**
- * The order slice's mutation, for the htmx UI: submits an order, which OrderHandler publishes to Kafka. The form's text
- * becomes an {@link Order} only through {@link Order#parse(String, String)}. A success is 204 plus an HX-Trigger event the
- * form re-fetches on; the order only shows up in the kitchen's list once it comes back from Kafka (OrderReceived, pushed
- * over server-sent events). Invalid input is a 400 problem details of type invalid-input from
- * ProblemResponse, one entry per violated field; nothing is swapped, and the form-problems extension shows each
- * violation on its field.
- * Path, verb, form fields and the HX-Trigger event come from OrderActionContract, generated from
+ * The order slice's mutation, for the htmx UI: the guests at a table order a meal or a beverage, which OrderHandler
+ * publishes to Kafka; the kitchen has it once it comes back (OrderReceived, pushed over server-sent events).
+ * The form's text becomes an {@link Order} only through {@link Order#parse(String, String)}.
+ * A success is 204 plus an HX-Trigger event the table's form and the order lists re-fetch on. The form is checked
+ * first: invalid input is a 400 with problem details of the type {@code invalid-input} from {@link ProblemResponse};
+ * the browser's form-problems extension shows each violation on its field, and nothing is swapped. A table nobody sits
+ * at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
+ * Path, verb, path parameter, form fields and the HX-Trigger event come from OrderActionContract, generated from
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
  * allows them (ui-hono's error-rules).
  */
@@ -27,17 +34,28 @@ public class OrderActionReceiver implements OrderActionContract {
 	OrderHandler orderHandler;
 
 	@Override
-	public Response submit(String item, String quantity) {
-		LOG.infof("ORDER_FORM_RECEIVED item=%s quantity=%s", item, quantity);
+	public Response place(Integer number, String item, String quantity) {
+		LOG.infof("ORDER_FORM_RECEIVED table=%d item=%s quantity=%s", number, item, quantity);
 		return switch (Order.parse(item, quantity)) {
 			case Order order -> {
-				orderHandler.submit(order);
+				orderHandler.place(number, order);
 				yield Response.noContent()
-					.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderSubmitted.name())
+					.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderPlaced.name())
 					.build();
 			}
 			case ParsedOrder.Invalid invalid ->
 				ProblemResponse.invalidInput(LOG, "ORDER_FORM_INVALID", FieldViolation.of(invalid.violations()));
 		};
+	}
+
+	@ServerExceptionMapper
+	public Response mapTableNotOccupied(TableNotOccupied e) {
+		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+	}
+
+	@ServerExceptionMapper
+	public Response mapUnknownTable(UnknownTable e) {
+		LOG.infof("TABLE_UNKNOWN table=%d", e.number());
+		return ProblemResponse.aboutBlank(Response.Status.NOT_FOUND);
 	}
 }

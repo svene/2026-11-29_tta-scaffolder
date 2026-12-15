@@ -1,0 +1,80 @@
+package org.acme.shop.feature.order;
+
+import org.acme.shop.cross.htmlrender.app.UiEventName;
+import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
+import org.acme.shop.cross.problem.ProblemResponse;
+import org.acme.shop.cross.problem.ProblemType;
+import org.acme.shop.cross.table.TableNotOccupied;
+import org.acme.shop.cross.table.UnknownTable;
+import org.acme.shop.cross.validation.FieldViolation;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Response;
+import org.jboss.logging.Logger;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The order slice's mutation, for the htmx UI: the guests at a table order a meal or a beverage, which OrderHandler
+ * sends to the kitchen at once.
+ * A success is 204 plus an HX-Trigger event the table's form and the order lists re-fetch on. The form is checked
+ * first: invalid input is a 400 with problem details of the type {@code invalid-input} from {@link ProblemResponse};
+ * the browser's form-problems extension shows each violation on its field, and nothing is swapped. A table nobody sits
+ * at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
+ * Path, verb, path parameter, form fields and the HX-Trigger event come from OrderActionContract, generated from
+ * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
+ * allows them (ui-hono's error-rules).
+ */
+public class OrderActionReceiver implements OrderActionContract {
+
+	private static final Logger LOG = Logger.getLogger(OrderActionReceiver.class);
+
+	@Inject
+	OrderHandler orderHandler;
+
+	@Override
+	public Response place(Integer number, String item, String quantity) {
+		LOG.infof("ORDER_FORM_RECEIVED table=%d item=%s quantity=%s", number, item, quantity);
+		List<FieldViolation> violations = validate(item, quantity);
+		if (!violations.isEmpty()) {
+			return ProblemResponse.invalidInput(LOG, "ORDER_FORM_INVALID", violations);
+		}
+		orderHandler.place(number, new Order(item, Integer.parseInt(quantity.strip())));
+		return Response.noContent()
+			.header(HtmxHeaders.HX_TRIGGER, UiEventName.OrderPlaced.name())
+			.build();
+	}
+
+	@ServerExceptionMapper
+	public Response mapTableNotOccupied(TableNotOccupied e) {
+		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+	}
+
+	@ServerExceptionMapper
+	public Response mapUnknownTable(UnknownTable e) {
+		LOG.infof("TABLE_UNKNOWN table=%d", e.number());
+		return ProblemResponse.aboutBlank(Response.Status.NOT_FOUND);
+	}
+
+	/**
+	 * A demo check on plain Strings; empty means valid. The validation Technique replaces it with Order.parse(); a real
+	 * feature's form parses its input into a domain value the same way.
+	 */
+	static List<FieldViolation> validate(String item, String quantity) {
+		List<FieldViolation> violations = new ArrayList<>();
+		if (item == null || item.isBlank()) {
+			violations.add(new FieldViolation(List.of("item"), "must not be blank"));
+		}
+		String text = quantity == null ? "" : quantity.strip();
+		if (text.isEmpty()) {
+			violations.add(new FieldViolation(List.of("quantity"), "must not be blank"));
+		} else if (!text.matches("[+-]?\\d{1,9}")) {
+			violations.add(new FieldViolation(List.of("quantity"), "must be a number"));
+		} else if (Integer.parseInt(text) <= 0) {
+			violations.add(new FieldViolation(List.of("quantity"), "must be greater than 0"));
+		}
+		return violations;
+	}
+}

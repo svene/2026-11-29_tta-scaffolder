@@ -2,12 +2,17 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.jsonapi.JsonInputErrors;
 import org.acme.shop.cross.problem.ProblemResponse;
+import org.acme.shop.cross.problem.ProblemType;
+import org.acme.shop.cross.table.TableNotOccupied;
+import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -15,14 +20,18 @@ import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Inbound adapter of the reservation slice: translates HTTP requests into calls on {@link ReservationHandler}.
- * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}.
+ * A request is answered at once with a pending booking (202); it is decided later, so the client reads it again.
+ * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}; a
+ * table nobody sits at is a 409 {@code table-not-occupied}, an unknown table a 404.
  */
-@Path("/api/reservations")
+@Path("/api")
 public class ReservationReceiver {
 
     private static final Logger LOG = Logger.getLogger(ReservationReceiver.class);
@@ -30,26 +39,60 @@ public class ReservationReceiver {
     @Inject
     ReservationHandler reservationHandler;
 
-    /** The Text wire type: every value is text, so a non-number persons value is reported as a violation, not a 400 from Jackson. */
-    public record ReservationJson(String name, String persons) {
-    }
-
-    public record AcceptedJson(String message) {
-    }
-
     @POST
+    @Path("/reservations")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response accept(ReservationJson request) {
+    public Response request(ReservationRequest request) {
         LOG.infof("RESERVATION_RECEIVED %s", request);
         List<FieldViolation> violations = validate(request);
         if (!violations.isEmpty()) {
             return ProblemResponse.invalidInput(LOG, "RESERVATION_INVALID", violations);
         }
         int persons = Integer.parseInt(request.persons().strip());
-        return Response.status(Response.Status.CREATED)
-            .entity(new AcceptedJson(reservationHandler.accept(new Reservation(request.name(), persons))))
+        return pending(reservationHandler.request(new Reservation(request.name(), persons)));
+    }
+
+    @GET
+    @Path("/reservations")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response bookings() {
+        return Response.ok(reservationHandler.bookings().stream().map(BookingJson::of).toList()).build();
+    }
+
+    @GET
+    @Path("/reservations/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response booking(@PathParam("id") Long id) {
+        return reservationHandler.booking(id)
+            .map(booking -> Response.ok(BookingJson.of(booking)).build())
+            .orElseGet(() -> ProblemResponse.aboutBlank(Response.Status.NOT_FOUND));
+    }
+
+    @POST
+    @Path("/tables/{number}/leave")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response leave(@PathParam("number") Integer number) {
+        LOG.infof("LEAVE_RECEIVED table=%d", number);
+        return Response.ok(BookingJson.of(reservationHandler.leave(number))).build();
+    }
+
+    /** 202: accepted, not decided yet; the Location is where to read the decision. */
+    private static Response pending(Booking booking) {
+        return Response.accepted(BookingJson.of(booking))
+            .location(URI.create("/api/reservations/" + booking.id()))
             .build();
+    }
+
+    @ServerExceptionMapper
+    public Response mapTableNotOccupied(TableNotOccupied e) {
+        return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+    }
+
+    @ServerExceptionMapper
+    public Response mapUnknownTable(UnknownTable e) {
+        LOG.infof("TABLE_UNKNOWN table=%d", e.number());
+        return ProblemResponse.aboutBlank(Response.Status.NOT_FOUND);
     }
 
     // Deserialization errors: the body never reached this class's methods. Not validation. Declared inside the class,
@@ -70,7 +113,7 @@ public class ReservationReceiver {
      * A demo check on plain Strings; empty means valid. The validation Technique replaces it with Reservation.parse();
      * a real feature parses its input into a domain value the same way.
      */
-    static List<FieldViolation> validate(ReservationJson request) {
+    static List<FieldViolation> validate(ReservationRequest request) {
         if (request == null) {
             return List.of(new FieldViolation(List.of(), "must not be empty"));
         }

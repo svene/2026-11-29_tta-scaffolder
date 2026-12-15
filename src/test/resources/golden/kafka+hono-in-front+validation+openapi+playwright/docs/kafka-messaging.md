@@ -1,8 +1,8 @@
 # Kafka messaging
 
 How this project talks to Kafka, and which API to pick when you add to it. The order slice (`feature.order`) is the
-reference: an order is published to topic `orders`, consumed again and stored, like a kitchen picking up orders from a
-till. Delete it with the slice, keep this guide.
+reference: an order placed at a table is published to topic `orders` and consumed again by the kitchen, like a kitchen
+picking up orders from a till. Delete it with the slice, keep this guide.
 
 The rules behind it (channels and topics, unprocessable and invalid messages, sending) are defined in the TTA
 repo: [Kafka](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/kafka/README.md#rules). This guide
@@ -10,13 +10,14 @@ shows how this project realises them.
 
 ## What is generated
 
-- **Use case in `core`:** `OrderHandler.submit(Order)` publishes through the port `OrderSPI`;
-  `OrderHandler.receive(Order)` stores the order (see `received()`) and fires the CDI event `OrderReceived`.
+- **Use case in `core`:** `OrderHandler.place(int table, Order)` stores a `PlacedOrder` as `SENT` and publishes it
+  through the port `OrderSPI`; `OrderHandler.receive(long id)` makes it `IN_KITCHEN` and fires the CDI event
+  `OrderReceived`.
 - **Outbound:** `outbound-kafka` holds `OrderPublishService implements OrderSPI`, which sends with an `Emitter` on
   channel `orders-out` to topic `orders`, as JSON (`ObjectMapperSerializer`). Its message record is nested in the service:
   modules do not depend on each other, so it cannot reuse `OrderMessage` from `inbound-kafka`; the JSON shape is the same.
 - **Inbound:** `inbound-kafka` holds `OrderMessageReceiver`, which consumes topic `orders` (channel `orders-in`) with
-  `@Incoming` and hands an `Order` to `OrderHandler.receive`.
+  `@Incoming` and hands the order's id to `OrderHandler.receive`.
 - **Threads:** the Receiver is `@Blocking`, so it runs on a platform worker thread, one message at a time and in
   order. This project does not adopt the
   [virtual-threads Technique](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md),
@@ -36,8 +37,9 @@ shows how this project realises them.
   throws `UnprocessableMessageException`, which skips the retries and goes to `orders-dlq`.
 - **Broker:** `kafka.bootstrap.servers` stays unset on purpose: Quarkus Dev Services starts a broker in dev mode and
   in tests (needs Docker). In production set it to your cluster.
-- **Tests:** `OrderRoundTripTest` submits an order and waits until it was received, and reads topic `orders` with a
-  plain `KafkaConsumer` to check the JSON. `OrderMessageReceiverTest` plays a foreign producer (see below).
+- **Tests:** `OrderRoundTripTest` places an order and waits until it is in the kitchen, and reads topic `orders` with a
+  plain `KafkaConsumer` to check the JSON. `OrderMessageReceiverTest` plays a foreign producer (see below); it switches
+  publishing off with `QuarkusMock`, so an order stays `SENT` until the test's own message names it.
 - **Conventions:** `KafkaConventionsTest` in `app-server` fails the build when a consumer lacks the dead-letter
   config or `earliest` in dev and test, a `@Retry` consumer is not `@Blocking` or retries unprocessable
   messages, a broker address hides Dev Services, a class other than an outbound
@@ -72,7 +74,7 @@ that are bad on purpose, send with a plain `KafkaProducer`.**
 
 ### In tests
 
-- **The app's own Emitter** (as `OrderRoundTripTest` does through `OrderHandler.submit`) or SmallRye's `InMemoryConnector`: fine for the app's own happy path
+- **The app's own Emitter** (as `OrderRoundTripTest` does through `OrderHandler.place`) or SmallRye's `InMemoryConnector`: fine for the app's own happy path
   with well-formed messages; short and inside the framework.
 - **Plain `KafkaProducer`:** better when the test plays the outside world. `OrderMessageReceiverTest` does this: it
   builds a producer from `kafka.bootstrap.servers` (set by Dev Services) with `StringSerializer`s, so it needs no

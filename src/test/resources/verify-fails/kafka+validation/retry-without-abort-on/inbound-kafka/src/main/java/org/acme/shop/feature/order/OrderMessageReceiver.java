@@ -38,7 +38,7 @@ public class OrderMessageReceiver {
         LOG.infof("ORDER_RECEIVED %s", message == null ? "null payload (tombstone)" : message);
         rejectUnprocessable(message);
         switch (Order.parse(message.item(), message.quantity())) {
-            case Order order -> orderHandler.receive(order);
+            case Order order -> orderHandler.receive(message.id());
             case ParsedOrder.Invalid invalid -> LOG.warnf("ORDER_INVALID %s: %s", message, FieldViolation.of(invalid.violations()));
         }
     }

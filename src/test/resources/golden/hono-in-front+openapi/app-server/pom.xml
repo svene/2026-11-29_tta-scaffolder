@@ -59,6 +59,12 @@
       <artifactId>openapi-request-validator-restassured</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Waits for what happens later: a reservation decided after its delay, an order back from Kafka -->
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>

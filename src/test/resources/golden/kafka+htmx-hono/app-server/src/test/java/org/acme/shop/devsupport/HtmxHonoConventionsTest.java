@@ -140,7 +140,7 @@ class HtmxHonoConventionsTest {
 			.filter(match -> !API_CALL.matcher(match.group(2)).matches())
 			.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file))));
 		assertTrue(problems.isEmpty(), "mutation attributes with a literal URL; use a call on an API client from"
-			+ " app/api.ts, like hx-post=\"${reservationApi.accept()}\": " + problems);
+			+ " app/api.ts, like hx-post=\"${reservationApi.request()}\": " + problems);
 	}
 
 	/**

@@ -13,7 +13,8 @@ import java.util.List;
 /**
  * The Page table: every Page URL the Front server (ui-hono) answers, with the page's title and the component routes,
  * with their queries, whose envelopes make up the page, in order. A Page URL is a plain path, never {@code /uiroute/...};
- * it may share its path with an Action ({@code GET} page, {@code POST} Action).
+ * it may share its path with an Action ({@code GET} page, {@code POST} Action); {@code /tables} and the Actions
+ * {@code /tables/{n}/leave} and {@code /tables/{n}/orders} differ in method and in depth, so the page never captures them.
  * <p>
  * The first constant is the default page: the Front server answers {@code /} with a redirect to it. The constants are
  * also the Front server's menu, in this order.
@@ -25,10 +26,9 @@ import java.util.List;
  * share a path.
  */
 public enum UiPage implements UiPageDefinition {
-    Restaurant("/restaurant", "Restaurant",
-        PageRoute.of(UiRouteName.ReservationPage){{#kafka}},
-        PageRoute.of(UiRouteName.OrderPage){{/kafka}}),
-    FrontendDemo("/frontend-demo", "Frontend demo", PageRoute.of(UiRouteName.FrontendDemoPage)),
+    Restaurant("/restaurant", "Restaurant", PageRoute.of(UiRouteName.RestaurantPage)),
+    Tables("/tables", "Tables", PageRoute.of(UiRouteName.TablesPage)),
+    Kitchen("/kitchen", "Kitchen", PageRoute.of(UiRouteName.KitchenPage)),
     ;
 
     private final String path;

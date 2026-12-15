@@ -1,0 +1,20 @@
+import {html} from "hono/html";
+{{^openapi}}
+import {KitchenPageVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+{{#openapi}}
+import {VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {KitchenOrders} from "./kitchen-orders";
+
+/** The KitchenPage route: the orders the kitchen works on, under its heading. */
+{{^openapi}}
+export const KitchenPage = (vm: KitchenPageVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const KitchenPage = (vm: VmOf<"KitchenPage">): HtmlResult => html`
+{{/openapi}}
+	<h1 class="title">Kitchen</h1>
+	${KitchenOrders(vm.orders)}
+`;

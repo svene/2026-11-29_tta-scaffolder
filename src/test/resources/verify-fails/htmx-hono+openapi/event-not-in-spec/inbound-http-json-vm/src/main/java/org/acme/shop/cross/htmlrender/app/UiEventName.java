@@ -7,7 +7,8 @@ package org.acme.shop.cross.htmlrender.app;
  * WireTypeStructureTest checks these constants against the enums.
  */
 public enum UiEventName {
-    ReservationAccepted,
-    FrontendDemoSubmitted,
+    ReservationRequested,
+    GuestsLeft,
+    OrderPlaced,
     ReservationCancelled,
 }

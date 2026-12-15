@@ -10,8 +10,8 @@ import org.jboss.logging.Logger;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Inbound adapter of the order slice for topic "orders" (channel "orders-in"): maps each message to an
- * {@link Order} and hands it to {@link OrderHandler#receive}. Undeserializable messages never arrive here;
+ * Inbound adapter of the order slice for topic "orders" (channel "orders-in"): the kitchen's side. Each message
+ * names a placed order by id; {@link OrderHandler#receive} moves it to the kitchen. Undeserializable messages never arrive here;
  * SmallRye sends them to the dead-letter topic "orders-dlq". A failing call is retried, then dead-lettered.
  */
 @ApplicationScoped
@@ -30,6 +30,6 @@ public class OrderMessageReceiver {
         if (message == null) {
             return; // tombstone or undeserializable payload
         }
-        orderHandler.receive(new Order(message.item(), message.quantity()));
+        orderHandler.receive(message.id());
     }
 }

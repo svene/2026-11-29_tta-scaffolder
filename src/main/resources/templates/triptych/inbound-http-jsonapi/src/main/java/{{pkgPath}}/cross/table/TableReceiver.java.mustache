@@ -1,0 +1,41 @@
+package {{package}}.cross.table;
+
+import jakarta.inject.Inject;
+{{^openapi}}
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+{{/openapi}}
+import jakarta.ws.rs.core.Response;
+
+/**
+ * Inbound adapter of the tables: answers which table is free and who sits at the others, from {@link TableHandler}.
+ * In cross, like the tables themselves: the reservation and order slices change them, and both may read them.
+{{#openapi}}
+ * The path, verb and media type come from {@link TableContract}, generated from the spec.
+{{/openapi}}
+ */
+{{^openapi}}
+@Path("/api")
+public class TableReceiver {
+{{/openapi}}
+{{#openapi}}
+public class TableReceiver implements TableContract {
+{{/openapi}}
+
+    @Inject
+    TableHandler tableHandler;
+
+{{^openapi}}
+    @GET
+    @Path("/tables")
+    @Produces(MediaType.APPLICATION_JSON)
+{{/openapi}}
+{{#openapi}}
+    @Override
+{{/openapi}}
+    public Response tables() {
+        return Response.ok(tableHandler.tables().stream().map(TableJson::of).toList()).build();
+    }
+}

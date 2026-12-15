@@ -20,7 +20,7 @@ public class OrderPublishService implements OrderSPI {
      * The wire shape on topic "orders": the same JSON as OrderMessage in inbound-kafka. Its own type, since modules
      * do not depend on each other; nested, so the two never clash on the classpath.
      */
-    public record OrderMessage(String item, int quantity) {
+    public record OrderMessage(long id, int table, String item, int quantity) {
     }
 
     @Inject
@@ -28,8 +28,8 @@ public class OrderPublishService implements OrderSPI {
     Emitter<OrderMessage> emitter;
 
     @Override
-    public void publish(Order order) {
-        var message = new OrderMessage(order.item(), order.quantity());
+    public void publish(PlacedOrder order) {
+        var message = new OrderMessage(order.id(), order.table(), order.item(), order.quantity());
         LOG.infof("ORDER_PUBLISHING %s", message);
         emitter.send(message).whenComplete((ok, failure) -> {
             if (failure != null) {

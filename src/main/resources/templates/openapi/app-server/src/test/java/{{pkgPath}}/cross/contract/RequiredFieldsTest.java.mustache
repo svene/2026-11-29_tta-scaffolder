@@ -3,8 +3,11 @@ package {{package}}.cross.contract;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -22,6 +25,7 @@ import static org.hamcrest.Matchers.hasItem;
 /**
  * Layer 3 of the Contract test: for every operation with a JSON or form request body and every required property of
  * its schema, the schema's {@code example} without that property must be a 400 whose problem details point at it.
+ * A path parameter takes its own {@code example} from the spec.
  */
 @QuarkusTest
 @InvalidInput
@@ -44,6 +48,7 @@ class RequiredFieldsTest {
                     return;
                 }
                 String name = verb + " " + template;
+                String path = path(contract, template, item, operation);
                 Schema<?> schema = resolve(contract, body.getSchema());
                 if (!(example(schema) instanceof Map<?, ?> example)) {
                     tests.add(DynamicTest.dynamicTest(name + ": example", () -> fail(name + ": the request body schema has no example")));
@@ -52,11 +57,10 @@ class RequiredFieldsTest {
                 List<String> required = schema.getRequired() == null ? List.of() : schema.getRequired();
                 for (String property : required) {
                     tests.add(DynamicTest.dynamicTest(name + " without " + property, () -> {
-                        assertThat(template).as("path parameters are not supported here yet").doesNotContain("{");
                         Map<Object, Object> invalid = new LinkedHashMap<>(example);
                         invalid.remove(property);
                         (form ? given().contentType(FORM).formParams(stringKeys(invalid)) : given().contentType(JSON).body(invalid))
-                            .when().request(verb.name(), template)
+                            .when().request(verb.name(), path)
                             .then().statusCode(400)
                             .body("errors.pointer", hasItem("#/" + property));
                     }));
@@ -77,6 +81,32 @@ class RequiredFieldsTest {
         Map<String, Object> form = new LinkedHashMap<>();
         fields.forEach((name, value) -> form.put(String.valueOf(name), value));
         return form;
+    }
+
+    /** The template with each path parameter replaced by its {@code example}; a parameter without one fails the test. */
+    private static String path(Contract contract, String template, PathItem item, Operation operation) {
+        List<Parameter> parameters = new ArrayList<>();
+        if (item.getParameters() != null) {
+            parameters.addAll(item.getParameters());
+        }
+        if (operation.getParameters() != null) {
+            parameters.addAll(operation.getParameters());
+        }
+        String path = template;
+        for (Parameter parameter : parameters) {
+            Parameter resolved = resolve(contract, parameter);
+            if ("path".equals(resolved.getIn())) {
+                assertThat(resolved.getExample()).as("example of path parameter " + resolved.getName()).isNotNull();
+                path = path.replace("{" + resolved.getName() + "}", String.valueOf(resolved.getExample()));
+            }
+        }
+        return path;
+    }
+
+    private static Parameter resolve(Contract contract, Parameter parameter) {
+        return parameter.get$ref() == null
+            ? parameter
+            : contract.spec.getComponents().getParameters().get(parameter.get$ref().substring("#/components/parameters/".length()));
     }
 
     private static Schema<?> resolve(Contract contract, Schema<?> schema) {

@@ -11,10 +11,10 @@ public class OrderPublishService implements OrderSPI {
 
     @Inject
     @Channel("orders-out")
-    Emitter<Order> emitter;
+    Emitter<PlacedOrder> emitter;
 
     @Override
-    public void publish(Order order) {
+    public void publish(PlacedOrder order) {
         emitter.send(order);
     }
 }

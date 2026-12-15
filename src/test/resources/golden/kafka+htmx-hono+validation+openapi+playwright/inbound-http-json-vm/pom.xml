@@ -98,18 +98,20 @@
           <generateApiDocumentation>false</generateApiDocumentation>
           <!-- One entry per Envelope; the view models are nested in them -->
           <schemaMappings>
-            ReservationPageEnvelope=org.acme.shop.feature.reservation.ReservationPageEnvelope,
-            ReservationListEnvelope=org.acme.shop.feature.reservation.ReservationListEnvelope,
+            RestaurantPageEnvelope=org.acme.shop.feature.reservation.RestaurantPageEnvelope,
             ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
-            FrontendDemoPageEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoPageEnvelope,
-            FrontendDemoFormEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoFormEnvelope,
-            FrontendDemoNoticeEnvelope=org.acme.shop.feature.frontenddemo.FrontendDemoNoticeEnvelope,
-            OrderPageEnvelope=org.acme.shop.feature.order.OrderPageEnvelope,
-            OrderListEnvelope=org.acme.shop.feature.order.OrderListEnvelope,
+            PendingBookingsEnvelope=org.acme.shop.feature.reservation.PendingBookingsEnvelope,
+            PendingBookingEnvelope=org.acme.shop.feature.reservation.PendingBookingEnvelope,
+            OccupiedTablesEnvelope=org.acme.shop.feature.reservation.OccupiedTablesEnvelope,
+            TablesPageEnvelope=org.acme.shop.feature.reservation.TablesPageEnvelope,
+            TableOrdersEnvelope=org.acme.shop.feature.order.TableOrdersEnvelope,
             OrderFormEnvelope=org.acme.shop.feature.order.OrderFormEnvelope,
+            TableOrderListEnvelope=org.acme.shop.feature.order.TableOrderListEnvelope,
+            KitchenPageEnvelope=org.acme.shop.feature.order.KitchenPageEnvelope,
+            KitchenOrdersEnvelope=org.acme.shop.feature.order.KitchenOrdersEnvelope,
             ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
             InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
-            NameTakenProblem=org.acme.shop.cross.problem.ProblemDetail
+            TableNotOccupiedProblem=org.acme.shop.cross.problem.ProblemDetail
           </schemaMappings>
           <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
           <configOptions>
@@ -132,16 +134,6 @@
             <configuration>
               <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
               <apiPackage>org.acme.shop.feature.reservation</apiPackage>
-            </configuration>
-          </execution>
-          <execution>
-            <id>contracts-frontenddemo</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <apisToGenerate>FrontendDemoUi,FrontendDemoAction</apisToGenerate>
-              <apiPackage>org.acme.shop.feature.frontenddemo</apiPackage>
             </configuration>
           </execution>
           <execution>

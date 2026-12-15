@@ -7,9 +7,9 @@ package org.acme.shop.cross.htmlrender.app;
  * {@code eventName(...)} from app/api.ts and a renamed event breaks {@code tsc --noEmit}.
  */
 public enum UiEventName {
-    ReservationAccepted,
-    FrontendDemoSubmitted,
-    OrderSubmitted,
+    ReservationRequested,
+    GuestsLeft,
+    OrderPlaced,
     /** Pushed over server-sent events (see OrderEventReceiver), not sent in a response header. */
     OrderReceived,
 }
