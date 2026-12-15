@@ -1,0 +1,3 @@
+@@ inbound-kafka/src/main/java/org/acme/shop/feature/order/OrderMessageReceiver.java
+-    @Retry(maxRetries = 3, delay = 1, delayUnit = ChronoUnit.SECONDS, abortOn = UnprocessableMessageException.class)
++    @Retry(maxRetries = 3, delay = 1, delayUnit = ChronoUnit.SECONDS)

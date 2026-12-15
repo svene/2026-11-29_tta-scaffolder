@@ -1,0 +1,2 @@
+@@ README.md
+-- [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`

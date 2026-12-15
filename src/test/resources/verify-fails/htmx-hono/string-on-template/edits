@@ -1,0 +1,5 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/restaurant-page.ts
+ `;
++
++/** The page as a string, e.g. for a log line. */
++export const restaurantPageText = (vm: RestaurantPageVM): string => String(RestaurantPage(vm));

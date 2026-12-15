@@ -1,0 +1,4 @@
+# A field the spec does not have.
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/feature/reservation/ReservationRequest.java
+-public record ReservationRequest(String name, String persons) {
++public record ReservationRequest(String name, String persons, String note) {

@@ -1,0 +1,7 @@
+@@ e2e-playwright/tests/reservation.spec.ts
+-	await Promise.all([
+-		page.waitForResponse((r) => r.request().method() === "POST" && r.status() === 400),
+-		page.getByRole("button", {name: "Reserve table"}).click(),
+-	]);
++	await page.getByRole("button", {name: "Reserve table"}).click();
++	await page.waitForResponse((r) => r.url().includes("/uiroute/PendingBookings"));

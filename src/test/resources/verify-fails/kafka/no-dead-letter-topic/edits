@@ -1,0 +1,5 @@
+@@ app-server/src/main/resources/application.properties
+-mp.messaging.incoming.orders-in.fail-on-deserialization-failure=false
+-mp.messaging.incoming.orders-in.failure-strategy=dead-letter-queue
+-mp.messaging.incoming.orders-in.dead-letter-queue.topic=orders-dlq
+-mp.messaging.incoming.orders-in.dead-letter-queue.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer

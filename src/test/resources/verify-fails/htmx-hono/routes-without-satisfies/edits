@@ -1,0 +1,9 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes.ts
+-import {RouteDefinition} from "../infra/route-types";
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes.ts
+-import {UiRouteName} from "../generated/types/vm-types";
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes.ts
+-} satisfies Record<UiRouteName, RouteDefinition>;
++};

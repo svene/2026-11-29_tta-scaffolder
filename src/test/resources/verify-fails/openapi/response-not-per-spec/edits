@@ -1,0 +1,3 @@
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/feature/reservation/ReservationReceiver.java
+-        return Response.accepted(BookingJson.of(booking))
++        return Response.accepted(java.util.Map.of("id", booking.id(), "name", booking.name()))

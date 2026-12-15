@@ -1,0 +1,8 @@
+@@ core/pom.xml
+       <artifactId>quarkus-arc</artifactId>
+     </dependency>
++    <!-- Planted: Kafka on core's classpath -->
++    <dependency>
++      <groupId>io.quarkus</groupId>
++      <artifactId>quarkus-messaging-kafka</artifactId>
++    </dependency>

@@ -17,6 +17,7 @@ The tests need git with `user.name` and `user.email` set; the git flow test uses
 | Templates, one folder per layer | `src/main/resources/templates/<layer>/` |
 | Where the templates came from | `src/main/resources/templates/SOURCE.md` |
 | Golden trees, one per state | `src/test/resources/golden/<state>/` |
+| Planted cases | `src/test/resources/verify-fails/<state>/<case>/` |
 
 ## Changing templates
 
@@ -29,9 +30,14 @@ The tests need git with `user.name` and `user.email` set; the git flow test uses
    ./mvnw verify -Dgolden.update=true
    git diff --stat src/test/resources/golden
    ```
-3. Run the build matrix for the states you touched (see below), or let CI run all of them.
+3. If `PlantedCaseTest` fails in that run, it names each planted case whose edits no longer fit the
+   generated code: update those `edits` files (see "Planted cases" below).
+4. Run the build matrix for one to three states you touched (see below). CI runs all of them on the PR.
 
 ## Build matrix
+
+**The full matrix runs only in CI, on the PR. Locally, run `./mvnw verify` plus one to three affected
+states**, e.g. `bin/matrix kafka htmx-hono+validation`.
 
 `bin/matrix` generates each state with the jar, non-interactively, and runs the generated
 project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` in
@@ -71,6 +77,40 @@ State names are the folder names under `src/test/resources/golden/`. Kafka state
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
 PR and on `main`: the 43 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
 
+### Planted cases
+
+A planted case is a violation that the generated project's own build must catch. After a state passes,
+`bin/matrix` plants each of its cases, `src/test/resources/verify-fails/<state>/<case>/`, in the clean
+project and runs the same steps, which must fail. A case holds:
+
+- `expect`: regexes, one per line, that must match the output. `#` starts a comment; a line `!<regex>`
+  must not match.
+- `edits` (optional): changes to files of the clean project.
+- any other file: a new file, at its path in the project. A file that the clean project already has is
+  an error: change it with an edit.
+
+An `edits` file looks like a diff without line numbers. Each edit starts with `@@ <file>`, followed by
+lines to remove (`-`), lines to add (`+`) and unchanged lines (a space) that show the place:
+
+```diff
+# Optional comment.
+@@ core/src/main/java/org/acme/shop/Example.java
+-import io.smallrye.reactive.messaging.annotations.Blocking;
+
+@@ app-server/src/main/resources/application.properties
+ %test.some.key=true
++%dev.kafka.bootstrap.servers=localhost:9092
+```
+
+- The `-` and space lines together are the text to replace. They are whole lines, and the file must
+  hold them exactly once. If it does not, the case fails, naming the case and the file: in
+  `PlantedCaseTest` (part of `./mvnw verify`) and in `bin/matrix`.
+- Keep an edit to the fault itself, with a space line only where the place is not clear without it.
+- Blank lines and lines starting with `#` are skipped; write a blank line of the file as a lone `-` or `+`.
+- Edits of one file apply in order, each to the result of the one before.
+
+`PlantedCase.java` in the test sources does the planting, for both the test and `bin/matrix`.
+
 ## Bumping a dependency version
 
 Versions are literals in the templates that use them: pom `<properties>`, `package.json` and its
@@ -91,7 +131,7 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
    - For a vendored file, rename the folder and update every reference to it.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
-3. Get a green matrix, in CI or with `bin/matrix`.
+3. Get a green matrix in CI, on the PR.
 4. Release (below). A release with only version bumps is a patch release.
 
 ## Releasing

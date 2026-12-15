@@ -1,0 +1,4 @@
+# A Wire type with its own copy of the domain value's constraints.
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/feature/reservation/ReservationRequest.java
+-public record ReservationRequest(String name, String persons) {
++public record ReservationRequest(@jakarta.validation.constraints.NotBlank String name, String persons) {

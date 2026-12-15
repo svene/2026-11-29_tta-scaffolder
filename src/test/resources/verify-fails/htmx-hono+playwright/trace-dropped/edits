@@ -1,0 +1,2 @@
+@@ e2e-playwright/playwright.config.ts
+-		trace: "retain-on-failure",

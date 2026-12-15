@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/pom.xml
+             <id>typecheck</id>
+-            <phase>process-classes</phase>
++            <phase>deploy</phase>

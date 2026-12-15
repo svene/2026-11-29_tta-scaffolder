@@ -1,0 +1,27 @@
+@@ core/pom.xml
+       <artifactId>quarkus-arc</artifactId>
+     </dependency>
+     <dependency>
++      <groupId>io.quarkus</groupId>
++      <artifactId>quarkus-apicurio-registry-avro</artifactId>
++    </dependency>
++    <dependency>
+
+@@ core/pom.xml
+   </dependencies>
++
++  <build>
++    <plugins>
++      <plugin>
++        <groupId>${quarkus.platform.group-id}</groupId>
++        <artifactId>quarkus-maven-plugin</artifactId>
++        <executions>
++          <execution>
++            <goals>
++              <goal>generate-code</goal>
++            </goals>
++          </execution>
++        </executions>
++      </plugin>
++    </plugins>
++  </build>

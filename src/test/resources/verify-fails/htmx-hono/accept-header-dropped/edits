@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/hx-hono.ts
+-		htmx_config_request: (_elt: Element, detail: any) => {
+-			detail.ctx.request.headers["Accept"] = "application/json, text/html;q=0.9";
+-		},

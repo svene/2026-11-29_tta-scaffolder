@@ -1,0 +1,2 @@
+@@ app-server/src/main/resources/application.properties
+-mp.messaging.incoming.orders-in.dead-letter-queue.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer

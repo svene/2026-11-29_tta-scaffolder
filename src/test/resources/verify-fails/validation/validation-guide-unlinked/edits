@@ -1,0 +1,2 @@
+@@ README.md
+-- [Input validation](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/validation/README.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape

@@ -1,0 +1,3 @@
+@@ e2e-playwright/tests/reservation.spec.ts
+ test("the Restaurant page shows the form, no waiting request and no occupied table", async ({page}) => {
++	await page.goto("http://localhost:8089/");

@@ -1,0 +1,15 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/hx-hono.ts
+-			// Problem details (a 404 or 405, say): htmx 4 swaps a 4xx, so stop it. The banner never shows `detail`.
+-			// A form's are its Action's answer (invalid input, a Business rule): the form-problems extension shows them
+-			// on the form, so the form does not count as failed. Never `return false` here: htmx would skip the other
+-			// extensions' hooks (form-problems' among them) and htmx:response:error. An `hx-status:4xx` attribute would
+-			// override `ctx.swap`, so forms must not have one (HtmxHonoConventionsTest).
+-			if (contentType.includes("application/problem+json")) {
+-				ctx.swap = "none";
+-				if (elt instanceof HTMLFormElement) {
+-					succeeded(elt);
+-				} else {
+-					failed(elt, `Request failed (${status}). Please try again.`);
+-				}
+-				return;
+-			}

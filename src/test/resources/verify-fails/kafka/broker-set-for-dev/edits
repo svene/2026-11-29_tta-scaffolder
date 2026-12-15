@@ -1,0 +1,3 @@
+@@ app-server/src/main/resources/application.properties
+ %test.mp.messaging.incoming.orders-in.auto.offset.reset=earliest
++%dev.kafka.bootstrap.servers=localhost:9092

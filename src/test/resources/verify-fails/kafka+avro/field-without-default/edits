@@ -1,0 +1,5 @@
+# A new field without a default; our copy can no longer read what v1 wrote.
+@@ inbound-kafka/src/main/avro/DeliveryNotification.avsc
+-    {"name": "deliveryNote", "type": ["null", "string"], "default": null}
++    {"name": "deliveryNote", "type": ["null", "string"], "default": null},
++    {"name": "supplierId", "type": "string"}

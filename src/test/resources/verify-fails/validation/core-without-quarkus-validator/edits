@@ -1,0 +1,14 @@
+@@ core/pom.xml
+       <artifactId>quarkus-arc</artifactId>
+     </dependency>
++    <!-- Planted: plain Hibernate Validator instead of the Quarkus extension -->
+
+@@ core/pom.xml
+-      <groupId>io.quarkus</groupId>
+-      <artifactId>quarkus-hibernate-validator</artifactId>
++      <groupId>org.hibernate.validator</groupId>
++      <artifactId>hibernate-validator</artifactId>
++    </dependency>
++    <dependency>
++      <groupId>org.glassfish.expressly</groupId>
++      <artifactId>expressly</artifactId>
