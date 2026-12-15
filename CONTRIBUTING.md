@@ -108,12 +108,17 @@ generated project's `.tta-scaffolder.properties`.
 Wording (prompts, screens, reports, errors) is not part of the stable interface.
 
 1. On `main`, with a green matrix, set the release version:
-   `./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false`, then commit.
+   `./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false`, then commit as
+   `Release X.Y.Z`.
 2. Tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
 3. CI runs the build and the matrix again for the tag. When they are green, it checks that the
    tag matches `java -jar tta-scaffolder.jar --version` and publishes `tta-scaffolder.jar` as a
    GitHub Release asset.
-4. Set the next snapshot version (`X.Y.(Z+1)-SNAPSHOT`) and commit.
+4. Set the next snapshot version (`X.Y.(Z+1)-SNAPSHOT`), commit as `Start X.Y.(Z+1)-SNAPSHOT` and push.
+
+CI skips a push to `main` whose last commit message starts with `Release ` or `Start `: the tag's run
+tests the release commit, and the snapshot commit changes only the version. Start no other commit
+message on `main` with these words.
 
 `jbang-catalog.json` points the alias `tta` at
 `releases/latest/download/tta-scaffolder.jar`. `jbang tta@svene` finds it through the catalog

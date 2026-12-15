@@ -8,7 +8,13 @@ on:
 
 jobs:
   # Unit tests, golden trees, git flow, template lint (SPEC §7.1-4).
+  # Skipped, and the matrix with it, for the two version commits of a release on main (CONTRIBUTING.md, Releasing):
+  # the tag's run tests the "Release X.Y.Z" commit, and "Start X.Y.Z-SNAPSHOT" changes only the version.
   build:
+    if: >-
+      github.ref != 'refs/heads/main' ||
+      !(startsWith(github.event.head_commit.message, 'Release ') ||
+        startsWith(github.event.head_commit.message, 'Start '))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
