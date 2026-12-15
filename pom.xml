@@ -13,7 +13,7 @@
   <description>Creates a new TTA (Triptych architecture) Quarkus project from a set of Choices, without AI.</description>
 
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
@@ -154,6 +154,8 @@
                   <mainClass>io.github.svene.ttascaffolder.Main</mainClass>
                   <manifestEntries>
                     <Implementation-Version>${project.version}</Implementation-Version>
+                    <!-- JBang reads the Java version it has to run the jar with from this entry -->
+                    <Build-Jdk>${maven.compiler.release}</Build-Jdk>
                   </manifestEntries>
                 </transformer>
               </transformers>

@@ -31,12 +31,11 @@ class ChoicesTest {
         assertThat(Choices.validPackage("org.acme.shop")).isNull();
         assertThat(Choices.validPackage("org.acme.class")).isNotNull();
         assertThat(Choices.validPackage("org.1acme")).isNotNull();
-        assertThat(Choices.validJava(17)).isNotNull();
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, false, false, false, true))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, false, false, false, false, true))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, true, true, false, false, false))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, true, true, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.TWO_HTML_UIS);
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", 21, false, true, false, false, false, false, false))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, true, false, false, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("avro needs kafka");
     }
 
@@ -57,13 +56,11 @@ class ChoicesTest {
     void flag_problems() {
         Choices.Partial p = new Choices.Partial();
         p.groupId = "a b";
-        p.java = 17;
         p.htmxHono = false;
         p.honoInFront = false;
         p.playwright = true;
-        assertThat(p.problems()).hasSize(3)
+        assertThat(p.problems()).hasSize(2)
                 .anySatisfy(s -> assertThat(s).startsWith("--group-id"))
-                .anySatisfy(s -> assertThat(s).startsWith("--java"))
                 .anySatisfy(s -> assertThat(s).startsWith("--playwright needs --htmx-hono or --hono-in-front"));
     }
 
@@ -71,7 +68,7 @@ class ChoicesTest {
     void missing_flags_in_question_order_and_playwright_only_after_htmx() {
         Choices.Partial p = new Choices.Partial();
         assertThat(p.missingFlags()).containsExactly("--artifact-id <artifact-id>", "--group-id <group-id>",
-                "--package <package>", "--java 21|25", "--kafka | --no-kafka", "--avro | --no-avro",
+                "--package <package>", "--kafka | --no-kafka", "--avro | --no-avro",
                 "--htmx-hono | --no-htmx-hono", "--hono-in-front | --no-hono-in-front", "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
         p.htmxHono = false;
         assertThat(p.missingFlags()).contains("--playwright | --no-playwright", "--openapi | --no-openapi");
@@ -91,15 +88,15 @@ class ChoicesTest {
         p.kafka = true;
         p.htmxHono = false;
         assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
-                + " --package <package> --java 21|25 --kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi --[no-]playwright");
+                + " --package <package> --kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]validation --[no-]openapi --[no-]playwright");
         assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
-                + " --group-id org.acme --package org.acme.shop --java 21 --kafka --no-avro --htmx-hono --validation --no-openapi --playwright");
+                + " --group-id org.acme --package org.acme.shop --kafka --no-avro --htmx-hono --validation --no-openapi --playwright");
     }
 
     @Test
     void openapi_goes_with_either_html_ui() {
-        assertThat(new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, true, false, false, true, false).openapi()).isTrue();
-        assertThat(new Choices("org.acme", "shop", "org.acme.shop", 21, false, false, false, true, false, true, false).openapi()).isTrue();
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, true, false, false, true, false).openapi()).isTrue();
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, false, true, false, true, false).openapi()).isTrue();
         Choices.Partial p = States.shop(false, true, false, false).toPartial();
         p.openapi = true;
         assertThat(p.problems()).isEmpty();
@@ -110,7 +107,7 @@ class ChoicesTest {
         Choices c = States.shop(true, false, true, false);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.KAFKA, Step.VALIDATION);
         assertThat(Step.chosen(c).stream().map(s -> s.commitMessage(c))).containsExactly(
-                "Bare project shop (Quarkus 3.40.1.2, Java 21)", "Apply triptych architecture",
+                "Bare project shop (Quarkus 3.40.1.2, Java 25)", "Apply triptych architecture",
                 "Add Kafka (inbound-kafka, outbound-kafka)", "Apply validation");
         assertThat(Step.chosen(c).stream().map(s -> States.name(Model.layers(c, s))))
                 .containsExactly("bare", "triptych", "kafka", "kafka+validation");
@@ -131,7 +128,7 @@ class ChoicesTest {
         assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "htmx-hono"));
         assertThat(m).containsEntry("triptych", true).containsEntry("kafka", true).containsEntry("htmxHono", true)
                 .containsEntry("validation", false).containsEntry("playwright", false)
-                .containsEntry("pkgPath", "org/acme/shop").containsEntry("sdkmanJava", "21.0.7-tem")
+                .containsEntry("pkgPath", "org/acme/shop")
                 .containsEntry("scaffolderVersion", "1.0.0");
         assertThat(Model.model(States.shop(false, false, false, false), Step.BARE, "1").get("layers"))
                 .isEqualTo(List.of("bare"));

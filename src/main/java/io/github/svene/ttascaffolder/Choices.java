@@ -10,11 +10,10 @@ import javax.lang.model.SourceVersion;
  * The answers that define a new project. All are required; {@link Partial} holds them while they are
  * still being collected from flags, a Choices file and prompts.
  */
-public record Choices(String groupId, String artifactId, String pkg, int java,
+public record Choices(String groupId, String artifactId, String pkg,
                       boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean validation, boolean openapi,
                       boolean playwright) {
 
-    public static final List<Integer> JAVA_VERSIONS = List.of(21, 25);
     /** The two HTML UIs exclude each other. */
     static final String TWO_HTML_UIS = "htmx-hono and hono-in-front are two HTML UIs; choose one of them";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
@@ -23,7 +22,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         requireValid(validId(groupId), "group-id");
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
-        requireValid(validJava(java), "java");
         if (htmxHono && honoInFront) throw new IllegalArgumentException(TWO_HTML_UIS);
         if (playwright && !htmxHono && !honoInFront) throw new IllegalArgumentException("playwright needs htmx-hono or hono-in-front");
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
@@ -45,10 +43,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         return v != null && SourceVersion.isName(v) ? null : "\"" + v + "\" is not dot-separated Java identifiers";
     }
 
-    public static String validJava(int v) {
-        return JAVA_VERSIONS.contains(v) ? null : "use 21 or 25";
-    }
-
     /** The package suggested for a group and artifact ID. */
     public static String suggestedPackage(String groupId, String artifactId) {
         return groupId + "." + artifactId.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
@@ -64,7 +58,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         public String groupId;
         public String artifactId;
         public String pkg;
-        public Integer java;
         public Boolean kafka;
         public Boolean avro;
         public Boolean htmxHono;
@@ -78,7 +71,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (over.groupId != null) groupId = over.groupId;
             if (over.artifactId != null) artifactId = over.artifactId;
             if (over.pkg != null) pkg = over.pkg;
-            if (over.java != null) java = over.java;
             if (over.kafka != null) kafka = over.kafka;
             if (over.avro != null) avro = over.avro;
             if (over.htmxHono != null) htmxHono = over.htmxHono;
@@ -110,7 +102,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             check(l, "--group-id", groupId == null ? null : validId(groupId));
             check(l, "--artifact-id", artifactId == null ? null : validId(artifactId));
             check(l, "--package", pkg == null ? null : validPackage(pkg));
-            check(l, "--java", java == null ? null : validJava(java));
             if (Boolean.TRUE.equals(avro) && Boolean.FALSE.equals(kafka))
                 l.add("--avro needs --kafka: the Avro channel is a Kafka channel");
             if (Boolean.TRUE.equals(htmxHono) && Boolean.TRUE.equals(honoInFront))
@@ -130,7 +121,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
             if (artifactId == null) l.add("--artifact-id <artifact-id>");
             if (groupId == null) l.add("--group-id <group-id>");
             if (pkg == null) l.add("--package <package>");
-            if (java == null) l.add("--java 21|25");
             if (kafka == null) l.add("--kafka | --no-kafka");
             if (avro == null && avroNeeded()) l.add("--avro | --no-avro");
             if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
@@ -142,7 +132,7 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         }
 
         public Choices complete() {
-            return new Choices(groupId, artifactId, pkg, java, kafka, avro != null ? avro : false, htmxHono,
+            return new Choices(groupId, artifactId, pkg, kafka, avro != null ? avro : false, htmxHono,
                     honoInFront != null ? honoInFront : false, validation, openapi != null ? openapi : false, playwright != null ? playwright : false);
         }
     }
@@ -156,7 +146,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         sb.append(" --artifact-id ").append(c.artifactId != null ? c.artifactId : "<artifact-id>");
         sb.append(" --group-id ").append(c.groupId != null ? c.groupId : "<group-id>");
         sb.append(" --package ").append(c.pkg != null ? c.pkg : "<package>");
-        sb.append(" --java ").append(c.java != null ? c.java.toString() : "21|25");
         flag(sb, "kafka", c.kafka);
         if (c.avroNeeded()) flag(sb, "avro", c.avro);
         flag(sb, "htmx-hono", c.htmxHono);
@@ -176,7 +165,6 @@ public record Choices(String groupId, String artifactId, String pkg, int java,
         p.groupId = groupId;
         p.artifactId = artifactId;
         p.pkg = pkg;
-        p.java = java;
         p.kafka = kafka;
         p.avro = avro;
         p.htmxHono = htmxHono;

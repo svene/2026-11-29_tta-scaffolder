@@ -44,15 +44,14 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 `e2e-playwright` where Playwright is chosen.
 
 ```sh
-bin/matrix                          # the default set, Java 21
+bin/matrix                          # the default set
 bin/matrix --all                    # all 43 states, as CI runs them
 bin/matrix kafka+validation triptych
-bin/matrix --java 25 all-yes        # the JDK 25 job
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
 ```
 
-With `-j N` above 1, each state writes its output to `<work>/<state>-java<N>.out`, and the
+With `-j N` above 1, each state writes its output to `<work>/<state>.out`, and the
 Playwright steps of the states run side by side. Each state gets ports of its own (`E2E_PORT`,
 and `E2E_QUARKUS_PORT` for the Quarkus behind a Front server; the generated `server.ts` reads
 them), and a local Maven repo of its own under `<work>/m2/` that reads what it lacks from
@@ -75,7 +74,7 @@ State names are the folder names under `src/test/resources/golden/`. Kafka state
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
-PR and on `main`: the 43 states on JDK 21, plus all-yes with `--java 25` on JDK 25.
+PR and on `main`: 43 jobs, on JDK 25.
 
 ### Planted cases
 
@@ -115,8 +114,7 @@ lines to remove (`-`), lines to add (`+`) and unchanged lines (a space) that sho
 
 Versions are literals in the templates that use them: pom `<properties>`, `package.json` and its
 lock file, `maven-wrapper.properties`, and vendored folder names such as
-`…/js/htmx/4.0.2/htmx.js`. The one exception is the SDKMAN JDK id, which is set in
-`Model.model(...)`. There is no Renovate or Dependabot, so bumps are made by hand:
+`…/js/htmx/4.0.2/htmx.js`. There is no Renovate or Dependabot, so bumps are made by hand:
 
 1. Change the literal(s).
    - For npm, regenerate the lock file with `npm install` in that template folder. The
@@ -133,6 +131,17 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
 3. Get a green matrix in CI, on the PR.
 4. Release (below). A release with only version bumps is a patch release.
+
+### Moving to the next Java LTS
+
+There is one Java version, for the Scaffolder and the generated projects alike. At the next LTS, move
+to it instead of offering two. Change it in:
+
+- `pom.xml` (`maven.compiler.release`) and the `java-version`s in `.github/workflows/ci.yml`;
+- the templates `bare/pom.xml.mustache` (`maven.compiler.release`) and `bare/dot-sdkmanrc.mustache`
+  (the SDKMAN JDK id);
+- `Step.JAVA_VERSION`, which the first commit's message and the confirm screen show;
+- `ChoicesFile.checkJava`, which decides what happens to the `java` key of an older Choices file.
 
 ## Releasing
 

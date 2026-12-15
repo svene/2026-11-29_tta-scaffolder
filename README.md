@@ -1,6 +1,6 @@
 # TTA Scaffolder
 
-A command-line tool that creates a new Quarkus multi-module project in the Triptych architecture (TTA), without AI. You choose the Java version and which Technologies and Techniques you want: Kafka consumers, an htmx + Hono UI, "parse, don't validate" input validation and Playwright browser tests. You get a project whose `./mvnw verify` is green, with one git commit per step. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+A command-line tool that creates a new Quarkus multi-module project in the Triptych architecture (TTA), without AI. It uses Java 25. You choose which Technologies and Techniques you want: Kafka consumers, an htmx + Hono UI, "parse, don't validate" input validation and Playwright browser tests. You get a project whose `./mvnw verify` is green, with one git commit per step. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Usage
 
@@ -23,7 +23,7 @@ tta --version                     # the installed command now uses it too
 
 If it still prints the old version, clear JBang's cache with `jbang cache clear` and run `tta --version` again.
 
-Or build it from source (needs Java 21 or newer) and define the command yourself:
+Or build it from source (needs Java 25 or newer) and define the command yourself:
 
 ```sh
 ./mvnw package
@@ -34,11 +34,11 @@ tta shop
 The examples below use `tta`.
 
 Prerequisites for the Scaffolder:
-- Java 21 or newer.
+- Java 25 or newer. JBang downloads it if you have none.
 - git, with `user.name` and `user.email` set.
 
 Prerequisites for the generated project:
-- Java 21 or 25, whichever you chose.
+- Java 25.
 - Docker, when it uses Kafka; the tests use a Dev Services broker.
 - A system Node with `npm`, for Playwright only.
 
@@ -47,7 +47,6 @@ Prerequisites for the generated project:
 `tta shop` creates the project in `./shop`, which must be new or empty. On a terminal it asks for:
 - group ID and artifact ID;
 - Java package, suggested from the two IDs; a name without the group ID prefix is appended to the group ID;
-- Java version, 21 or 25;
 - yes or no for Kafka, Avro, htmx + Hono, validation and Playwright. Avro (an Avro channel on Kafka in and out with Apicurio Registry: a supplier's schema in, this application's own schema out) is asked only after a yes to Kafka; Playwright only after a yes to htmx + Hono.
 
 It then shows the plan and the equivalent non-interactive command, and writes nothing until you answer `y`. The chain, with one commit per step:
@@ -65,16 +64,15 @@ Pass every Choice as a flag. A missing Choice is an error that lists the missing
 
 ```sh
 tta shop --group-id org.acme --artifact-id shop --package org.acme.shop \
-  --java 25 --kafka --htmx-hono --validation --playwright --verify
+  --kafka --htmx-hono --validation --playwright --verify
 ```
 
 | Flag | Meaning |
 |------|---------|
 | `<target-dir>` | where to create the project (new or empty); default: the current directory |
 | `--group-id`, `--artifact-id`, `--package` | Maven coordinates and Java package; the artifact ID defaults to the directory name |
-| `--java 21\|25` | Java version of the generated project |
 | `--[no-]kafka`, `--[no-]avro`, `--[no-]htmx-hono`, `--[no-]hono-in-front`, `--[no-]validation`, `--[no-]openapi`, `--[no-]playwright` | the Technologies and Techniques; `--avro` needs `--kafka`; `--htmx-hono` and `--hono-in-front` are two HTML UIs (choose one); `--playwright` needs one of them; `--openapi` goes with either or none, and with one it also makes the view-model routes spec first |
-| `--choices <file>` | load the Choices from a `.tta-scaffolder.properties` file; flags override it |
+| `--choices <file>` | load the Choices from a `.tta-scaffolder.properties` file; flags override it. A file from tta 0.18.0 or older may say `java=25`, which is ignored; `java=21` stops the run, since 0.18.0 is the last version that supports Java 21 |
 | `--verify` | run `./mvnw verify` (and the Playwright tests) once at the end |
 | `--yes` | skip the confirm screen |
 | `--non-interactive` | never ask, even on a terminal |

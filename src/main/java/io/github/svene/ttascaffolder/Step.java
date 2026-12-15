@@ -17,6 +17,8 @@ public enum Step {
 
     /** Quarkus version of generated projects; a literal in the bare parent pom, repeated here for the commit message. */
     public static final String QUARKUS_VERSION = "3.40.1.2";
+    /** Java version of generated projects, the current LTS; a literal in the bare parent pom and .sdkmanrc, repeated here. */
+    public static final String JAVA_VERSION = "25";
 
     public final String layer;
     public final String label;
@@ -28,7 +30,7 @@ public enum Step {
 
     public String commitMessage(Choices c) {
         return switch (this) {
-            case BARE -> "Bare project " + c.artifactId() + " (Quarkus " + QUARKUS_VERSION + ", Java " + c.java() + ")";
+            case BARE -> "Bare project " + c.artifactId() + " (Quarkus " + QUARKUS_VERSION + ", Java " + JAVA_VERSION + ")";
             case TRIPTYCH -> "Apply triptych architecture";
             case KAFKA -> "Add Kafka (inbound-kafka, outbound-kafka)";
             case AVRO -> "Add Avro (Apicurio Registry, external-inbound-kafka)";

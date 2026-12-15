@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-/** The 43 states for {@code org.acme:shop} on Java 21, and helpers to compare trees with their golden copies. */
+/** The 43 states for {@code org.acme:shop}, and helpers to compare trees with their golden copies. */
 final class States {
 
     static final String VERSION = "0.0.0";
@@ -40,7 +40,7 @@ final class States {
 
     static Choices shop(boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean validation, boolean openapi,
                         boolean playwright) {
-        return new Choices("org.acme", "shop", "org.acme.shop", 21, kafka, avro, htmxHono, honoInFront, validation, openapi, playwright);
+        return new Choices("org.acme", "shop", "org.acme.shop", kafka, avro, htmxHono, honoInFront, validation, openapi, playwright);
     }
 
     static Choices allYes() {

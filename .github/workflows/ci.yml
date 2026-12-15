@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: maven
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
       - name: Fetch Maven, retrying if Maven Central refuses
@@ -48,7 +48,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: [21]
         state:
           - bare
           - triptych
@@ -93,12 +92,7 @@ jobs:
           - kafka+htmx-hono+validation+openapi+playwright
           - kafka+avro
           - kafka+avro+validation
-        include:
-          - java: 25
-            state: kafka+htmx-hono+validation+playwright
-          - java: 25
-            state: kafka+validation+openapi
-    name: matrix (${{ matrix.state }}, Java ${{ matrix.java }})
+    name: matrix (${{ matrix.state }})
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -108,7 +102,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: 25
       # The generated project's Maven and its dependencies, so a Maven Central hiccup does not fail the job.
       # Keyed on the templates that name versions; a stale cache is restored and topped up.
       - uses: actions/cache@v6
@@ -116,8 +110,8 @@ jobs:
           path: |
             ~/.m2/wrapper
             ~/.m2/repository
-          key: m2-${{ matrix.state }}-java${{ matrix.java }}-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: m2-${{ matrix.state }}-java${{ matrix.java }}-
+          key: m2-${{ matrix.state }}-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: m2-${{ matrix.state }}-
       - uses: actions/setup-node@v7
         if: contains(matrix.state, 'playwright')
         with:
@@ -133,7 +127,7 @@ jobs:
       - name: Fetch Maven, retrying if Maven Central refuses
         run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
-      - run: bin/matrix --java ${{ matrix.java }} '${{ matrix.state }}'
+      - run: bin/matrix '${{ matrix.state }}'
 
   # A tag vX.Y.Z publishes the jar as a release asset, only after a green matrix.
   release:
@@ -149,7 +143,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Tag matches the jar's version
         run: test "$(java -jar tta-scaffolder.jar --version)" = "tta ${GITHUB_REF_NAME#v}"
       - env:

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 class GitFlowTest {
 
     static final String[] ALL_YES = {"shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-            "--java", "21", "--kafka", "--no-avro", "--htmx-hono", "--validation", "--openapi", "--playwright"};
+            "--kafka", "--no-avro", "--htmx-hono", "--validation", "--openapi", "--playwright"};
 
     @TempDir
     Path tmp;
@@ -27,7 +27,7 @@ class GitFlowTest {
         Path dir = env.cwd.resolve("shop");
         Git git = new Git(dir, env.gitEnv);
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
-                "Bare project shop (Quarkus 3.40.1.2, Java 21)",
+                "Bare project shop (Quarkus 3.40.1.2, Java 25)",
                 "Apply triptych architecture",
                 "Add Kafka (inbound-kafka, outbound-kafka)",
                 "Add htmx + Hono frontend",
@@ -73,14 +73,14 @@ class GitFlowTest {
 
         Git git = new Git(env.cwd.resolve("shop"), env.gitEnv);
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
-                "Bare project shop (Quarkus 3.40.1.2, Java 21)",
+                "Bare project shop (Quarkus 3.40.1.2, Java 25)",
                 "Apply triptych architecture",
                 "Add Kafka (inbound-kafka, outbound-kafka)");
         assertThat(git.run("status", "--porcelain")).contains("partial.txt");
         assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta " + States.VERSION,
                 "delete " + env.cwd.resolve("shop"),
                 "tta " + env.cwd.resolve("shop") + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --java 21 --kafka --no-avro --htmx-hono --validation --openapi --playwright");
+                        + " --kafka --no-avro --htmx-hono --validation --openapi --playwright");
     }
 
     @Test
@@ -92,7 +92,7 @@ class GitFlowTest {
                 new java.io.PrintStream(env.out, true), new java.io.PrintStream(env.err, true), false, env.cwd,
                 Map.of("GIT_CONFIG_GLOBAL", empty.toString(), "GIT_CONFIG_NOSYSTEM", "1",
                         "GIT_AUTHOR_NAME", "", "GIT_COMMITTER_NAME", "", "EMAIL", ""),
-                m -> new Renderer().render(m), States.VERSION, 25);
+                m -> new Renderer().render(m), States.VERSION);
         // user.name read through git config only, so the empty global config is enough
         assertThat(Main.run(ALL_YES, e)).isEqualTo(1);
         assertThat(env.err()).contains("user.name");

@@ -10,8 +10,6 @@ import java.util.Map;
  */
 public final class Model {
 
-    private static final Map<Integer, String> SDKMAN_JAVA = Map.of(21, "21.0.7-tem", 25, "25.0.1-tem");
-
     private Model() {
     }
 
@@ -28,8 +26,6 @@ public final class Model {
         m.put("artifactId", c.artifactId());
         m.put("package", c.pkg());
         m.put("pkgPath", c.pkg().replace('.', '/'));
-        m.put("java", c.java());
-        m.put("sdkmanJava", SDKMAN_JAVA.get(c.java()));
         m.put("triptych", layers.contains(Step.TRIPTYCH));
         m.put("kafka", layers.contains(Step.KAFKA));
         m.put("avro", layers.contains(Step.AVRO));
