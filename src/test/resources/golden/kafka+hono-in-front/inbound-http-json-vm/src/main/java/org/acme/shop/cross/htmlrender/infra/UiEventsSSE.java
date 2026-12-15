@@ -7,7 +7,9 @@ import io.vertx.core.http.HttpServerResponse;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.Duration;
@@ -40,6 +42,9 @@ public class UiEventsSSE {
 	@ConfigProperty(name = "ui-events.heartbeat", defaultValue = "30s")
 	Duration heartbeat;
 
+	@Inject
+	Event<UiChannelOpened> opened;
+
 	void start(@Observes StartupEvent event, Vertx vertx) {
 		vertx.setPeriodic(heartbeat.toMillis(), timer -> send(":\n\n"));
 	}
@@ -54,6 +59,7 @@ public class UiEventsSSE {
 		response.closeHandler(v -> clients.remove(response));
 		// A comment, so the headers are flushed and the browser sees the stream open (ChannelOpened).
 		response.write(": open\n\n");
+		opened.fire(new UiChannelOpened());
 	}
 
 	/** Sends the UI event to every open page, without an id. */

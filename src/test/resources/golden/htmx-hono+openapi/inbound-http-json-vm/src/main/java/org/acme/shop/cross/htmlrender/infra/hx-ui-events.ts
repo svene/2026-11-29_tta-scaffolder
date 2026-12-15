@@ -11,11 +11,14 @@ declare const htmx: any;
  *   dispatch (on the channel element, with the SSE `id:` field) is cancelled.
  * - It fires `ChannelOpened` on `document.body` each time the channel opens, the first time included: components that
  *   list it in their trigger catch up on what they missed while it was down.
+ * - `DevReload` (sent in development only) carries the build id: the page reloads when it differs from the one it
+ *   first saw. Production never sends it.
  *
  * Gotcha: load it after htmx.js and ext/hx-sse.js, neither deferred, like every extension.
  */
 export function registerUiEventsExtension(): void {
 	let api: any;
+	let buildId: string | undefined;
 	const on = (elt: Element | null) => !!elt && api.attributeValue(elt, "hx-ui-events") != null;
 
 	htmx.registerExtension("ui-events", {
@@ -34,6 +37,11 @@ export function registerUiEventsExtension(): void {
 				// a bare name: no id
 			}
 			if (typeof data !== "object" || data === null || Array.isArray(data)) data = {};
+			if (message.event === "DevReload") {
+				const id = (data as {id?: unknown}).id;
+				if (buildId !== undefined && id !== buildId) location.reload();
+				buildId ??= typeof id === "string" ? id : undefined;
+			}
 			htmx.trigger(document.body, message.event, data);
 			return false; // hx-sse skips its own dispatch
 		},

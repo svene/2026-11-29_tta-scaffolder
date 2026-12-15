@@ -18,6 +18,7 @@ import {defaultPage, pageList} from "../src/pages";
 type Seen = {method: string; url: string; headers: IncomingMessage["headers"]; body: string};
 
 const seen: Seen[] = [];
+const streams = new Set<ServerResponse>(); // the stub's open /ui-events streams
 let upstream: Server;
 let front: ServerType;
 let base: string;
@@ -41,6 +42,12 @@ function stub(req: IncomingMessage, res: ServerResponse): void {
 			const name = decodeURIComponent(url.pathname.slice("/uiroute/".length));
 			res.writeHead(200, {"Content-Type": "application/json"})
 				.end(JSON.stringify({route: `stub:${name}${url.search}`, vm: {}}));
+		} else if (url.pathname === "/ui-events") {
+			res.writeHead(200, {"Content-Type": "text/event-stream"});
+			res.write(": open\n\n");
+			res.write(`event: OrderPlaced\ndata: {"id":"1"}\n\n`);
+			res.on("close", () => streams.delete(res));
+			streams.add(res);
 		} else if (url.pathname === "/no-content") {
 			res.writeHead(204, {"HX-Trigger": "changed"}).end();
 		} else if (url.pathname === "/problem") {
@@ -75,6 +82,7 @@ before(async () => {
 });
 
 after(async () => {
+	for (const stream of streams) stream.end();
 	await new Promise((resolve) => front.close(resolve));
 	await new Promise((resolve) => upstream.close(resolve));
 	rmSync(assetsDir, {recursive: true, force: true});
@@ -248,6 +256,64 @@ describe("assets", () => {
 		assert.equal(await res.text(), "/* bundle */");
 		assert.equal((await fetch(`${base}/assets/1.2.2/js/front.js`)).status, 404);
 		assert.equal((await fetch(`${base}/assets/1.2.3/js/missing.js`)).status, 404);
+	});
+});
+
+/** Reads the stream until `text` has arrived (or fails after 5 s). */
+async function readUntil(reader: ReadableStreamDefaultReader<Uint8Array>, text: string): Promise<string> {
+	const decoder = new TextDecoder();
+	let received = "";
+	const deadline = Date.now() + 5000;
+	while (!received.includes(text) && Date.now() < deadline) {
+		const {done, value} = await reader.read();
+		if (done) break;
+		received += decoder.decode(value);
+	}
+	return received;
+}
+
+describe("the push channel (/ui-events)", () => {
+	test("production passes it on without a DevReload event", async () => {
+		const res = await fetch(`${base}/ui-events`);
+		const reader = res.body!.getReader();
+		const received = await readUntil(reader, "event: OrderPlaced");
+		await reader.cancel();
+		assert.match(received, /event: OrderPlaced\ndata: \{"id":"1"\}/);
+		assert.doesNotMatch(received, /DevReload/);
+	});
+
+	test("dev adds DevReload with the build id on connect and on each change, and keeps the upstream's events", async () => {
+		let id = "1";
+		const listeners = new Set<() => void>();
+		const dev = serveFront({
+			port: 0,
+			hostname: "127.0.0.1",
+			upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
+			version: "dev",
+			assetsDir,
+			immutable: false,
+			devReload: {id: () => id, onChange: (l) => (listeners.add(l), () => listeners.delete(l))},
+		});
+		await new Promise<void>((resolve) => dev.once("listening", resolve));
+		try {
+			const res = await fetch(`http://127.0.0.1:${(dev.address() as AddressInfo).port}/ui-events`);
+			assert.equal(res.headers.get("content-type"), "text/event-stream");
+			const reader = res.body!.getReader();
+			const first = await readUntil(reader, "event: OrderPlaced");
+			assert.match(first, /: open\n\n/);
+			assert.match(first, /event: DevReload\ndata: \{"id":"1"\}\n\n/);
+			assert.match(first, /event: OrderPlaced\ndata: \{"id":"1"\}\n\n/);
+
+			id = "2";
+			for (const listener of listeners) listener();
+			assert.match(await readUntil(reader, `{"id":"2"}`), /event: DevReload\ndata: \{"id":"2"\}\n\n/);
+
+			await reader.cancel();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			assert.equal(listeners.size, 0, "the listener is gone with the page");
+		} finally {
+			await new Promise((resolve) => dev.close(resolve));
+		}
 	});
 });
 
