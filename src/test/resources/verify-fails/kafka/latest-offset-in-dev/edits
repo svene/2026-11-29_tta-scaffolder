@@ -1,0 +1,2 @@
+@@ app-server/src/main/resources/application.properties
+-%dev.mp.messaging.incoming.orders-in.auto.offset.reset=earliest

@@ -1,0 +1,8 @@
+@@ lib-http/pom.xml
+       <artifactId>quarkus-rest-jackson</artifactId>
+     </dependency>
++    <!-- Planted violation: a Library module depending on a Technology module -->
++    <dependency>
++      <groupId>org.acme</groupId>
++      <artifactId>outbound-kafka</artifactId>
++    </dependency>

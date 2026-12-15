@@ -1,0 +1,3 @@
+@@ ui-hono/src/pages.ts
+-export const pages = uiPages satisfies Record<UiPage, PageEntry>;
++export const pages: Record<string, PageEntry> = uiPages;

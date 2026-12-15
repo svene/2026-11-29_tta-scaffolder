@@ -1,0 +1,8 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/pending-bookings.ts
+-import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/pending-bookings.ts
+-		hx-get="${nameUrl("PendingBookings")}"
+-		hx-trigger="${eventName("ReservationRequested")} from:body"
++		hx-get="/uiroute/PendingBookings"
++		hx-trigger="ReservationRequested from:body"

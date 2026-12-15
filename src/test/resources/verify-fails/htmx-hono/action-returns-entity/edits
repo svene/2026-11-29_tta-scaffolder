@@ -1,0 +1,13 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/ReservationActionReceiver.java
+ import jakarta.ws.rs.FormParam;
++import jakarta.ws.rs.GET;
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/ReservationActionReceiver.java
+ 	ReservationHandler reservationHandler;
++
++	@GET
++	@Path("reservations/count")
++	@Produces(MediaType.TEXT_PLAIN)
++	public String count() {
++		return "0";
++	}

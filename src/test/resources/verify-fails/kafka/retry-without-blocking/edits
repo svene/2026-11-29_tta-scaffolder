@@ -1,0 +1,5 @@
+@@ inbound-kafka/src/main/java/org/acme/shop/feature/order/OrderMessageReceiver.java
+-import io.smallrye.reactive.messaging.annotations.Blocking;
+
+@@ inbound-kafka/src/main/java/org/acme/shop/feature/order/OrderMessageReceiver.java
+-    @Blocking

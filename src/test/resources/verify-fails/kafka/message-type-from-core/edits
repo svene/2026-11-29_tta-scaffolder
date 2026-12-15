@@ -1,0 +1,8 @@
+# Sends the domain value from core instead of its own message record.
+@@ outbound-kafka/src/main/java/org/acme/shop/feature/order/OrderPublishService.java
+-    Emitter<OrderMessage> emitter;
++    Emitter<PlacedOrder> emitter;
+
+@@ outbound-kafka/src/main/java/org/acme/shop/feature/order/OrderPublishService.java
+-        emitter.send(message).whenComplete((ok, failure) -> {
++        emitter.send(order).whenComplete((ok, failure) -> {

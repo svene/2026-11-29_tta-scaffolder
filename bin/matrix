@@ -2,9 +2,15 @@
 # Build matrix (SPEC §7.5): generate each state with the jar, non-interactively,
 # and run its own ./mvnw verify, plus the Playwright npm steps where chosen.
 # Then each planted violation in src/test/resources/verify-fails/<state>/<case>/
-# is copied onto the clean project: the same steps must fail, and every regex
-# line of the case's expect file (# starts a comment) must match their output;
-# a line "!<regex>" must not match it.
+# is planted in the clean project: its edits file (blocks of "@@ <file>" and
+# -/+/context lines, see CONTRIBUTING.md, "Planted cases") changes files that
+# are there, its other files are new ones. An edit whose text is not in the
+# clean project fails the case, naming case and file. The same steps must then
+# fail, and every regex line of the case's expect file (# starts a comment)
+# must match their output; a line "!<regex>" must not match it.
+#
+# The full matrix (--all) runs in CI, on the PR. Locally, run ./mvnw verify
+# plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set, --java 21
 #   bin/matrix --all              all 43 states, as CI runs them
@@ -191,8 +197,10 @@ run_state() {
     name="$state/$(basename "$case")"
     echo "== verify-fails $name"
     git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
-    # -m: fresh mtimes, else Maven takes a replaced .java as older than its .class and skips it
-    (cd "$case" && tar --exclude=./expect -cf - .) | tar -C "$dir" -xmf -
+    # Writes fresh mtimes, else Maven takes a replaced .java as older than its .class and skips it
+    if ! java "$root/src/test/java/io/github/svene/ttascaffolder/PlantedCase.java" "$case" "$dir" 2>&1; then
+      echo "   could not be planted"; echo "failed $name" >> "$results"; continue
+    fi
     log="$dir.$(basename "$case").log"
     if mvnq= run_steps "$dir" "${p[*]-}" >"$log" 2>&1; then
       echo "   passed, but must fail: $log"; echo "failed $name" >> "$results"; continue

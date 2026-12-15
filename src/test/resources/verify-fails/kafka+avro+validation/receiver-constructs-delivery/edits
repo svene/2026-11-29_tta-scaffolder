@@ -1,0 +1,3 @@
+@@ inbound-kafka/src/main/java/org/acme/shop/feature/delivery/DeliveryNotificationReceiver.java
+         rejectUnprocessable(message);
++        deliveryHandler.receive(new Delivery(message.getProductName(), message.getQuantity()));

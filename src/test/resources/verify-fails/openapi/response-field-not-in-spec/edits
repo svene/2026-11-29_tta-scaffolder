@@ -1,0 +1,8 @@
+# A field the spec does not document.
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/feature/reservation/BookingJson.java
+-                          String requestedAt, String decidedAt, String endedAt) {
++                          String requestedAt, String decidedAt, String endedAt, String ticket) {
+
+@@ inbound-http-jsonapi/src/main/java/org/acme/shop/feature/reservation/BookingJson.java
+-            text(booking.requestedAt()), text(booking.decidedAt()), text(booking.endedAt()));
++            text(booking.requestedAt()), text(booking.decidedAt()), text(booking.endedAt()), "T-1");

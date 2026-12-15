@@ -1,0 +1,5 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/devreload/DevReloadSSE.java
+-import io.quarkus.arc.profile.IfBuildProfile;
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/devreload/DevReloadSSE.java
+-@IfBuildProfile("dev")

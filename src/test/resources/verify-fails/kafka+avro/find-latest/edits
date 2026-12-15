@@ -1,0 +1,4 @@
+# The serializer writes with the subject's latest version instead of finding its own by content.
+@@ app-server/src/main/resources/application.properties
+ %test.mp.messaging.outgoing.delivery-confirmations-out.apicurio.registry.auto-register=true
++mp.messaging.outgoing.delivery-confirmations-out.apicurio.registry.find-latest=true

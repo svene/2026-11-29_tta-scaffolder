@@ -1,0 +1,7 @@
+@@ e2e-playwright/playwright.config.ts
+-	retries: 0,
++	retries: process.env.CI ? 2 : 0,
+
+@@ e2e-playwright/tests/reservation.spec.ts
+ test("the Restaurant page shows the form, no waiting request and no occupied table", async ({page}) => {
++	await page.waitForTimeout(500);
