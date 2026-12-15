@@ -12,9 +12,10 @@ import org.jboss.logging.Logger;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Inbound adapter of the order slice for topic "orders" (channel "orders-in"). Three outcomes:
+ * Inbound adapter of the order slice for topic "orders" (channel "orders-in"): the kitchen's side. Each message
+ * names a placed order by id. Three outcomes:
  * <ul>
- *   <li>valid: {@link OrderHandler#receive}</li>
+ *   <li>valid: {@link OrderHandler#receive} moves the order to the kitchen</li>
  *   <li>well-formed but invalid ({@link ParsedOrder.Invalid}): logged as ORDER_INVALID and skipped; a retry
  *       or the dead-letter topic would not make it valid</li>
  *   <li>unprocessable (tombstone here; undeserializable messages never arrive, SmallRye sends them to the
@@ -38,7 +39,7 @@ public class OrderMessageReceiver {
         LOG.infof("ORDER_RECEIVED %s", message == null ? "null payload (tombstone)" : message);
         rejectUnprocessable(message);
         switch (Order.parse(message.item(), message.quantity())) {
-            case Order order -> orderHandler.receive(order);
+            case Order order -> orderHandler.receive(message.id());
             case ParsedOrder.Invalid invalid -> LOG.warnf("ORDER_INVALID %s: %s", message, FieldViolation.of(invalid.violations()).stream()
                 .map(v -> v.field() + ": " + v.message()).toList());
         }

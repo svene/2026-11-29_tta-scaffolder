@@ -339,7 +339,7 @@ class HonoInFrontConventionsTest {
 			.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file))));
 {{^openapi}}
 		assertTrue(problems.isEmpty(), "mutation attributes with a literal URL; use a call on an API client from"
-			+ " app/api.ts, like hx-post=\"${reservationApi.accept()}\": " + problems);
+			+ " app/api.ts, like hx-post=\"${reservationApi.request()}\": " + problems);
 {{/openapi}}
 {{#openapi}}
 		assertTrue(problems.isEmpty(), "mutation attributes with a literal URL; use the Action helper of infra/spec.ts,"

@@ -1,5 +1,7 @@
 package org.acme.shop.feature.order;
 
+import org.acme.shop.cross.table.TableHandler;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -13,7 +15,9 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -26,12 +30,13 @@ import java.util.function.Predicate;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
 /**
  * Drives the order consumer through a real broker (Dev Services, needs Docker). A plain Kafka producer with raw
- * String serdes, so the test sends exactly the bytes a foreign producer would, and needs no channel config.
+ * String serdes, so the test sends exactly the bytes a foreign producer would, and needs no channel config. Publishing
+ * is switched off ({@link QuarkusMock}), so a placed order stays {@link OrderStatus#SENT} until the test's own message
+ * names it.
  * <p>
  * Validation: each bad-input case sends bad message(s), then a valid one that still has to be accepted: a bad
  * message must never stop the channel. The raw serdes let the test send what no well-behaved producer would, and a
@@ -49,6 +54,11 @@ class OrderMessageReceiverTest {
     @Inject
     OrderHandler orderHandler;
 
+    @Inject
+    TableHandler tableHandler;
+
+    int table;
+
     @BeforeAll
     static void createProducer() {
         bootstrap = ConfigProvider.getConfig().getValue("kafka.bootstrap.servers", String.class);
@@ -63,31 +73,52 @@ class OrderMessageReceiverTest {
         producer.close();
     }
 
-    @Test
-    void valid_message_reaches_the_handler() throws Exception {
-        send("{\"item\": \"kafka-soup\", \"quantity\": 3}");
+    @BeforeEach
+    void occupyTableWithoutPublishing() {
+        QuarkusMock.installMockForType(new OrderPublishService() {
+            @Override
+            public void publish(PlacedOrder order) {
+            }
+        }, OrderSPI.class);
+        table = tableHandler.occupySmallestFree("kafka-guest", 2).orElseThrow().number();
+    }
 
-        awaitReceived("kafka-soup");
-        assertThat(orderHandler.received()).extracting(Order::item, Order::quantity).contains(tuple("kafka-soup", 3));
+    @AfterEach
+    void freeTable() {
+        tableHandler.free(table);
+    }
+
+    @Test
+    void valid_message_moves_the_order_to_the_kitchen() throws Exception {
+        PlacedOrder placed = place("kafka-soup");
+
+        send(message(placed.id(), "kafka-soup", "3"));
+
+        awaitStatus(placed.id(), OrderStatus.IN_KITCHEN);
     }
 
     @Test
     void invalid_message_is_skipped_not_dead_lettered() throws Exception {
-        send("{\"item\": \"kafka-invalid\", \"quantity\": \"abc\"}");
-        send("{\"item\": \"kafka-valid\", \"quantity\": \"2\"}");
+        PlacedOrder invalid = place("kafka-invalid");
+        PlacedOrder valid = place("kafka-valid");
 
-        awaitReceived("kafka-valid");
-        assertThat(orderHandler.received()).extracting(Order::item).doesNotContain("kafka-invalid");
+        send(message(invalid.id(), "kafka-invalid", "abc"));
+        send(message(valid.id(), "kafka-valid", "2"));
+
+        awaitStatus(valid.id(), OrderStatus.IN_KITCHEN);
+        assertThat(status(invalid.id())).isEqualTo(OrderStatus.SENT);
         assertThat(readDlq(r -> true, 0)).extracting(ConsumerRecord::value)
             .noneMatch(value -> value != null && value.contains("kafka-invalid"));
     }
 
     @Test
     void undeserializable_message_goes_to_dlq_and_channel_keeps_consuming() throws Exception {
-        send("{not json");
-        send("{\"item\": \"kafka-after-garbage\", \"quantity\": 1}");
+        PlacedOrder after = place("kafka-after-garbage");
 
-        awaitReceived("kafka-after-garbage");
+        send("{not json");
+        send(message(after.id(), "kafka-after-garbage", "1"));
+
+        awaitStatus(after.id(), OrderStatus.IN_KITCHEN);
         var dead = readDlq(r -> "{not json".equals(r.value()), 1);
         assertThat(header(dead.getFirst(), "dead-letter-topic")).isEqualTo(TOPIC);
         assertThat(header(dead.getFirst(), "dead-letter-reason")).isNotBlank();
@@ -95,22 +126,38 @@ class OrderMessageReceiverTest {
 
     @Test
     void tombstone_goes_to_dlq_and_channel_keeps_consuming() throws Exception {
-        send(null);
-        send("{\"item\": \"kafka-after-tombstone\", \"quantity\": 1}");
+        PlacedOrder after = place("kafka-after-tombstone");
 
-        awaitReceived("kafka-after-tombstone");
+        send(null);
+        send(message(after.id(), "kafka-after-tombstone", "1"));
+
+        awaitStatus(after.id(), OrderStatus.IN_KITCHEN);
         // The dead-letter queue's ObjectMapperSerializer writes the null payload as JSON "null", not as a tombstone.
         var dead = readDlq(r -> "null payload (tombstone)".equals(header(r, "dead-letter-reason")), 1);
         assertThat(dead.getFirst().value()).isEqualTo("null");
+    }
+
+    private PlacedOrder place(String item) {
+        PlacedOrder placed = orderHandler.place(table, new Order(item, 1));
+        assertThat(placed.status()).isEqualTo(OrderStatus.SENT);
+        return placed;
+    }
+
+    /** Quantity as text, as a foreign producer may send it; the receiver parses it. */
+    private String message(long id, String item, String quantity) {
+        return "{\"id\": %d, \"table\": %d, \"item\": \"%s\", \"quantity\": \"%s\"}".formatted(id, table, item, quantity);
     }
 
     private static void send(String value) throws Exception {
         producer.send(new ProducerRecord<>(TOPIC, value)).get();
     }
 
-    private void awaitReceived(String item) {
-        await().atMost(30, SECONDS).untilAsserted(() ->
-            assertThat(orderHandler.received()).extracting(Order::item).contains(item));
+    private void awaitStatus(long id, OrderStatus status) {
+        await().atMost(30, SECONDS).untilAsserted(() -> assertThat(status(id)).isEqualTo(status));
+    }
+
+    private OrderStatus status(long id) {
+        return orderHandler.orders().stream().filter(o -> o.id() == id).findFirst().orElseThrow().status();
     }
 
     /**

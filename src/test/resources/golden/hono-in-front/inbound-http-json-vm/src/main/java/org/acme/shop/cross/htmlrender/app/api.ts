@@ -1,4 +1,4 @@
-import {FrontendDemoActionReceiverClient, ReservationActionReceiverClient} from "../generated/types/web-api";
+import {OrderActionReceiverClient, ReservationActionReceiverClient} from "../generated/types/web-api";
 import {UiEventName, UiRouteName} from "../generated/types/vm-types";
 import {urlOnly} from "../infra/api-client";
 import {routeHelpers} from "../infra/route-helpers";
@@ -18,4 +18,4 @@ export const {nameUrl, nameIdUrl, eventName} = routeHelpers<UiRouteName, UiEvent
 
 // One instance per *ActionReceiver.
 export const reservationApi = new ReservationActionReceiverClient(urlOnly);
-export const frontendDemoApi = new FrontendDemoActionReceiverClient(urlOnly);
+export const orderApi = new OrderActionReceiverClient(urlOnly);

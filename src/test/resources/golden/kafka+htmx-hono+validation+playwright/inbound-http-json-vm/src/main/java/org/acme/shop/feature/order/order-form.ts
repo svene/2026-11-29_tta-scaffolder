@@ -2,34 +2,33 @@ import {html} from "hono/html";
 import {OrderFormVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {attrs} from "../../cross/htmlrender/infra/attrs";
-import {eventName, orderApi, nameUrl} from "../../cross/htmlrender/app/api";
+import {eventName, nameIdUrl, orderApi} from "../../cross/htmlrender/app/api";
 
 /**
- * The OrderForm route. The inputs carry the Field constraints (`type` too), so the browser blocks a submit it can tell
- * is invalid. Submitting POSTs to OrderActionReceiver.submit, which publishes the order to Kafka; nothing is swapped
+ * The OrderForm route: one table's order form. The inputs carry the Field constraints (`type` too), so the browser
+ * blocks a submit it can tell is invalid. Submitting POSTs to OrderActionReceiver.place; nothing is swapped
  * (`hx-swap="none"`):
- * - 204 + HX-Trigger OrderSubmitted: the wrapper re-fetches an empty form on the event.
- * - 400 problem details: the form-problems extension shows each violation on its field, any other text in
+ * - 204 + HX-Trigger OrderPlaced: the wrapper re-fetches an empty form. htmx fires the event on the form, so it
+ *   bubbles to this wrapper only; the other tables' forms keep what is typed in them.
+ * - 400 or 409 problem details: the form-problems extension shows each violation on its field, any other text in
  *   `[data-form-problems]`. The input stays as typed.
  */
 export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
 	<div
-		class="box"
-		hx-get="${nameUrl("OrderForm")}"
-		hx-trigger="${eventName("OrderSubmitted")} from:body"
+		class="block"
+		hx-get="${nameIdUrl("OrderForm", vm.table)}"
+		hx-trigger="${eventName("OrderPlaced")}"
 		hx-swap="outerHTML"
 	>
-		<form hx-post="${orderApi.submit()}" hx-swap="none">
-			<div class="field">
-				<label class="label" for="order-item">Meal or beverage</label>
-				<div class="control">
-					<input id="order-item" class="input" name="item" ${attrs(vm.constraints.item)}>
+		<form hx-post="${orderApi.place(vm.table)}" hx-swap="none">
+			<div class="field is-grouped">
+				<div class="control is-expanded">
+					<label class="label" for="order-item-${vm.table}">Meal or beverage</label>
+					<input id="order-item-${vm.table}" class="input" name="item" ${attrs(vm.constraints.item)}>
 				</div>
-			</div>
-			<div class="field">
-				<label class="label" for="order-quantity">Quantity</label>
 				<div class="control">
-					<input id="order-quantity" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
+					<label class="label" for="order-quantity-${vm.table}">Quantity</label>
+					<input id="order-quantity-${vm.table}" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
 				</div>
 			</div>
 			<p class="help is-danger" data-form-problems></p>

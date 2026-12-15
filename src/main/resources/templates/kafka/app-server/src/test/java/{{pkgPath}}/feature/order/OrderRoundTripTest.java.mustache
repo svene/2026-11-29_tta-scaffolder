@@ -1,5 +1,6 @@
 package {{package}}.feature.order;
 
+import {{package}}.cross.table.TableHandler;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -7,6 +8,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.eclipse.microprofile.config.ConfigProvider;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -17,12 +20,11 @@ import java.util.UUID;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
 /**
- * The order slice end to end through a real broker (Dev Services, needs Docker): {@link OrderHandler#submit} publishes
- * through OrderPublishService, and the order comes back in through OrderMessageReceiver.
+ * The order slice end to end through a real broker (Dev Services, needs Docker): {@link OrderHandler#place} publishes
+ * through OrderPublishService, and the order comes back in through OrderMessageReceiver, which moves it to the kitchen.
  */
 @QuarkusTest
 class OrderRoundTripTest {
@@ -30,21 +32,38 @@ class OrderRoundTripTest {
     @Inject
     OrderHandler orderHandler;
 
+    @Inject
+    TableHandler tableHandler;
+
+    int table;
+
+    @BeforeEach
+    void occupyTable() {
+        table = tableHandler.occupySmallestFree("roundtrip-guest", 2).orElseThrow().number();
+    }
+
+    @AfterEach
+    void freeTable() {
+        tableHandler.free(table);
+    }
+
     @Test
-    void submitted_order_is_published_and_received() {
-        orderHandler.submit(new Order("roundtrip-soup", 2));
+    void placed_order_is_published_and_received() {
+        PlacedOrder placed = orderHandler.place(table, new Order("roundtrip-soup", 2));
+        assertThat(placed.status()).isEqualTo(OrderStatus.SENT);
 
         await().atMost(30, SECONDS).untilAsserted(() ->
-            assertThat(orderHandler.received()).extracting(Order::item, Order::quantity).contains(tuple("roundtrip-soup", 2)));
+            assertThat(orderHandler.orders(table)).filteredOn(o -> o.id() == placed.id())
+                .extracting(PlacedOrder::status).containsExactly(OrderStatus.IN_KITCHEN));
     }
 
     /** The outbound side alone: what lands on the topic is the JSON a foreign consumer would read. */
     @Test
-    void submitted_order_is_published_as_json() {
-        orderHandler.submit(new Order("json-soup", 4));
+    void placed_order_is_published_as_json() {
+        PlacedOrder placed = orderHandler.place(table, new Order("json-soup", 4));
 
         assertThat(readOrders("json-soup")).extracting(ConsumerRecord::value)
-            .containsExactly("{\"item\":\"json-soup\",\"quantity\":4}");
+            .containsExactly("{\"id\":%d,\"table\":%d,\"item\":\"json-soup\",\"quantity\":4}".formatted(placed.id(), table));
     }
 
     private static List<ConsumerRecord<String, String>> readOrders(String item) {

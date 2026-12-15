@@ -29,10 +29,10 @@ package {{package}}.cross.htmlrender.app;
 {{/openapi}}
  */
 public enum UiEventName {
-    ReservationAccepted,
-    FrontendDemoSubmitted,
+    ReservationRequested,
+    GuestsLeft,
+    OrderPlaced,
 {{#kafka}}
-    OrderSubmitted,
     /** Pushed over server-sent events (see OrderEventReceiver), not sent in a response header. */
     OrderReceived,
 {{/kafka}}

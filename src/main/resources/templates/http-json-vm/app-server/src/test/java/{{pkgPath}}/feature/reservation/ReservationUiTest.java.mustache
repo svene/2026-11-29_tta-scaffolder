@@ -5,9 +5,12 @@ import {{package}}.cross.contract.InvalidInput;
 {{/openapi}}
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
 import org.jboss.logmanager.ExtLogRecord;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -16,15 +19,23 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static io.restassured.RestAssured.given;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 
 /**
  * The reservation slice as the htmx UI sees it: the {route, vm} envelopes the Hono templates in the browser receive, the
- * Field constraints of the ReservationForm, and the answers of ReservationActionReceiver: 204 plus an event, or problem details
- * of type invalid-input that the form-problems extension shows on the fields.
+ * Field constraints of the ReservationForm, the texts of the pending requests, the occupied tables and the Tables page,
+ * and the answers of ReservationActionReceiver: 204 plus an event, problem details of type invalid-input that the
+ * form-problems extension shows on the fields, or table-not-occupied. A request is decided after
+ * {@code restaurant.confirm-delay} (200 ms in tests), so the tests wait for it; the tables are shared by every test,
+ * so each test's guests leave afterwards.
 {{#openapi}}
  * <p>
  * Layer 4 of the Contract test: every exchange is validated against inbound-http-json-vm.yaml, the Envelope's
@@ -37,13 +48,27 @@ class ReservationUiTest {
 
 	private static final String INVALID_INPUT = "https://example.org/problems/invalid-input";
 
+	@Inject
+	ReservationHandler reservationHandler;
+
+	@AfterEach
+	void everyoneLeaves() {
+		await().atMost(10, SECONDS).until(() -> reservationHandler.bookings().stream()
+			.noneMatch(booking -> booking.status() == BookingStatus.PENDING));
+		reservationHandler.bookings().stream()
+			.filter(booking -> booking.status() == BookingStatus.CONFIRMED)
+			.forEach(booking -> reservationHandler.leave(booking.table()));
+	}
+
 	@Test
-	void pageIsAnEnvelope() {
+	void restaurantPageIsAnEnvelope() {
 		given().accept(ContentType.JSON)
-			.when().get("/uiroute/ReservationPage")
+			.when().get("/uiroute/RestaurantPage")
 			.then().statusCode(200)
-			.body("route", equalTo("ReservationPage"))
-			.body("vm.form.constraints.name", equalTo(Map.of("required", "")));
+			.body("route", equalTo("RestaurantPage"))
+			.body("vm.form.constraints.name", equalTo(Map.of("required", "")))
+			.body("vm.pending", hasKey("items"))
+			.body("vm.occupied", hasKey("items"));
 	}
 
 	@Test
@@ -104,15 +129,101 @@ class ReservationUiTest {
 	}
 
 	@Test
-	void acceptingIs204WithTheEventAndTheListShowsIt() {
+	void requestingIs204WithTheEventAndTheRequestIsDecided() {
 		given().contentType(ContentType.URLENC).formParam("name", "Ada").formParam("persons", "3")
 			.when().post("/reservations")
 			.then().statusCode(204)
-			.header("HX-Trigger", "ReservationAccepted");
-		given().when().get("/uiroute/ReservationList")
+			.header("HX-Trigger", "ReservationRequested");
+		long id = idOf("Ada");
+		await().atMost(10, SECONDS).untilAsserted(() -> given().when().get("/uiroute/PendingBooking?id=" + id)
 			.then().statusCode(200)
-			.body("vm.items.name", hasItem("Ada"))
-			.body("vm.items.persons", hasItem(3));
+			.body("route", equalTo("PendingBooking"))
+			.body("vm.id", equalTo((int) id))
+			.body("vm.state", equalTo("confirmed"))
+			.body("vm.text", matchesPattern("Ada, 3 persons: table \\d")));
+		given().when().get("/uiroute/PendingBookings")
+			.then().statusCode(200)
+			.body("route", equalTo("PendingBookings"))
+			.body("vm.items.id", not(hasItem((int) id)));
+	}
+
+	@Test
+	void aRequestNoTableFitsIsDeclinedAsState() {
+		long id = reservationHandler.request(new Reservation("crowd", 7)).id();
+		await().atMost(10, SECONDS).untilAsserted(() -> given().when().get("/uiroute/PendingBooking?id=" + id)
+			.then().statusCode(200)
+			.body("vm.state", equalTo("declined"))
+			.body("vm.text", equalTo("No table free for 7")));
+	}
+
+	@Test
+	void aWaitingRequestShowsTheGuestsAndHowLongTheyWait() {
+		Instant requestedAt = Instant.parse("2026-12-24T18:00:00Z");
+		Booking booking = new Booking(1, "Smith", 2, BookingStatus.PENDING, null, requestedAt, null, null);
+		assertThat(PendingBookingVM.of(booking, requestedAt.plusSeconds(3)))
+			.isEqualTo(new PendingBookingVM(1, "waiting", "Waiting: Smith, 2 persons, waiting 3 s"));
+	}
+
+	@Test
+	void anUnknownPendingBookingIs404() {
+		given().accept(ContentType.JSON)
+			.when().get("/uiroute/PendingBooking?id=999999")
+			.then().statusCode(404)
+			.contentType("application/problem+json")
+			.body("type", equalTo("about:blank"));
+	}
+
+	@Test
+	void occupiedTablesShowTheGuests() {
+		int table = seat("Miller", 3);
+		given().when().get("/uiroute/OccupiedTables")
+			.then().statusCode(200)
+			.body("route", equalTo("OccupiedTables"))
+			.body("vm.items.number", hasItem(table))
+			.body("vm.items.text", hasItem(matchesPattern("Table " + table + " \\(4 seats\\): Miller, 3 persons")));
+	}
+
+	@Test
+	void tablesPageShowsEveryTableAndTheHistory() {
+		int table = seat("Lovelace", 1);
+		given().when().get("/uiroute/TablesPage")
+			.then().statusCode(200)
+			.body("route", equalTo("TablesPage"))
+			.body("vm.tables.number", contains(1, 2, 3, 4, 5))
+			.body("vm.tables.text", hasItem("Table 5 (6 seats): free"))
+			.body("vm.tables.text", hasItem(matchesPattern("Table " + table + " \\(2 seats\\): Lovelace, 1 person")))
+			.body("vm.history.time", hasItem(matchesPattern("\\d\\d:\\d\\d:\\d\\d")))
+			.body("vm.history.text", hasItem(matchesPattern(
+				"Lovelace, 1 person: table " + table + " since \\d\\d:\\d\\d:\\d\\d")));
+	}
+
+	@Test
+	void guestsLeavingIs204WithTheEventAndFreesTheTable() {
+		int table = seat("Hopper", 2);
+		given().when().post("/tables/" + table + "/leave")
+			.then().statusCode(204)
+			.header("HX-Trigger", "GuestsLeft");
+		given().when().get("/uiroute/OccupiedTables")
+			.then().statusCode(200)
+			.body("vm.items.number", not(hasItem(table)));
+	}
+
+	@Test
+	void leavingAFreeTableIs409() {
+		given().when().post("/tables/5/leave")
+			.then().statusCode(409)
+			.contentType("application/problem+json")
+			.body("type", equalTo("https://example.org/problems/table-not-occupied"))
+			.body("status", equalTo(409))
+			.body("table", equalTo(5));
+	}
+
+	@Test
+	void leavingAnUnknownTableIs404() {
+		given().when().post("/tables/9/leave")
+			.then().statusCode(404)
+			.contentType("application/problem+json")
+			.body("type", equalTo("about:blank"));
 	}
 
 	@Test
@@ -144,6 +255,21 @@ class ReservationUiTest {
 		}
 		assertThat(messages).contains("RESERVATION_FORM_RECEIVED name=raw-guest persons= x ");
 		assertThat(messages).anyMatch(message -> message.startsWith("RESERVATION_FORM_INVALID "));
+	}
+
+	/** Seats the guests at once, without waiting for the delay, and answers their table. */
+	private int seat(String name, int persons) {
+		Booking booking = reservationHandler.decide(reservationHandler.request(new Reservation(name, persons)).id());
+		assertThat(booking.status()).isEqualTo(BookingStatus.CONFIRMED);
+		return booking.table();
+	}
+
+	private long idOf(String name) {
+		return reservationHandler.bookings().stream()
+			.filter(booking -> booking.name().equals(name))
+			.reduce((first, second) -> second)
+			.orElseThrow()
+			.id();
 	}
 
 	private static void assertOnlyViolation(String name, String persons, String field, String detail) {

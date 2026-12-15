@@ -231,20 +231,20 @@
           <generateApiDocumentation>false</generateApiDocumentation>
           <!-- One entry per Envelope; the view models are nested in them -->
           <schemaMappings>
-            ReservationPageEnvelope={{package}}.feature.reservation.ReservationPageEnvelope,
-            ReservationListEnvelope={{package}}.feature.reservation.ReservationListEnvelope,
+            RestaurantPageEnvelope={{package}}.feature.reservation.RestaurantPageEnvelope,
             ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
-            FrontendDemoPageEnvelope={{package}}.feature.frontenddemo.FrontendDemoPageEnvelope,
-            FrontendDemoFormEnvelope={{package}}.feature.frontenddemo.FrontendDemoFormEnvelope,
-            FrontendDemoNoticeEnvelope={{package}}.feature.frontenddemo.FrontendDemoNoticeEnvelope,
-{{#kafka}}
-            OrderPageEnvelope={{package}}.feature.order.OrderPageEnvelope,
-            OrderListEnvelope={{package}}.feature.order.OrderListEnvelope,
+            PendingBookingsEnvelope={{package}}.feature.reservation.PendingBookingsEnvelope,
+            PendingBookingEnvelope={{package}}.feature.reservation.PendingBookingEnvelope,
+            OccupiedTablesEnvelope={{package}}.feature.reservation.OccupiedTablesEnvelope,
+            TablesPageEnvelope={{package}}.feature.reservation.TablesPageEnvelope,
+            TableOrdersEnvelope={{package}}.feature.order.TableOrdersEnvelope,
             OrderFormEnvelope={{package}}.feature.order.OrderFormEnvelope,
-{{/kafka}}
+            TableOrderListEnvelope={{package}}.feature.order.TableOrderListEnvelope,
+            KitchenPageEnvelope={{package}}.feature.order.KitchenPageEnvelope,
+            KitchenOrdersEnvelope={{package}}.feature.order.KitchenOrdersEnvelope,
             ProblemDetail={{package}}.cross.problem.ProblemDetail,
             InvalidInputProblem={{package}}.cross.problem.ProblemDetail,
-            NameTakenProblem={{package}}.cross.problem.ProblemDetail
+            TableNotOccupiedProblem={{package}}.cross.problem.ProblemDetail
           </schemaMappings>
           <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
           <configOptions>
@@ -270,17 +270,6 @@
             </configuration>
           </execution>
           <execution>
-            <id>contracts-frontenddemo</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <apisToGenerate>FrontendDemoUi,FrontendDemoAction</apisToGenerate>
-              <apiPackage>{{package}}.feature.frontenddemo</apiPackage>
-            </configuration>
-          </execution>
-{{#kafka}}
-          <execution>
             <id>contracts-order</id>
             <goals>
               <goal>generate</goal>
@@ -290,7 +279,6 @@
               <apiPackage>{{package}}.feature.order</apiPackage>
             </configuration>
           </execution>
-{{/kafka}}
         </executions>
       </plugin>
 

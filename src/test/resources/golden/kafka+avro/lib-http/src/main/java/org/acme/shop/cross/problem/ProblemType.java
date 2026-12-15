@@ -8,7 +8,9 @@ import java.net.URI;
  * use {@code about:blank} instead, through {@link ProblemResponse#aboutBlank}. A new Business rule adds its constant here, with status 409.
  */
 public enum ProblemType {
-    INVALID_INPUT(400, "invalid-input", "Invalid input");
+    INVALID_INPUT(400, "invalid-input", "Invalid input"),
+    /** The restaurant's Business rule: nobody sits at the table, so it takes no orders and nobody can leave it. */
+    TABLE_NOT_OCCUPIED(409, "table-not-occupied", "Table not occupied");
 
     private final int status;
     private final String name;

@@ -42,7 +42,7 @@ class GlobalProblemMappersTest {
     @Test
     void wrongMethod_isMethodNotAllowed_forAJsonCaller() {
         given().accept("application/json")
-            .when().get("/api/reservations")
+            .when().delete("/api/reservations")
             .then().statusCode(405)
             .contentType("application/problem+json")
             .body("type", is("about:blank"))

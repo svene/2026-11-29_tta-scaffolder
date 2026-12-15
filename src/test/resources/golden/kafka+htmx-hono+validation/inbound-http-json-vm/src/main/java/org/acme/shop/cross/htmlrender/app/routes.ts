@@ -1,15 +1,17 @@
 import {RouteDefinition} from "../infra/route-types";
-import {nameUrl} from "./api";
+import {nameIdUrl, nameUrl} from "./api";
 import {UiRouteName} from "../generated/types/vm-types";
-import {ReservationPage} from "../../../feature/reservation/reservation-page";
-import {ReservationList} from "../../../feature/reservation/reservation-list";
+import {RestaurantPage} from "../../../feature/reservation/restaurant-page";
 import {ReservationForm} from "../../../feature/reservation/reservation-form";
-import {FrontendDemoPage} from "../../../feature/frontenddemo/frontend-demo-page";
-import {FrontendDemoForm} from "../../../feature/frontenddemo/frontend-demo-form";
-import {FrontendDemoNotice} from "../../../feature/frontenddemo/frontend-demo-notice";
-import {OrderPage} from "../../../feature/order/order-page";
-import {OrderList} from "../../../feature/order/order-list";
+import {PendingBookings} from "../../../feature/reservation/pending-bookings";
+import {PendingBooking} from "../../../feature/reservation/pending-booking";
+import {OccupiedTables} from "../../../feature/reservation/occupied-tables";
+import {TablesPage} from "../../../feature/reservation/tables-page";
+import {TableOrders} from "../../../feature/order/table-orders";
 import {OrderForm} from "../../../feature/order/order-form";
+import {TableOrderList} from "../../../feature/order/table-order-list";
+import {KitchenPage} from "../../../feature/order/kitchen-page";
+import {KitchenOrders} from "../../../feature/order/kitchen-orders";
 
 /**
  * Every component route: the URL a template uses in `hx-get`, and the template that renders the route's view model.
@@ -18,13 +20,15 @@ import {OrderForm} from "../../../feature/order/order-form";
  * vm-types.d.ts), so a missing or misspelled route breaks `tsc --noEmit`.
  */
 export const routes = {
-	ReservationPage: {url: () => nameUrl("ReservationPage"), render: ReservationPage},
-	ReservationList: {url: () => nameUrl("ReservationList"), render: ReservationList},
+	RestaurantPage: {url: () => nameUrl("RestaurantPage"), render: RestaurantPage},
 	ReservationForm: {url: () => nameUrl("ReservationForm"), render: ReservationForm},
-	FrontendDemoPage: {url: () => nameUrl("FrontendDemoPage"), render: FrontendDemoPage},
-	FrontendDemoForm: {url: () => nameUrl("FrontendDemoForm"), render: FrontendDemoForm},
-	FrontendDemoNotice: {url: () => nameUrl("FrontendDemoNotice"), render: FrontendDemoNotice},
-	OrderPage: {url: () => nameUrl("OrderPage"), render: OrderPage},
-	OrderList: {url: () => nameUrl("OrderList"), render: OrderList},
-	OrderForm: {url: () => nameUrl("OrderForm"), render: OrderForm},
+	PendingBookings: {url: () => nameUrl("PendingBookings"), render: PendingBookings},
+	PendingBooking: {url: (id: number) => nameIdUrl("PendingBooking", id), render: PendingBooking},
+	OccupiedTables: {url: () => nameUrl("OccupiedTables"), render: OccupiedTables},
+	TablesPage: {url: () => nameUrl("TablesPage"), render: TablesPage},
+	TableOrders: {url: (table: number) => nameIdUrl("TableOrders", table), render: TableOrders},
+	OrderForm: {url: (table: number) => nameIdUrl("OrderForm", table), render: OrderForm},
+	TableOrderList: {url: (table: number) => nameIdUrl("TableOrderList", table), render: TableOrderList},
+	KitchenPage: {url: () => nameUrl("KitchenPage"), render: KitchenPage},
+	KitchenOrders: {url: () => nameUrl("KitchenOrders"), render: KitchenOrders},
 } satisfies Record<UiRouteName, RouteDefinition>;

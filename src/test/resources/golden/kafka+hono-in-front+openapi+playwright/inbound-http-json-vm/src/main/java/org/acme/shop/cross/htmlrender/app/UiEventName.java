@@ -8,9 +8,9 @@ package org.acme.shop.cross.htmlrender.app;
  * against both.
  */
 public enum UiEventName {
-    ReservationAccepted,
-    FrontendDemoSubmitted,
-    OrderSubmitted,
+    ReservationRequested,
+    GuestsLeft,
+    OrderPlaced,
     /** Pushed over server-sent events (see OrderEventReceiver), not sent in a response header. */
     OrderReceived,
 }

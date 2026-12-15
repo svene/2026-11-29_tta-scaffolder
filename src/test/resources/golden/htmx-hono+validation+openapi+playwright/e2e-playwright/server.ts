@@ -31,4 +31,4 @@ export const port = portFrom("E2E_PORT", mode === "jar" ? JAR_PORT : DEV_PORT);
 
 export const baseURL = `http://localhost:${port}`;
 // Answers 2xx once the app is up: the webServer and the dev warm-up wait for it.
-export const readyURL = `${baseURL}/uiroute/ReservationPage`;
+export const readyURL = `${baseURL}/uiroute/RestaurantPage`;

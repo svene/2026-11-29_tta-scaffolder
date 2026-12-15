@@ -1,53 +1,97 @@
-{{#kafka}}
-import {expect, Page, test} from "@playwright/test";
+import {expect, test} from "@playwright/test";
+import {freeAllTables, heading, openPage, seatGuests} from "./restaurant";
 
 {{^honoInFront}}
-// The order (meals and beverages) section of the Restaurant page, from the htmx-hono order slice: an order submitted
-// in the form goes through Kafka and back, and the server pushes OrderReceived over server-sent events, so the
-// kitchen's list updates without a reload. Delete this spec with feature.order.
-
-// index.html loads the Restaurant page, whose order section arrives with a load-triggered GET /uiroute/OrderPage.
-async function gotoOrders(page: Page) {
-	await page.goto("/");
+// The orders, from the order slice of the htmx-hono UI: an order is placed at an occupied table, listed at the table
+// and on the Kitchen page, and goes with the guests when they leave.
 {{/honoInFront}}
 {{#honoInFront}}
-// The order (meals and beverages) section of the Restaurant page, from the order slice behind the Front server: an
-// order submitted in the form goes through Kafka and back, and the server pushes OrderReceived over server-sent events
-// (passed through by the Front server), so the kitchen's list updates without a reload. Delete this spec with
-// feature.order.
-
-{{^openapi}}
-// The Page URL of UiPage.Restaurant, rendered by the Front server from the ReservationPage and OrderPage envelopes.
-{{/openapi}}
-{{#openapi}}
-// The Page URL "/restaurant" of the Page table (app/pages.ts), rendered by the Front server from the ReservationPage
-// and OrderPage envelopes.
-{{/openapi}}
-async function gotoOrders(page: Page) {
-	await page.goto("/restaurant");
+// The orders, from the order slice behind the Front server: an order is placed at an occupied table, listed at the
+// table and on the Kitchen page, and goes with the guests when they leave.
 {{/honoInFront}}
-	await expect(page.getByRole("heading", {name: "Order (meals and beverages)"})).toBeVisible();
-}
+{{#kafka}}
+// With Kafka an order is "sent" until the kitchen's consumer received it, then "in the kitchen"; the server pushes
+// OrderReceived over server-sent events, so the lists update without a reload.
+{{/kafka}}
+{{^kafka}}
+// Without Kafka an order is "in the kitchen" at once.
+{{/kafka}}
+// Delete this spec with feature.order.
+
+// The tables are shared by every test: each starts with all of them free, so without orders, on the Restaurant page.
+test.beforeEach(async ({page}) => {
+	await freeAllTables(page);
+});
+
+test("the Kitchen page shows no order while nobody ordered", async ({page}) => {
+	await openPage(page, "Kitchen");
+	await expect(heading(page, "Kitchen")).toBeVisible();
+	await expect(page.locator("#kitchen-orders")).toContainText("No orders yet.");
+});
 
 test("a field the server rejects shows its problem detail on the order form", async ({page}) => {
-	await gotoOrders(page);
-	await page.getByLabel("Meal or beverage").fill("   "); // passes `required`; only the server knows it is blank
-	await page.getByLabel("Quantity").fill("2");
-	await page.getByRole("button", {name: "Send to kitchen"}).click();
-	const item = page.getByLabel("Meal or beverage");
+	const {row} = await seatGuests(page, `Lang ${Date.now()}`, 2);
+	await row.getByLabel("Meal or beverage").fill("   "); // passes `required`; only the server knows it is blank
+	await row.getByLabel("Quantity").fill("2");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	const item = row.getByLabel("Meal or beverage");
 	await expect.poll(() => item.evaluate((e: HTMLInputElement) => e.validationMessage)).toBe("must not be blank");
 	await expect(item).toHaveValue("   ");
 	await expect(page.locator("#error-banner")).toBeHidden();
+	await expect(row.getByText("No orders yet.")).toBeVisible();
 });
 
-test("a submitted order shows up in the kitchen's list via Kafka and server-sent events", async ({page}) => {
-	const item = `soup ${Date.now()}`; // received orders outlive a test: unique per run
-	await gotoOrders(page);
-	await page.getByLabel("Meal or beverage").fill(item);
-	await page.getByLabel("Quantity").fill("2");
-	await page.getByRole("button", {name: "Send to kitchen"}).click();
-	await expect(page.getByLabel("Meal or beverage")).toHaveValue("");
-	// No reload: the list re-fetches itself when the server pushes OrderReceived.
-	await expect(page.getByRole("listitem").filter({hasText: `${item}: 2`})).toBeVisible({timeout: 30_000});
-});
+test("an order at an occupied table is listed at the table and on the Kitchen page", async ({page}) => {
+	const item = `soup ${Date.now()}`; // unique per run
+	const {table, row} = await seatGuests(page, `Braun ${Date.now()}`, 2);
+	await expect(row.getByText("No orders yet.")).toBeVisible();
+{{#kafka}}
+	// Notes how the order's status changes at the table. The broker can be faster than the page, so "sent" may never be
+	// on screen: the status never goes back, and the order ends up in the kitchen.
+	await page.evaluate(([selector, text]) => {
+		const seen: string[] = [];
+		(window as any).__seen = seen;
+		const note = () => {
+			const found = new RegExp(`${text}\\s+(sent|in the kitchen)`).exec(document.querySelector(selector)?.textContent ?? "");
+			if (found && seen[seen.length - 1] !== found[1]) seen.push(found[1]);
+		};
+		new MutationObserver(note).observe(document.body, {childList: true, subtree: true, characterData: true});
+	}, [`#table-${table}`, item]);
 {{/kafka}}
+	await row.getByLabel("Meal or beverage").fill(item);
+	await row.getByLabel("Quantity").fill("2");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	await expect(row.getByLabel("Meal or beverage")).toHaveValue(""); // the form re-fetches empty
+	await expect(row.getByLabel("Quantity")).toHaveValue("");
+	const list = page.locator(`#table-order-list-${table}`);
+{{^kafka}}
+	await expect(list).toContainText(`2× ${item} in the kitchen`);
+{{/kafka}}
+{{#kafka}}
+	await expect(list).toContainText(`2× ${item}`);
+	// No reload: the list re-fetches itself when the server pushes OrderReceived.
+	await expect(list).toContainText(`2× ${item} in the kitchen`, {timeout: 30_000});
+	const seen: string[] = await page.evaluate(() => (window as any).__seen);
+	expect([["in the kitchen"], ["sent", "in the kitchen"]]).toContainEqual(seen);
+{{/kafka}}
+	await openPage(page, "Kitchen");
+	const kitchen = page.locator("#kitchen-orders tr").filter({hasText: item});
+	await expect(kitchen.locator("td")).toHaveText([String(table), `2× ${item}`, "in the kitchen"], {timeout: 30_000});
+});
+
+test("guests leaving take the table's orders with them", async ({page}) => {
+	const item = `pasta ${Date.now()}`;
+	const {row} = await seatGuests(page, `Vogel ${Date.now()}`, 4);
+	await row.getByLabel("Meal or beverage").fill(item);
+	await row.getByLabel("Quantity").fill("1");
+	await row.getByRole("button", {name: "Send to kitchen"}).click();
+	await expect(row).toContainText(`1× ${item} in the kitchen`, {timeout: 30_000});
+	await openPage(page, "Kitchen");
+	await expect(page.locator("#kitchen-orders tr").filter({hasText: item})).toHaveCount(1);
+	await openPage(page, "Restaurant");
+	await page.getByRole("button", {name: "Guests leave"}).click();
+	await expect(page.getByText("No table is occupied.")).toBeVisible();
+	await openPage(page, "Kitchen");
+	await expect(page.locator("#kitchen-orders")).toContainText("No orders yet.");
+	await expect(page.locator("#kitchen-orders tr").filter({hasText: item})).toHaveCount(0);
+});

@@ -2,6 +2,9 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.jsonapi.JsonInputErrors;
 import org.acme.shop.cross.problem.ProblemResponse;
+import org.acme.shop.cross.problem.ProblemType;
+import org.acme.shop.cross.table.TableNotOccupied;
+import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.inject.Inject;
@@ -10,13 +13,17 @@ import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Inbound adapter of the reservation slice: translates HTTP requests into calls on {@link ReservationHandler}.
- * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}.
- * The path, verb and media types come from {@link ReservationContract}, generated from the spec.
+ * A request is answered at once with a pending booking (202); it is decided later, so the client reads it again.
+ * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}; a
+ * table nobody sits at is a 409 {@code table-not-occupied}, an unknown table a 404.
+ * The paths, verbs and media types come from {@link ReservationContract}, generated from the spec.
  */
 public class ReservationReceiver implements ReservationContract {
 
@@ -26,16 +33,50 @@ public class ReservationReceiver implements ReservationContract {
     ReservationHandler reservationHandler;
 
     @Override
-    public Response accept(ReservationRequest request) {
+    public Response request(ReservationRequest request) {
         LOG.infof("RESERVATION_RECEIVED %s", request);
         List<FieldViolation> violations = validate(request);
         if (!violations.isEmpty()) {
             return ProblemResponse.invalidInput(LOG, "RESERVATION_INVALID", violations);
         }
         int persons = Integer.parseInt(request.persons().strip());
-        return Response.status(Response.Status.CREATED)
-            .entity(new ReservationAcceptance(reservationHandler.accept(new Reservation(request.name(), persons))))
+        return pending(reservationHandler.request(new Reservation(request.name(), persons)));
+    }
+
+    @Override
+    public Response bookings() {
+        return Response.ok(reservationHandler.bookings().stream().map(BookingJson::of).toList()).build();
+    }
+
+    @Override
+    public Response booking(Long id) {
+        return reservationHandler.booking(id)
+            .map(booking -> Response.ok(BookingJson.of(booking)).build())
+            .orElseGet(() -> ProblemResponse.aboutBlank(Response.Status.NOT_FOUND));
+    }
+
+    @Override
+    public Response leave(Integer number) {
+        LOG.infof("LEAVE_RECEIVED table=%d", number);
+        return Response.ok(BookingJson.of(reservationHandler.leave(number))).build();
+    }
+
+    /** 202: accepted, not decided yet; the Location is where to read the decision. */
+    private static Response pending(Booking booking) {
+        return Response.accepted(BookingJson.of(booking))
+            .location(URI.create("/api/reservations/" + booking.id()))
             .build();
+    }
+
+    @ServerExceptionMapper
+    public Response mapTableNotOccupied(TableNotOccupied e) {
+        return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+    }
+
+    @ServerExceptionMapper
+    public Response mapUnknownTable(UnknownTable e) {
+        LOG.infof("TABLE_UNKNOWN table=%d", e.number());
+        return ProblemResponse.aboutBlank(Response.Status.NOT_FOUND);
     }
 
     // Deserialization errors: the body never reached this class's methods. Not validation. Declared inside the class,

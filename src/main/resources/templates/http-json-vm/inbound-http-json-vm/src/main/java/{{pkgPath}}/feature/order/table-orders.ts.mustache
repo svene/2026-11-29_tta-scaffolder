@@ -1,0 +1,23 @@
+import {html} from "hono/html";
+{{^openapi}}
+import {TableOrdersVM} from "../../cross/htmlrender/generated/types/vm-types";
+{{/openapi}}
+{{#openapi}}
+import {VmOf} from "../../cross/htmlrender/infra/spec";
+{{/openapi}}
+import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {OrderForm} from "./order-form";
+import {TableOrderList} from "./table-order-list";
+
+/** The TableOrders route: one table's order form and its orders, composed of the two components. */
+{{^openapi}}
+export const TableOrders = (vm: TableOrdersVM): HtmlResult => html`
+{{/openapi}}
+{{#openapi}}
+export const TableOrders = (vm: VmOf<"TableOrders">): HtmlResult => html`
+{{/openapi}}
+	<div id="table-orders-${vm.table}" class="columns">
+		<div class="column">${OrderForm(vm.form)}</div>
+		<div class="column">${TableOrderList(vm.list)}</div>
+	</div>
+`;

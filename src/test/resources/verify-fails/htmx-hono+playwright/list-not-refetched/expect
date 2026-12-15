@@ -1,4 +1,4 @@
-# The reservation list no longer re-fetches on ReservationAccepted: only the browser test can see that.
-# The 5xx test fails as well, since it waits for that re-fetch.
+# The occupied tables no longer re-fetch on GuestsLeft: only the browser test can see that.
+# The test that frees a table to seat the next guests fails as well, since it waits for the freed table.
 [0-9]+ failed
-adding re-fetches the list
+guests leaving frees the table

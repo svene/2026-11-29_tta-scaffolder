@@ -9,7 +9,7 @@ import org.jboss.logging.Logger;
 
 /**
  * Receives OrderHandler's OrderReceived event (an order came back from Kafka) and tells every open browser over
- * server-sent events, so the OrderList re-fetches itself without the user doing anything.
+ * server-sent events, so the kitchen and the table order lists re-fetch themselves without the user doing anything.
  */
 @ApplicationScoped
 public class OrderEventReceiver {
@@ -20,7 +20,7 @@ public class OrderEventReceiver {
 	UiEventsSSE uiEventsSSE;
 
 	void on(@Observes OrderReceived event) {
-		LOG.infof("ORDER_RECEIVED_EVENT item=%s quantity=%d", event.order().item(), event.order().quantity());
+		LOG.infof("ORDER_RECEIVED_EVENT id=%d", event.id());
 		uiEventsSSE.broadcast(UiEventName.OrderReceived.name());
 	}
 }

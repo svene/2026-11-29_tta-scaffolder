@@ -83,15 +83,12 @@
       <scope>test</scope>
     </dependency>
 {{/openapi}}
-{{#kafka}}
-{{^validation}}
+    <!-- Waits for what happens later: a reservation decided after its delay, an order back from Kafka -->
     <dependency>
       <groupId>org.awaitility</groupId>
       <artifactId>awaitility</artifactId>
       <scope>test</scope>
     </dependency>
-{{/validation}}
-{{/kafka}}
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
@@ -104,15 +101,6 @@
       <artifactId>inbound-http-json-vm</artifactId>
     </dependency>
 {{/httpJsonVm}}
-{{#kafka}}
-{{#validation}}
-    <dependency>
-      <groupId>org.awaitility</groupId>
-      <artifactId>awaitility</artifactId>
-      <scope>test</scope>
-    </dependency>
-{{/validation}}
-{{/kafka}}
   </dependencies>
 
   <build>
