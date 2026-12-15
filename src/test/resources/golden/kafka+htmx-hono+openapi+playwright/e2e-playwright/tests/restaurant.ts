@@ -7,7 +7,7 @@ import {expect, Locator, Page} from "@playwright/test";
 /** index.html is the one URL: it shows the Restaurant page, and a menu link swaps #app for another page. */
 export const restaurantURL = "/";
 
-/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the waiting row notices within 2 s. */
+/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the server pushes ReservationConfirmed. */
 export const DECIDED = 15_000;
 
 export type PageName = "Restaurant" | "Tables" | "Kitchen";

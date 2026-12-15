@@ -124,7 +124,7 @@ paths:
           headers:
             HX-Trigger:
               required: true
-              schema: {type: string, enum: [ReservationRequested]}
+              schema: {type: string, enum: [ReservationAccepted]}
         '400':
           $ref: '#/components/responses/InvalidInput'
   /tables/{number}/leave:
@@ -371,9 +371,13 @@ components:
           items: {$ref: '#/components/schemas/OccupiedTableVM'}
     OccupiedTableVM:
       type: object
-      required: [number, text]
+      required: [number, booking, text]
       properties:
         number: {type: integer}
+        booking:
+          description: The id of the booking that sits there.
+          type: integer
+          format: int64
         text: {type: string}
     TablesPageVM:
       type: object
@@ -482,7 +486,7 @@ components:
         (`/ui-events`, outside this spec), or the browser fires it itself (`ChannelOpened`, on every opening of the
         channel). Templates listen for it like for an HX-Trigger event.
       type: string
-      enum: [ChannelOpened{{#kafka}}, OrderReceived{{/kafka}}]
+      enum: [ReservationConfirmed, ChannelOpened{{#kafka}}, OrderReceived{{/kafka}}]
     ProblemDetail:
       type: object
       required: [type, title, status]

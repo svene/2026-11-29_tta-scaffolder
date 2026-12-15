@@ -7,7 +7,7 @@ import {expect, Locator, Page} from "@playwright/test";
 /** A key of the Page table (app/pages.ts): the default page. */
 export const restaurantURL = "/restaurant";
 
-/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the waiting row notices within 2 s. */
+/** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the server pushes ReservationConfirmed. */
 export const DECIDED = 15_000;
 
 export type PageName = "Restaurant" | "Tables" | "Kitchen";

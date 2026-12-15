@@ -1,5 +1,5 @@
 @@ inbound-http-json-vm/src/main/openapi/inbound-http-json-vm.yaml
-               schema: {type: string, enum: [ReservationRequested]}
+               schema: {type: string, enum: [ReservationAccepted]}
 +            HX-Redirect:
 +              description: Planted, a Page URL the Page table has no page for.
 +              schema: {type: string, enum: [/reservations/thanks]}

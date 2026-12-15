@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {DECIDED, freeAllTables, heading, occupiedRow, openPage, requestTable, seatGuests, waiting} from "./restaurant";
+import {DECIDED, freeAllTables, heading, occupiedRow, openPage, openRestaurant, requestTable, seatGuests, waiting} from "./restaurant";
 
 // The table reservation, from the reservation slice of the htmx-hono UI: the Restaurant and Tables pages rendered in
 // the browser from their envelopes, the browser-blocked and server-reported invalid input, a request that waits and is
@@ -60,6 +60,28 @@ test("a request waits, then the guests get the smallest free table that fits", a
 	await expect(waiting(page, name)).toHaveCount(0);
 	await expect(page.locator('[data-booking-state="confirmed"]')).toHaveCount(1);
 	await expect(page.getByText("No table is occupied.")).toHaveCount(0);
+});
+
+test("another page shows the request too, and the pushed decision turns it confirmed without polling", async ({context, page}) => {
+	const name = `Wagner ${Date.now()}`;
+	const other = await context.newPage();
+	try {
+		// Without its 2 s polling, only the server's push can tell the waiting row.
+		await other.addInitScript(() => {
+			const setInterval = window.setInterval.bind(window);
+			(window as any).setInterval = (run: TimerHandler, ms?: number, ...args: any[]) =>
+				ms === 2000 ? 0 : setInterval(run, ms, ...args);
+		});
+		await openRestaurant(other);
+		await other.getByLabel("Name").fill("Typed here");
+		await requestTable(page, name, 2);
+		await expect(waiting(other, name)).toBeVisible();
+		await expect(occupiedRow(other, name, 2)).toBeVisible({timeout: DECIDED});
+		await expect(waiting(other, name)).toHaveCount(0);
+		await expect(other.getByLabel("Name")).toHaveValue("Typed here"); // another page's request leaves the form alone
+	} finally {
+		await other.close();
+	}
 });
 
 test("a request no table can seat is declined, shown once and kept in the history", async ({page}) => {

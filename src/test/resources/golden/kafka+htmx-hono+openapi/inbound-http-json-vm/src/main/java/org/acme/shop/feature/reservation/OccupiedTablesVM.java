@@ -2,15 +2,18 @@ package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.table.TableState;
 
+import java.util.Comparator;
 import java.util.List;
 
-/** View model of the OccupiedTables route: every table somebody sits at, by number. */
+/** View model of the OccupiedTables route: every table somebody sits at (a confirmed booking), by number. */
 public record OccupiedTablesVM(List<OccupiedTableVM> items) {
 
-	static OccupiedTablesVM of(List<TableState> tables) {
-		return new OccupiedTablesVM(tables.stream()
-			.filter(TableState::occupied)
-			.map(state -> new OccupiedTableVM(state.table().number(), BookingTexts.table(state)))
+	static OccupiedTablesVM of(List<Booking> bookings, List<TableState> tables) {
+		return new OccupiedTablesVM(bookings.stream()
+			.filter(booking -> booking.status() == BookingStatus.CONFIRMED)
+			.sorted(Comparator.comparing(Booking::table))
+			.map(booking -> new OccupiedTableVM(booking.table(), booking.id(),
+				BookingTexts.table(tables.get(booking.table() - 1).table(), booking)))
 			.toList());
 	}
 }

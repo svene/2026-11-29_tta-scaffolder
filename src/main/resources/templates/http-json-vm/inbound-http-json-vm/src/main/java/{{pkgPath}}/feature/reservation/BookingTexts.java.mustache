@@ -1,5 +1,6 @@
 package {{package}}.feature.reservation;
 
+import {{package}}.cross.table.Table;
 import {{package}}.cross.table.TableState;
 
 import java.time.Instant;
@@ -26,8 +27,16 @@ final class BookingTexts {
 
 	/** "Table 3 (4 seats): Miller, 3 persons", or "Table 1 (2 seats): free". */
 	static String table(TableState state) {
-		String table = "Table " + state.table().number() + " (" + state.table().seats() + " seats): ";
-		return table + (state.occupied() ? guests(state.guest(), state.persons()) : "free");
+		return table(state.table()) + (state.occupied() ? guests(state.guest(), state.persons()) : "free");
+	}
+
+	/** "Table 3 (4 seats): Miller, 3 persons". */
+	static String table(Table table, Booking booking) {
+		return table(table) + guests(booking.name(), booking.persons());
+	}
+
+	private static String table(Table table) {
+		return "Table " + table.number() + " (" + table.seats() + " seats): ";
 	}
 
 	/** The time of day, "19:04:12". */

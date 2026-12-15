@@ -6,7 +6,9 @@ import {eventName, nameIdUrl, nameUrl, reservationApi} from "../../cross/htmlren
 /**
  * The OccupiedTables route: each table somebody sits at, its guests on the left; on the right the table's orders (the
  * order slice's TableOrders route, loaded by name) and "Guests leave". Re-fetches itself when guests left (HX-Trigger
- * of the leave action); a confirmed request re-fetches it from its PendingBooking row.
+ * of the leave action) and when a request was decided (ReservationConfirmed, pushed).
+ * A re-fetch leaves the orders alone (`hx-morph-skip-children`), so text typed into an order form stays; the order list
+ * re-fetches itself. The id names the booking, not the table: new guests at a table get a new form and their own list.
  * "Guests leave" POSTs to ReservationActionReceiver.leave; nothing is swapped (`hx-swap="none"`):
  * - 204 + HX-Trigger GuestsLeft: this list re-fetches without the table.
  * - 409 problem details (nobody sits there any more): shown in `[data-form-problems]`.
@@ -17,7 +19,7 @@ export const OccupiedTables = (vm: OccupiedTablesVM): HtmlResult => html`
 	<div
 		id="occupied-tables"
 		hx-get="${nameUrl("OccupiedTables")}"
-		hx-trigger="${eventName("GuestsLeft")} from:body, ${eventName("ChannelOpened")} from:body"
+		hx-trigger="${eventName("GuestsLeft")} from:body, ${eventName("ReservationConfirmed")} from:body, ${eventName("ChannelOpened")} from:body"
 		hx-swap="outerMorph"
 		hx-sync="this:queue last"
 	>
@@ -29,7 +31,9 @@ export const OccupiedTables = (vm: OccupiedTablesVM): HtmlResult => html`
 							<p class="has-text-weight-semibold">${table.text}</p>
 						</div>
 						<div class="column">
-							<div hx-get="${nameIdUrl("TableOrders", table.number)}" hx-trigger="load" hx-swap="outerHTML"></div>
+							<div id="orders-of-booking-${table.booking}" hx-morph-skip-children>
+								<div hx-get="${nameIdUrl("TableOrders", table.number)}" hx-trigger="load" hx-swap="outerHTML"></div>
+							</div>
 							<form hx-post="${reservationApi.leave(table.number)}" hx-swap="none">
 								<p class="help is-danger" data-form-problems></p>
 								<button type="submit" class="button is-light">Guests leave</button>
