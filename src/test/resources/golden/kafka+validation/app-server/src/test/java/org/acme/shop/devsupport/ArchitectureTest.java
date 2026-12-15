@@ -3,7 +3,9 @@ package org.acme.shop.devsupport;
 // Provenance: svene/2026-07-26_quarkus-hexagon-demo-mm-per-tech@b2f8493 app-server/.../devsupport/ArchitectureTest.java (triptych rules only); owned by this project from here on.
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static org.acme.shop.devsupport.TriptychArchitecture.triptychArchitecture;
 
 import com.tngtech.archunit.ArchConfiguration;
@@ -12,6 +14,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaConstructorCall;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -33,7 +36,8 @@ import java.util.stream.Stream;
  * already enforces the hexagonal layering (core depends on no adapter module, adapters not on each other), but
  * it cannot see across features inside the shared core module, nor stop an inbound adapter from injecting an SPI.
  * Those two concerns are checked here, the Library module rules (a {@code lib-<technology>} module such as
- * {@code lib-http} holds only shared {@code cross} code, no Triptych role, and uses no Technology module), and
+ * {@code lib-http} holds only shared {@code cross} code, no Triptych role, and uses no Technology module), the
+ * thread rules: every blocking entry point runs on a virtual thread, nothing on a platform worker thread, and
  * the error rules: every error of {@code inbound-http-jsonapi} is problem details from {@code ProblemResponse} ({@code lib-http}),
  * and every receiver of the JSON API that reads a body answers an unreadable one.
  * <p>
@@ -59,6 +63,17 @@ class ArchitectureTest {
 	private static final String MISMATCHED_INPUT = "com.fasterxml.jackson.databind.exc.MismatchedInputException";
 	private static final String WEB_APPLICATION_EXCEPTION = "jakarta.ws.rs.WebApplicationException";
 	private static final List<String> BODY_METHODS = List.of("jakarta.ws.rs.POST", "jakarta.ws.rs.PUT", "jakarta.ws.rs.PATCH");
+
+	private static final String RUN_ON_VIRTUAL_THREAD = "io.smallrye.common.annotation.RunOnVirtualThread";
+	private static final String BLOCKING = "io.smallrye.common.annotation.Blocking";
+	private static final String MESSAGING_BLOCKING = "io.smallrye.reactive.messaging.annotations.Blocking";
+	private static final List<String> REST_ANNOTATIONS = List.of(
+		"jakarta.ws.rs.GET", "jakarta.ws.rs.POST", "jakarta.ws.rs.PUT", "jakarta.ws.rs.DELETE", "jakarta.ws.rs.PATCH");
+	/** What makes a method a Kafka or scheduler entry point; the last two hold a repeated annotation. */
+	private static final List<String> MESSAGE_AND_TIMER_ANNOTATIONS = List.of(
+		"org.eclipse.microprofile.reactive.messaging.Incoming", "io.quarkus.scheduler.Scheduled",
+		"io.smallrye.reactive.messaging.annotations.Incomings", "io.quarkus.scheduler.Scheduled$Schedules");
+	private static final List<String> STREAM_TYPES = List.of("io.smallrye.mutiny.Uni", "io.smallrye.mutiny.Multi");
 
 	/** Skips third-party JARs during the scan; project JARs (core, every adapter module) stay included. */
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
@@ -96,6 +111,25 @@ class ArchitectureTest {
 				.noneMatch(name -> name.startsWith("jakarta.ws.rs.") || name.startsWith("org.jboss.resteasy.reactive.")))
 	);
 
+	/**
+	 * A method that has one of the annotations, or whose declaration in an implemented interface has: a Receiver that
+	 * implements a generated Contract takes {@code @GET} and the like from it. A method returning {@code Uni} or
+	 * {@code Multi} does not block and stays on the event loop.
+	 */
+	private static DescribedPredicate<JavaMethod> areBlockingEntryPoints(String kind, List<String> annotations) {
+		return DescribedPredicate.describe("are " + kind + " entry points not returning Uni or Multi",
+			method -> !method.getOwner().isInterface()
+				&& !STREAM_TYPES.contains(method.getRawReturnType().getName())
+				&& Stream.concat(Stream.of(method), declarationsInInterfaces(method))
+					.anyMatch(declaration -> annotations.stream().anyMatch(declaration::isAnnotatedWith)));
+	}
+
+	private static Stream<JavaMethod> declarationsInInterfaces(JavaMethod method) {
+		String[] parameterTypes = method.getRawParameterTypes().stream().map(JavaClass::getName).toArray(String[]::new);
+		return method.getOwner().getAllRawInterfaces().stream()
+			.flatMap(type -> type.tryGetMethod(method.getName(), parameterTypes).stream());
+	}
+
 	JavaClasses importedClasses;
 
 	@BeforeEach
@@ -129,6 +163,37 @@ class ArchitectureTest {
 		noClasses().that(RESIDE_IN_INBOUND_MODULE)
 			.should().dependOnClassesThat().haveSimpleNameEndingWith("SPI")
 			.because("inbound adapters must go through a Handler, not bypass it via an outbound port")
+			.check(importedClasses);
+	}
+
+	/**
+	 * Blocking code is written plainly and runs on a virtual thread, which costs next to nothing while it waits:
+	 * every entry point that blocks is {@code @RunOnVirtualThread}. On the class it counts for REST only: Quarkus
+	 * ignores it there for {@code @Scheduled} methods, and for {@code @Incoming} ones without {@code @Blocking}.
+	 */
+	@Test
+	void entry_points_run_on_virtual_threads() {
+		String reason = "a blocking entry point must not hold a platform thread while it waits";
+		methods().that(areBlockingEntryPoints("REST", REST_ANNOTATIONS))
+			.should().beAnnotatedWith(RUN_ON_VIRTUAL_THREAD)
+			.orShould().beDeclaredInClassesThat().areAnnotatedWith(RUN_ON_VIRTUAL_THREAD)
+			.because(reason)
+			.check(importedClasses);
+		methods().that(areBlockingEntryPoints("Kafka or scheduler", MESSAGE_AND_TIMER_ANNOTATIONS))
+			.should().beAnnotatedWith(RUN_ON_VIRTUAL_THREAD)
+			.because(reason)
+			.allowEmptyShould(true)
+			.check(importedClasses);
+	}
+
+	/** {@code @Blocking} would move a method to the platform worker pool, the limit virtual threads remove. */
+	@Test
+	void nothing_runs_on_platform_worker_threads() {
+		noMethods()
+			.should().beAnnotatedWith(MESSAGING_BLOCKING)
+			.orShould().beAnnotatedWith(BLOCKING)
+			.orShould().beDeclaredInClassesThat().areAnnotatedWith(BLOCKING)
+			.because("blocking code runs on virtual threads (@RunOnVirtualThread)")
 			.check(importedClasses);
 	}
 

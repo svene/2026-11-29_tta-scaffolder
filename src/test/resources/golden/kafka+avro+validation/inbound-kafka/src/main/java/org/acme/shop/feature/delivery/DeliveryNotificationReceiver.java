@@ -2,7 +2,7 @@ package org.acme.shop.feature.delivery;
 
 import org.acme.shop.cross.messaging.UnprocessableMessageException;
 import org.acme.shop.cross.validation.FieldViolation;
-import io.smallrye.reactive.messaging.annotations.Blocking;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.faulttolerance.Retry;
@@ -36,7 +36,7 @@ public class DeliveryNotificationReceiver {
     DeliveryHandler deliveryHandler;
 
     @Incoming("deliveries-in")
-    @Blocking
+    @RunOnVirtualThread
     @Retry(maxRetries = 3, delay = 1, delayUnit = ChronoUnit.SECONDS, abortOn = UnprocessableMessageException.class)
     public void receive(DeliveryNotification message) {
         LOG.infof("DELIVERY_RECEIVED %s", message == null ? "null payload (tombstone)" : message);

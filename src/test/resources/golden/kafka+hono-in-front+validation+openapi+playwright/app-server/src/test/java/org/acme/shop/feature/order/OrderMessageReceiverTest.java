@@ -26,7 +26,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import java.util.stream.LongStream;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -135,6 +138,40 @@ class OrderMessageReceiverTest {
         // The dead-letter queue's ObjectMapperSerializer writes the null payload as JSON "null", not as a tombstone.
         var dead = readDlq(r -> "null payload (tombstone)".equals(header(r, "dead-letter-reason")), 1);
         assertThat(dead.getFirst().value()).isEqualTo("null");
+    }
+
+    /**
+     * The Receiver runs on a virtual thread, where SmallRye processes messages concurrently unless
+     * {@code max-concurrency=1} caps it (application.properties). The handler is slow on purpose, so that without the
+     * cap the messages overlap.
+     */
+    @Test
+    void messages_are_processed_one_at_a_time_in_order() throws Exception {
+        List<Long> received = new CopyOnWriteArrayList<>();
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
+        QuarkusMock.installMockForType(new OrderHandler() {
+            @Override
+            public void receive(long id) {
+                maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                received.add(id);
+                inFlight.decrementAndGet();
+            }
+        }, OrderHandler.class);
+        List<Long> sent = LongStream.rangeClosed(1, 10).boxed().toList();
+
+        for (long id : sent) {
+            send(message(id, "kafka-order", "1"));
+        }
+
+        await().atMost(30, SECONDS).until(() -> received.size() >= sent.size());
+        assertThat(received).containsExactlyElementsOf(sent);
+        assertThat(maxInFlight).hasValue(1);
     }
 
     private PlacedOrder place(String item) {

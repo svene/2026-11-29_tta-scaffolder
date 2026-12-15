@@ -7,6 +7,7 @@ import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -25,6 +26,7 @@ import java.util.Map;
  * Path, verb, path parameter, form fields and the HX-Trigger event come from OrderActionContract, generated from
  * inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class OrderActionReceiver implements OrderActionContract {
 
 	private static final Logger LOG = Logger.getLogger(OrderActionReceiver.class);

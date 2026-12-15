@@ -15,7 +15,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.LongStream;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,6 +84,40 @@ class OrderMessageReceiverTest {
         send(message(placed));
 
         awaitStatus(placed.id(), OrderStatus.IN_KITCHEN);
+    }
+
+    /**
+     * The Receiver runs on a virtual thread, where SmallRye processes messages concurrently unless
+     * {@code max-concurrency=1} caps it (application.properties). The handler is slow on purpose, so that without the
+     * cap the messages overlap.
+     */
+    @Test
+    void messages_are_processed_one_at_a_time_in_order() throws Exception {
+        List<Long> received = new CopyOnWriteArrayList<>();
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
+        QuarkusMock.installMockForType(new OrderHandler() {
+            @Override
+            public void receive(long id) {
+                maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                received.add(id);
+                inFlight.decrementAndGet();
+            }
+        }, OrderHandler.class);
+        List<Long> sent = LongStream.rangeClosed(1, 10).boxed().toList();
+
+        for (long id : sent) {
+            send(message(new PlacedOrder(id, table, "kafka-order", 1, OrderStatus.SENT, Instant.now())));
+        }
+
+        await().atMost(30, SECONDS).until(() -> received.size() >= sent.size());
+        assertThat(received).containsExactlyElementsOf(sent);
+        assertThat(maxInFlight).hasValue(1);
     }
 
     static String message(PlacedOrder order) {

@@ -8,6 +8,7 @@ import {{package}}.cross.problem.ProblemType;
 import {{package}}.cross.table.TableNotOccupied;
 import {{package}}.cross.table.UnknownTable;
 import {{package}}.cross.validation.FieldViolation;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 {{^openapi}}
 import jakarta.ws.rs.Consumes;
@@ -50,6 +51,7 @@ import java.util.Map;
 {{/honoInFront}}
 {{/openapi}}
  */
+@RunOnVirtualThread
 {{^openapi}}
 @Path("/tables/{number}/orders")
 public class OrderActionReceiver {

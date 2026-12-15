@@ -56,8 +56,6 @@ class KafkaConventionsTest {
 	private static final String INCOMINGS = "io.smallrye.reactive.messaging.annotations.Incomings";
 	private static final String OUTGOING = "org.eclipse.microprofile.reactive.messaging.Outgoing";
 	private static final String RETRY = "org.eclipse.microprofile.faulttolerance.Retry";
-	private static final Set<String> BLOCKING = Set.of(
-		"io.smallrye.reactive.messaging.annotations.Blocking", "io.smallrye.common.annotation.Blocking");
 	private static final Set<String> EMITTERS = Set.of(
 		"org.eclipse.microprofile.reactive.messaging.Emitter", "io.smallrye.reactive.messaging.MutinyEmitter");
 
@@ -131,21 +129,6 @@ class KafkaConventionsTest {
 		}
 		assertTrue(problems.isEmpty(), "dead-letter topics without a value serializer (copy the one of channel"
 			+ " orders-in): " + problems);
-	}
-
-	/**
-	 * A {@code @Retry} waits between attempts, which must not happen on the event loop that delivers the messages:
-	 * {@code @Blocking} moves the method to a worker thread.
-	 */
-	@Test
-	void retried_consumers_are_blocking() {
-		List<String> problems = consumerMethods()
-			.filter(method -> method.isAnnotatedWith(RETRY))
-			.filter(method -> BLOCKING.stream().noneMatch(method::isAnnotatedWith))
-			.map(JavaMethod::getFullName)
-			.toList();
-		assertTrue(problems.isEmpty(), "@Incoming methods with @Retry but without @Blocking (they would wait on the"
-			+ " event loop): " + problems);
 	}
 
 	/**

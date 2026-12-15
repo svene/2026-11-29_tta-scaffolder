@@ -1,0 +1,3 @@
+# Quarkus ignores the annotation on the class for @Incoming methods; the thread rule wants it on the method.
+entry_points_run_on_virtual_threads
+OrderMessageReceiver\.receive

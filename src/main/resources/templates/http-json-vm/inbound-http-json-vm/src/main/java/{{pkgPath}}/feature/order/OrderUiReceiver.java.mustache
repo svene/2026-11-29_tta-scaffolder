@@ -6,6 +6,9 @@ import {{package}}.cross.htmlrender.infra.UiRouteSource;
 {{/openapi}}
 import {{package}}.cross.table.TableHandler;
 import {{package}}.cross.table.UnknownTable;
+{{#openapi}}
+import io.smallrye.common.annotation.RunOnVirtualThread;
+{{/openapi}}
 {{^openapi}}
 import jakarta.enterprise.context.ApplicationScoped;
 {{/openapi}}
@@ -37,6 +40,7 @@ public class OrderUiReceiver implements UiRouteSource {
  * unknown table is a 404. Paths, verbs, parameters and media types come from OrderUiContract, generated from
  * inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class OrderUiReceiver implements OrderUiContract {
 {{/openapi}}
 

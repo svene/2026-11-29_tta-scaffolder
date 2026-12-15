@@ -1,0 +1,3 @@
+# The verb annotation is on the generated Contract only; the thread rule still sees the entry point.
+entry_points_run_on_virtual_threads
+TableReceiver\.tables

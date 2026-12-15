@@ -7,6 +7,7 @@ import {{package}}.cross.table.TableNotOccupied;
 import {{package}}.cross.table.UnknownTable;
 import {{package}}.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 {{^openapi}}
 import jakarta.ws.rs.Consumes;
@@ -36,6 +37,7 @@ import java.util.Map;
  * The paths, verbs and media types come from {@link OrderContract}, generated from the spec.
 {{/openapi}}
  */
+@RunOnVirtualThread
 {{^openapi}}
 @Path("/api")
 public class OrderReceiver {

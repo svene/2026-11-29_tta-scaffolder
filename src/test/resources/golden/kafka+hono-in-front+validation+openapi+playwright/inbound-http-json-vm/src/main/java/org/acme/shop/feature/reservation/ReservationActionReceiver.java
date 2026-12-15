@@ -7,6 +7,7 @@ import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -26,6 +27,7 @@ import java.util.Map;
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
  * allows them (ui-hono's error-rules).
  */
+@RunOnVirtualThread
 public class ReservationActionReceiver implements ReservationActionContract {
 
 	private static final Logger LOG = Logger.getLogger(ReservationActionReceiver.class);

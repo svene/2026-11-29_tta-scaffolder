@@ -1,5 +1,6 @@
 package {{package}}.cross.table;
 
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 {{^openapi}}
 import jakarta.ws.rs.GET;
@@ -16,6 +17,7 @@ import jakarta.ws.rs.core.Response;
  * The path, verb and media type come from {@link TableContract}, generated from the spec.
 {{/openapi}}
  */
+@RunOnVirtualThread
 {{^openapi}}
 @Path("/api")
 public class TableReceiver {

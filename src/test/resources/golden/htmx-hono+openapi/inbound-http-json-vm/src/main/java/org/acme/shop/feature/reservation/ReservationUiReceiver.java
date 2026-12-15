@@ -1,6 +1,7 @@
 package org.acme.shop.feature.reservation;
 
 import org.acme.shop.cross.table.TableHandler;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
@@ -12,6 +13,7 @@ import java.time.Instant;
  * Read only. PendingBooking names its request with the query parameter {@code id}; an unknown id is a 404. Paths,
  * verbs, parameters and media types come from ReservationUiContract, generated from inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class ReservationUiReceiver implements ReservationUiContract {
 
 	@Inject

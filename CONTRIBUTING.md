@@ -94,7 +94,7 @@ lines to remove (`-`), lines to add (`+`) and unchanged lines (a space) that sho
 ```diff
 # Optional comment.
 @@ core/src/main/java/org/acme/shop/Example.java
--import io.smallrye.reactive.messaging.annotations.Blocking;
+-import io.smallrye.common.annotation.RunOnVirtualThread;
 
 @@ app-server/src/main/resources/application.properties
  %test.some.key=true

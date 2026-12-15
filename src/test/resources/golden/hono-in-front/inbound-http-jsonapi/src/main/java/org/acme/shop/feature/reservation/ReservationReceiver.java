@@ -7,6 +7,7 @@ import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -31,6 +32,7 @@ import java.util.Map;
  * Invalid input is a 400 with problem details of the type {@code invalid-input}, built by {@link ProblemResponse}; a
  * table nobody sits at is a 409 {@code table-not-occupied}, an unknown table a 404.
  */
+@RunOnVirtualThread
 @Path("/api")
 public class ReservationReceiver {
 

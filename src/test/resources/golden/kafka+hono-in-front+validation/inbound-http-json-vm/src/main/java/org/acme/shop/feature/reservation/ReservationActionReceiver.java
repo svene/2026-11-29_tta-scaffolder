@@ -7,6 +7,7 @@ import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.FormParam;
@@ -29,6 +30,7 @@ import java.util.Map;
  * decides it later and the pending row polls for that, so a declined request is state the row shows, not an error. A
  * table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
  */
+@RunOnVirtualThread
 @Path("/")
 public class ReservationActionReceiver {
 

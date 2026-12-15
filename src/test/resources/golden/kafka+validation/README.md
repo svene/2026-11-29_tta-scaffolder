@@ -34,5 +34,6 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 
 - [Triptych concepts](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/README.md)
 - [Hexagonal → Triptych naming](https://github.com/svene/2026-12-06_tta/blob/main/docs/architecture/coming-from-hexagonal.md)
+- [Virtual threads](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/virtual-threads/README.md): every blocking entry point (REST and Kafka Receivers) is `@RunOnVirtualThread`, nothing is `@Blocking`; `ArchitectureTest` checks both
 - [Kafka messaging](docs/kafka-messaging.md): the order slice's round trip through topic `orders`: `outbound-kafka` publishes, `inbound-kafka` consumes; when to send with an `Emitter` and when with a plain `KafkaProducer`
 - [Input validation](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/validation/README.md): "parse, don't validate"; `ValidationArchitectureTest` and `ValidationConventionsTest` in `app-server` keep inbound adapters on `parse(...)` and the domain values in one shape

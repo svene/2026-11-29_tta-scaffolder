@@ -7,6 +7,7 @@ import org.acme.shop.cross.problem.ProblemType;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import org.acme.shop.cross.validation.FieldViolation;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -27,6 +28,7 @@ import java.util.Map;
  * Paths, verbs, form fields and the HX-Trigger events come from ReservationActionContract, generated from
  * inbound-http-json-vm.yaml.
  */
+@RunOnVirtualThread
 public class ReservationActionReceiver implements ReservationActionContract {
 
 	private static final Logger LOG = Logger.getLogger(ReservationActionReceiver.class);

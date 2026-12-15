@@ -1,0 +1,2 @@
+# Without the cap the messages of a channel overlap, and the ordering test fails.
+OrderMessageReceiverTest\.messages_are_processed_one_at_a_time_in_order
