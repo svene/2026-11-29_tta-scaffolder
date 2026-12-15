@@ -37,6 +37,15 @@ shows how this project realises them.
 - **Validation:** a well-formed but invalid message (`Order.parse` returns `ParsedOrder.Invalid`) is logged as
   `ORDER_INVALID` and skipped: retrying it or dead-lettering it would not make it valid. A tombstone (null value)
   throws `UnprocessableMessageException`, which skips the retries and goes to `orders-dlq`.
+- **UI:** each occupied table on the Restaurant page has an order form. `OrderActionReceiver` (POST
+  `/tables/{number}/orders`) calls `place` and answers 204 + `HX-Trigger: OrderPlaced`: the form resets and the
+  table's orders and the Kitchen page show the order as "sent". Once it came back from Kafka, `OrderEventReceiver`
+  observes `OrderReceived` and broadcasts it over server-sent events (`UiEventsSSE`, GET `/ui-events`);
+  the page's `hx-sse` channel and the `hx-ui-events` extension turn each message (`event: OrderReceived`,
+  `data: {"id":"4711"}`) into an event on `document.body`, and the table's orders and the Kitchen page's list re-fetch
+  on it (`hx-trigger="OrderPlaced from:body, OrderReceived from:body, ChannelOpened from:body"`, with
+  `hx-sync="this:queue last"`) and show it as "in the kitchen". A re-fetch on the 204 alone would usually miss that
+  change, since the order arrives asynchronously.
 - **Broker:** `kafka.bootstrap.servers` stays unset on purpose: Quarkus Dev Services starts a broker in dev mode and
   in tests (needs Docker). In production set it to your cluster.
 - **Tests:** `OrderRoundTripTest` places an order and waits until it is in the kitchen, and reads topic `orders` with a

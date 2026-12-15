@@ -10,15 +10,20 @@
   <!-- A field the user has edited or submitted and that is invalid, whether the browser or the server found it
        (the form-problems extension). -->
   <style>.input:user-invalid { border-color: var(--bulma-danger); }</style>
-  <!-- htmx, then the bundle of the hono and form-problems extensions: in this order and not deferred, so the
-       extensions are registered before htmx processes the page (see cross/htmlrender/infra/hx-hono.ts). -->
+  <!-- htmx, its hx-sse extension, then the bundle of the hono, form-problems and ui-events extensions: in this order
+       and not deferred, so the extensions are registered before htmx processes the page (see
+       cross/htmlrender/infra/hx-hono.ts). -->
   <script src="/js/htmx/4.0.2/htmx.js"></script>
+  <script src="/js/htmx/4.0.2/ext/hx-sse.js"></script>
   <script src="/js/hono/hx-hono.js"></script>
   <script src="/js/dev-reload.js"></script>
-  <script src="/js/ui-events.js" defer></script>
 </head>
 <!-- hx-ext documents the extensions; htmx 4 extensions apply to the whole page anyway -->
-<body hx-ext="hono, form-problems">
+<body hx-ext="hono, form-problems, sse, ui-events">
+  <!-- The push channel (GET /ui-events, cross.htmlrender.infra.UiEventsSSE): one per page, outside every swap target.
+       The ui-events extension fires each message as a UI event on body and ChannelOpened on every opening;
+       components listen with hx-trigger="<event> from:body". -->
+  <div hx-sse:connect="/ui-events" hx-ui-events hidden></div>
   <!-- The menu: one entry per page (pages/<page>.html). An entry swaps main#app with the page and pushes no URL, so the
        URL stays / and a reload shows the default page, the first entry. href is where a new tab goes: /, the default
        page, since no other page has a URL. -->

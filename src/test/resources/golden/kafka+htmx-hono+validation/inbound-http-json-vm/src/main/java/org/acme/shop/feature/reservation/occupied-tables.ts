@@ -10,13 +10,16 @@ import {eventName, nameIdUrl, nameUrl, reservationApi} from "../../cross/htmlren
  * "Guests leave" POSTs to ReservationActionReceiver.leave; nothing is swapped (`hx-swap="none"`):
  * - 204 + HX-Trigger GuestsLeft: this list re-fetches without the table.
  * - 409 problem details (nobody sits there any more): shown in `[data-form-problems]`.
+ * Fetches again on `ChannelOpened` too (catch-up) with `hx-sync="this:queue last"`; the swap is `outerMorph`, which keeps
+ * the element and with it the re-fetch waiting in its queue.
  */
 export const OccupiedTables = (vm: OccupiedTablesVM): HtmlResult => html`
 	<div
 		id="occupied-tables"
 		hx-get="${nameUrl("OccupiedTables")}"
-		hx-trigger="${eventName("GuestsLeft")} from:body"
-		hx-swap="outerHTML"
+		hx-trigger="${eventName("GuestsLeft")} from:body, ${eventName("ChannelOpened")} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
 	>
 		${vm.items.length
 			? vm.items.map((table) => html`

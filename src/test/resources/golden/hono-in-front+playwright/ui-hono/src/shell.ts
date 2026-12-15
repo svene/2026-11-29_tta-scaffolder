@@ -15,8 +15,8 @@ export type ShellOptions = {
  * The full HTML document of a Page URL: what a first load, a reload, a link opened in a new tab and htmx's history
  * restore (HX-Request-Type: full) get. Navigation inside the page swaps only #app.
  *
- * htmx, then the bundle: in this order and not deferred, so the extensions are registered before htmx processes the
- * page.
+ * htmx, its hx-sse extension, then the bundle: in this order and not deferred, so the extensions are registered before
+ * htmx processes the page.
  */
 export function shell(options: ShellOptions): string {
 	const assets = `/assets/${options.version}`;
@@ -29,10 +29,14 @@ export function shell(options: ShellOptions): string {
 	<link rel="stylesheet" href="${assets}/css/bulma/1.0.4/bulma.min.css">
 	<style>.input:user-invalid { border-color: var(--bulma-danger); }</style>
 	<script src="${assets}/js/htmx/4.0.2/htmx.js"></script>
+	<script src="${assets}/js/htmx/4.0.2/ext/hx-sse.js"></script>
 	<script src="${assets}/js/front.js"></script>
 	${options.devReload ? raw(DEV_RELOAD) : ""}
 </head>
-<body hx-ext="front-errors, form-problems">
+<body hx-ext="front-errors, form-problems, sse, ui-events">
+	<!-- The push channel (GET /ui-events, passed through to Quarkus): one per page, outside every swap target. The
+	     ui-events extension fires each message as a UI event on body and ChannelOpened on every opening. -->
+	<div hx-sse:connect="/ui-events" hx-ui-events hidden></div>
 	<nav class="navbar" aria-label="main navigation">
 		<div class="navbar-menu is-active">
 			<div class="navbar-start">

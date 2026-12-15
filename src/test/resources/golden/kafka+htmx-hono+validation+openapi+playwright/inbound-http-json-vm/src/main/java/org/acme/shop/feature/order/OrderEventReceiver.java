@@ -21,6 +21,6 @@ public class OrderEventReceiver {
 
 	void on(@Observes OrderReceived event) {
 		LOG.infof("ORDER_RECEIVED_EVENT id=%d", event.id());
-		uiEventsSSE.broadcast(UiEventName.OrderReceived.name());
+		uiEventsSSE.broadcast(UiEventName.OrderReceived.name(), String.valueOf(event.id()));
 	}
 }

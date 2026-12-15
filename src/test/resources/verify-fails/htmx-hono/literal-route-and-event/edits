@@ -3,6 +3,6 @@
 
 @@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/pending-bookings.ts
 -		hx-get="${nameUrl("PendingBookings")}"
--		hx-trigger="${eventName("ReservationRequested")} from:body"
+-		hx-trigger="${eventName("ReservationRequested")} from:body, ${eventName("ChannelOpened")} from:body"
 +		hx-get="/uiroute/PendingBookings"
-+		hx-trigger="ReservationRequested from:body"
++		hx-trigger="ReservationRequested from:body, ChannelOpened from:body"

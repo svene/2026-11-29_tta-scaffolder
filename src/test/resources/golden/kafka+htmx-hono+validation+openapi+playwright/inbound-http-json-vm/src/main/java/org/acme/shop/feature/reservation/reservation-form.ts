@@ -17,6 +17,7 @@ export const ReservationForm = (vm: VmOf<"ReservationForm">): HtmlResult => html
 		hx-get="${nameUrl("ReservationForm")}"
 		hx-trigger="${eventName("ReservationRequested")} from:body"
 		hx-swap="outerHTML"
+		hx-sync="this:queue last"
 	>
 		<form hx-post="${action.post("/reservations")}" hx-swap="none">
 			<div class="field">

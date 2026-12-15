@@ -59,6 +59,7 @@ class HonoInFrontConventionsTest {
 	private static final Pattern MUTATION_ATTRIBUTE = Pattern.compile("hx-(post|put|patch|delete)\\s*=\\s*" + VALUE);
 	private static final Pattern GET_ATTRIBUTE = Pattern.compile("hx-get\\s*=\\s*" + VALUE);
 	private static final Pattern TRIGGER_ATTRIBUTE = Pattern.compile("hx-trigger\\s*=\\s*" + VALUE);
+	private static final Pattern QUEUE_LAST = Pattern.compile("hx-sync\\s*=\\s*\"this:queue last\"");
 	private static final Pattern PUSH_URL_ATTRIBUTE = Pattern.compile("hx-(?:push|replace)-url\\s*=\\s*" + VALUE);
 	/** {@code ${action.post("/reservations")}}: the verb of the Action helper of infra/spec.ts. */
 	private static final Pattern ACTION_CALL = Pattern.compile("\\s*\\$\\{\\s*action\\.(post|put|patch|delete)\\((?:[^{}]|\\{[^{}]*\\})*\\)\\s*\\}\\s*");
@@ -342,6 +343,39 @@ class HonoInFrontConventionsTest {
 				}
 			});
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + " loads Bulma from elsewhere: " + problems);
+	}
+
+	/**
+	 * A component that fetches again on a UI event ({@code hx-trigger} with {@code from:body}) carries
+	 * {@code hx-sync="this:queue last"}. htmx's default, {@code queue first}, sends the values of an older event when a
+	 * request waits; {@code drop} loses events; {@code replace} shows nothing under a steady stream. A refetch lost
+	 * this way showed only in a browser, as a stale list until the next event.
+	 */
+	@Test
+	void refetches_on_ui_events_queue_the_last_fetch() {
+		List<String> problems = new ArrayList<>();
+		templates.forEach((file, text) -> TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
+			if (TRIGGER_ATTRIBUTE.matcher(tag).results().anyMatch(trigger -> trigger.group(1).contains("from:body")) && !QUEUE_LAST.matcher(tag).find()) {
+				problems.add(ROOT.relativize(file) + ": " + tag.replaceAll("\\s+", " "));
+			}
+		}));
+		assertTrue(problems.isEmpty(), "refetches on a UI event without hx-sync=\"this:queue last\": " + problems);
+	}
+
+	/** The shell opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
+	@Test
+	void shell_opens_the_push_channel_once() {
+		String html = read(SHELL);
+		List<String> scripts = SCRIPT.matcher(html).results().map(match -> match.group(1)).toList();
+		int htmx = indexOf(scripts, "/js/htmx/4.0.2/htmx.js");
+		int sse = indexOf(scripts, "/ext/hx-sse.js");
+		int bundle = indexOf(scripts, "/js/front.js");
+		List<String> problems = new ArrayList<>();
+		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
+			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
+		}
+		if (sse < 0 || sse < htmx || sse > bundle) problems.add("hx-sse.js must load after htmx.js and before the bundle");
+		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": " + problems);
 	}
 
 	/** The extensions register at parse time, so htmx must be there first and neither may wait for the page. */

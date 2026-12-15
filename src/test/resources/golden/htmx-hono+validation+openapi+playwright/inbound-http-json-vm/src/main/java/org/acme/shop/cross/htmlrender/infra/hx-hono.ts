@@ -28,7 +28,11 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 		// htmx 4 asks for text/html; the envelopes are JSON, an Action's answer problem details (the only media type
 		// its Contract produces). HTML stays acceptable for error pages and redirects.
 		htmx_config_request: (_elt: Element, detail: any) => {
-			detail.ctx.request.headers["Accept"] = "application/json, application/problem+json, text/html;q=0.9";
+			// The push channel's connect (hx-sse) asks for text/event-stream, and an endpoint that checks it answers 406
+			// to anything else: keep it.
+			const headers = detail.ctx.request.headers;
+			const stream = /text\/event-stream/.test(headers["Accept"] ?? headers["accept"] ?? "") ? ", text/event-stream" : "";
+			headers["Accept"] = "application/json, application/problem+json, text/html;q=0.9" + stream;
 		},
 
 		htmx_after_request: (elt: Element, detail: any) => {

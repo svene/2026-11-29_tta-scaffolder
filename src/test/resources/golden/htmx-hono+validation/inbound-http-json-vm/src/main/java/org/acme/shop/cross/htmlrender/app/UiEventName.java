@@ -1,7 +1,8 @@
 package org.acme.shop.cross.htmlrender.app;
 
 /**
- * Every event an action receiver sends in {@code HX-Trigger}, and templates listen for in {@code hx-trigger}.
+ * Every event an action receiver sends in {@code HX-Trigger} or the server pushes over {@code /ui-events} (or the
+ * browser fires itself: {@code ChannelOpened}), and templates listen for in {@code hx-trigger}.
  * typescript-generator turns it into the {@code UiEventName} union, so templates name events through
  * {@code eventName(...)} from app/api.ts and a renamed event breaks {@code tsc --noEmit}.
  */
@@ -9,4 +10,6 @@ public enum UiEventName {
     ReservationRequested,
     GuestsLeft,
     OrderPlaced,
+    /** Fired by the browser (hx-ui-events) each time /ui-events opens, the first time included: components catch up. */
+    ChannelOpened,
 }

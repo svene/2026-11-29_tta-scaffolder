@@ -52,6 +52,9 @@ class HtmxHonoConventionsTest {
 	private static final Pattern MUTATION_ATTRIBUTE = Pattern.compile("hx-(post|put|patch|delete)\\s*=\\s*" + VALUE);
 	private static final Pattern GET_ATTRIBUTE = Pattern.compile("hx-get\\s*=\\s*" + VALUE);
 	private static final Pattern TRIGGER_ATTRIBUTE = Pattern.compile("hx-trigger\\s*=\\s*" + VALUE);
+	/** A start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
+	private static final Pattern START_TAG = Pattern.compile("<\\w+\\b(?:\\$\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^>])*>");
+	private static final Pattern QUEUE_LAST = Pattern.compile("hx-sync\\s*=\\s*\"this:queue last\"");
 	/** {@code ${action.post("/reservations")}}: the verb of the Action helper of infra/spec.ts. */
 	private static final Pattern ACTION_CALL = Pattern.compile("\\s*\\$\\{\\s*action\\.(post|put|patch|delete)\\((?:[^{}]|\\{[^{}]*\\})*\\)\\s*\\}\\s*");
 	private static final Pattern ROUTE_URL = Pattern.compile("\\s*\\$\\{\\s*nameUrl\\((?:[^{}]|\\{[^{}]*\\})*\\)\\s*\\}\\s*");
@@ -264,6 +267,55 @@ class HtmxHonoConventionsTest {
 				}
 			});
 		assertTrue(problems.isEmpty(), ROOT.relativize(index) + " loads Bulma from elsewhere: " + problems);
+	}
+
+	/**
+	 * A component that fetches again on a UI event ({@code hx-trigger} with {@code from:body}) carries
+	 * {@code hx-sync="this:queue last"}. htmx's default, {@code queue first}, sends the values of an older event when a
+	 * request waits; {@code drop} loses events; {@code replace} shows nothing under a steady stream. A refetch lost
+	 * this way showed only in a browser, as a stale list until the next event.
+	 */
+	@Test
+	void refetches_on_ui_events_queue_the_last_fetch() {
+		List<String> problems = new ArrayList<>();
+		typeScript.forEach((file, text) -> START_TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
+			if (TRIGGER_ATTRIBUTE.matcher(tag).results().anyMatch(trigger -> trigger.group(1).contains("from:body")) && !QUEUE_LAST.matcher(tag).find()) {
+				problems.add(ROOT.relativize(file) + ": " + tag.replaceAll("\\s+", " "));
+			}
+		}));
+		assertTrue(problems.isEmpty(), "refetches on a UI event without hx-sync=\"this:queue last\": " + problems);
+	}
+
+	/**
+	 * The push channel's connect (hx-sse) asks for {@code text/event-stream}, and the extension sets the Accept header of
+	 * every request: it must keep it, or an endpoint that checks it answers {@code 406}.
+	 */
+	@Test
+	void extension_keeps_event_stream_in_accept() {
+		Path extension = HTMLRENDER.resolve("infra/hx-hono.ts");
+		String code = withoutComments(read(extension));
+		assertTrue(code.contains("text/event-stream")
+				&& Pattern.compile("headers\\[\\s*[\"']Accept[\"']\\s*\\]\\s*=[^\\n]*\\+\\s*stream\\b").matcher(code).find(),
+			ROOT.relativize(extension) + " no longer keeps text/event-stream in the Accept header it sets, so the push"
+				+ " channel's connect gets a 406");
+	}
+
+	/** The page opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
+	@Test
+	void page_opens_the_push_channel_once() {
+		Path index = WEB_RESOURCES.resolve("index.html");
+		String html = read(index);
+		List<String> scripts = SCRIPT.matcher(html).results().map(match -> match.group(1)).toList();
+		int htmx = indexOf(scripts, "/js/htmx/4.0.2/htmx.js");
+		int sse = indexOf(scripts, "/ext/hx-sse.js");
+		int bundle = indexOf(scripts, "/js/hono/hx-hono.js");
+		List<String> problems = new ArrayList<>();
+		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
+			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
+		}
+		if (sse < 0 || sse < htmx || sse > bundle) problems.add("hx-sse.js must load after htmx.js and before the bundle");
+		if (html.contains("EventSource")) problems.add("a plain EventSource: the channel belongs to hx-sse");
+		assertTrue(problems.isEmpty(), ROOT.relativize(index) + ": " + problems);
 	}
 
 	/** The extension registers at parse time, so htmx must be there first and neither may wait for the page. */
