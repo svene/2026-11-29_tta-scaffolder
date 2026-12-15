@@ -381,6 +381,25 @@ class HonoInFrontConventionsTest {
 		assertTrue(problems.isEmpty(), "refetches on a UI event without hx-sync=\"this:queue last\": " + problems);
 	}
 
+	/**
+	 * A component that catches up on {@code ChannelOpened} swaps with {@code outerMorph}, not {@code outerHTML}.
+	 * {@code outerHTML} removes the element with the first answer, and with it the refetch that waits in its
+	 * {@code hx-sync="this:queue last"} queue: the list stays stale until the next event. A morph keeps the element.
+	 * A form does not list {@code ChannelOpened} (a refetch would wipe what was typed), so it may swap with outerHTML.
+	 */
+	@Test
+	void components_that_catch_up_morph_their_swap() {
+		Pattern outerHtml = Pattern.compile("hx-swap\\s*=\\s*\"outerHTML\"");
+		List<String> problems = new ArrayList<>();
+		templates.forEach((file, text) -> TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
+			if (TRIGGER_ATTRIBUTE.matcher(tag).results().anyMatch(trigger -> trigger.group(1).contains("ChannelOpened")) && outerHtml.matcher(tag).find()) {
+				problems.add(ROOT.relativize(file) + ": " + tag.replaceAll("\\s+", " "));
+			}
+		}));
+		assertTrue(problems.isEmpty(), "lists ChannelOpened but swaps with outerHTML, which drops the refetch waiting in the"
+			+ " hx-sync queue; use hx-swap=\"outerMorph\": " + problems);
+	}
+
 	/** The shell opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
 	@Test
 	void shell_opens_the_push_channel_once() {

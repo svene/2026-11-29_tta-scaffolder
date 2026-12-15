@@ -1,0 +1,2 @@
+# a component that catches up on ChannelOpened swaps with outerHTML, which drops the queued refetch
+lists ChannelOpened but swaps with outerHTML
