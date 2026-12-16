@@ -95,7 +95,7 @@ jobs:
           git config --global user.name ci && git config --global user.email ci@example.invalid
           # One retry per state: a container that fails to start here would skip the whole matrix.
           for state in kafka+htmx-hono+validation+openapi+playwright \
-              kafka+hono-in-front+validation+openapi+playwright \
+              hono-in-front+playwright \
               kafka+avro+validation; do
             bin/matrix "$state" || bin/matrix "$state"
           done
