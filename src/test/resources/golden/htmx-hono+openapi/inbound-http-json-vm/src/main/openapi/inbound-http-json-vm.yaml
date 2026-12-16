@@ -7,11 +7,16 @@ info:
     template in the browser renders; each Action takes a form and answers `204` with the event the components
     re-fetch on, or problem details.
 
+    Each Page URL answers the shell, `text/html`, whatever page it names: the browser fills it. `HX-Redirect` names a
+    Page URL, never a Component route.
+
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the
     operation cannot produce), `415` (a `Content-Type` it cannot read) and `500`. These come from global mappers, alike
     for every path, so they are not repeated per operation. Their body is problem details (`ProblemDetail`) with
     `type: about:blank`.
 tags:
+  - name: Pages
+    description: The Page URLs, which a user opens, bookmarks and reloads. Each has its entry in app/pages.ts.
   - name: ReservationUi
     description: The reservation slice's Component routes.
   - name: ReservationAction
@@ -21,6 +26,51 @@ tags:
   - name: OrderAction
     description: The order slice's Actions.
 paths:
+  /:
+    get:
+      tags: [Pages]
+      operationId: defaultPage
+      summary: Redirects to the default page, the first entry of the Page table (app/pages.ts).
+      responses:
+        '302':
+          description: To the default page.
+          headers:
+            Location:
+              required: true
+              schema: {type: string}
+  /restaurant:
+    get:
+      tags: [Pages]
+      operationId: restaurant
+      summary: The Restaurant page.
+      responses:
+        '200':
+          description: The shell, the same for every page.
+          content:
+            text/html:
+              schema: {type: string}
+  /tables:
+    get:
+      tags: [Pages]
+      operationId: tables
+      summary: The Tables page.
+      responses:
+        '200':
+          description: The shell, the same for every page.
+          content:
+            text/html:
+              schema: {type: string}
+  /kitchen:
+    get:
+      tags: [Pages]
+      operationId: kitchen
+      summary: The Kitchen page.
+      responses:
+        '200':
+          description: The shell, the same for every page.
+          content:
+            text/html:
+              schema: {type: string}
   /uiroute/RestaurantPage:
     get:
       tags: [ReservationUi]

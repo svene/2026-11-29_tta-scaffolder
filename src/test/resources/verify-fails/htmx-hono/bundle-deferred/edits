@@ -1,3 +1,3 @@
-@@ inbound-http-json-vm/src/main/resources/META-INF/resources/index.html
+@@ inbound-http-json-vm/src/main/resources/shell/index.html
 -  <script src="/js/hono/hx-hono.js"></script>
 +  <script defer src="/js/hono/hx-hono.js"></script>

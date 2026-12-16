@@ -1,0 +1,3 @@
+# an Action redirects (HX-Redirect enum) to a Page URL the Page table has no page for: tsc rejects pages.ts.
+TS(1360|2322|2741)
+/reservations/thanks

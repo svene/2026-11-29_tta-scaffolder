@@ -5,7 +5,7 @@ import {expect, Locator, Page} from "@playwright/test";
 // of its own.
 
 {{^honoInFront}}
-/** index.html is the one URL: it shows the Restaurant page, and a menu link swaps #app for another page. */
+/** Redirects to the default page, the Restaurant page; a menu link swaps #app for another page. */
 export const restaurantURL = "/";
 {{/honoInFront}}
 {{#honoInFront}}

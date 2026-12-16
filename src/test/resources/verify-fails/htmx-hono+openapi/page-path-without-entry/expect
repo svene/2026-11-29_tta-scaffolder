@@ -1,0 +1,3 @@
+# the spec has a Page URL the Page table has no entry for: tsc rejects pages.ts.
+TS(1360|2322|2741)
+/kitchen

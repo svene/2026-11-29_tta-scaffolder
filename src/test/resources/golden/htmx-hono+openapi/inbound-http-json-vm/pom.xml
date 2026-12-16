@@ -14,7 +14,7 @@
   <packaging>jar</packaging>
 
   <name>inbound-http-json-vm</name>
-  <description>Inbound adapter: {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
+  <description>Inbound adapter: the shell on every Page URL and {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
 
   <properties>
     <!-- The spec (src/main/openapi) is the source of truth for the routes, view models, event names and Action URLs:
@@ -46,6 +46,7 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-scheduler</artifactId>
     </dependency>
+    <!-- UiEventsSSE (/ui-events) -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-reactive-routes</artifactId>
@@ -144,6 +145,17 @@
             <configuration>
               <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
               <apiPackage>org.acme.shop.feature.order</apiPackage>
+            </configuration>
+          </execution>
+          <!-- The Page URLs -->
+          <execution>
+            <id>contracts-pages</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Pages</apisToGenerate>
+              <apiPackage>org.acme.shop.cross.htmlrender.app</apiPackage>
             </configuration>
           </execution>
         </executions>

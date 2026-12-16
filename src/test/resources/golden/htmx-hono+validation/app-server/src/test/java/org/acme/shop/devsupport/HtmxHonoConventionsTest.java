@@ -48,6 +48,7 @@ class HtmxHonoConventionsTest {
 	private static final Path SOURCES = MODULE.resolve("src/main/java");
 	private static final Path HTMLRENDER = SOURCES.resolve(PKG_ROOT.replace('.', '/') + "/cross/htmlrender");
 	private static final Path WEB_RESOURCES = MODULE.resolve("src/main/resources/META-INF/resources");
+	private static final Path SHELL = MODULE.resolve("src/main/resources/shell/index.html");
 
 	/** An attribute value in a template: {@code ${...}} expressions (which may hold quotes) and plain text. */
 	private static final String VALUE = "\"((?:\\$\\{[^}]*\\}|\\$(?!\\{)|[^\"$])*)\"";
@@ -123,6 +124,16 @@ class HtmxHonoConventionsTest {
 				.matcher(withoutComments(read(routes))).find(),
 			ROOT.relativize(routes) + " lost `satisfies Record<UiRouteName, RouteDefinition>` after `routes`; restore it,"
 				+ " so a missing or misspelled route breaks tsc --noEmit");
+	}
+
+	/** The Page table's check; a page without a Page URL, or with a route nobody serves, would compile without it. */
+	@Test
+	void pages_are_checked_against_the_page_enum() {
+		Path pages = HTMLRENDER.resolve("app/pages.ts");
+		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*UiPage\\s*,\\s*PageEntry\\s*>")
+				.matcher(withoutComments(read(pages))).find(),
+			ROOT.relativize(pages) + " lost `satisfies Record<UiPage, PageEntry>` after the Page table; restore it,"
+				+ " so a page or route renamed in Java breaks tsc --noEmit");
 	}
 
 	/** A view model type written by hand in TypeScript drifts from its Java record without a compile error. */
@@ -236,7 +247,7 @@ class HtmxHonoConventionsTest {
 	@Test
 	void server_errors_show_the_error_banner() {
 		Path extension = HTMLRENDER.resolve("infra/hx-hono.ts");
-		Path index = WEB_RESOURCES.resolve("index.html");
+		Path index = SHELL;
 		List<String> problems = new ArrayList<>();
 		String code = withoutComments(read(extension));
 		if (!Pattern.compile("noSwap\\s*=[^;]*[\"']5xx[\"']").matcher(code).find()) {
@@ -275,7 +286,7 @@ class HtmxHonoConventionsTest {
 	/** Bulma is vendored at a versioned path like htmx: no CDN at runtime. Another CSS framework is fine. */
 	@Test
 	void bulma_is_vendored() {
-		Path index = WEB_RESOURCES.resolve("index.html");
+		Path index = SHELL;
 		List<String> problems = new ArrayList<>();
 		STYLESHEET_HREF.matcher(read(index)).results().map(match -> match.group(1))
 			.filter(href -> href.toLowerCase().contains("bulma"))
@@ -342,7 +353,7 @@ class HtmxHonoConventionsTest {
 	/** The page opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
 	@Test
 	void page_opens_the_push_channel_once() {
-		Path index = WEB_RESOURCES.resolve("index.html");
+		Path index = SHELL;
 		String html = read(index);
 		List<String> scripts = SCRIPT.matcher(html).results().map(match -> match.group(1)).toList();
 		int htmx = indexOf(scripts, "/js/htmx/4.0.2/htmx.js");
@@ -360,7 +371,7 @@ class HtmxHonoConventionsTest {
 	/** The extension registers at parse time, so htmx must be there first and neither may wait for the page. */
 	@Test
 	void htmx_loads_before_the_bundle_and_neither_waits() {
-		Path index = WEB_RESOURCES.resolve("index.html");
+		Path index = SHELL;
 		List<String> scripts = SCRIPT.matcher(read(index)).results().map(match -> match.group(1)).toList();
 		int htmx = indexOf(scripts, "/js/htmx/");
 		int bundle = indexOf(scripts, "/js/hono/hx-hono.js");

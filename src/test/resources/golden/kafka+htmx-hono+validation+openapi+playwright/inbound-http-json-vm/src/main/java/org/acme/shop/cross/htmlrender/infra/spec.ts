@@ -40,3 +40,19 @@ type Trig<O> = O extends { responses: infer R }
   ? { [S in keyof R]: R[S] extends { headers: { "HX-Trigger"?: infer T } } ? Present<T> : never }[keyof R] : never;
 export type UiEventName = Trig<Ops> | components["schemas"]["UiPushEvent"];
 export const eventName = <E extends UiEventName>(e: E) => e;
+
+/** Page URLs an Action redirects to, from the HX-Redirect header enums. */
+type Redir<O> = O extends { responses: infer R }
+  ? { [S in keyof R]: R[S] extends { headers: { "HX-Redirect"?: infer T } } ? Present<T> : never }[keyof R] : never;
+export type RedirectTarget = Redir<Ops>;
+
+/** The Page URLs: the paths whose GET answers the shell, `text/html`. */
+export type PagePath = { [P in keyof paths]:
+  paths[P]["get"] extends { responses: { 200: { content: { "text/html": unknown } } } } ? P : never }[keyof paths];
+
+/** One Component route of a page; its query is required when the route has a required parameter. */
+export type PageRoute = { [R in UiRouteName]:
+  [QueryOf<R>] extends [undefined] ? { name: R } :
+  {} extends NonNullable<QueryOf<R>> ? { name: R; query?: NonNullable<QueryOf<R>> } :
+  { name: R; query: NonNullable<QueryOf<R>> } }[UiRouteName];
+export type PageEntry = { title: string; routes: PageRoute[] };
