@@ -90,6 +90,9 @@ every PR and on `main`: 37 jobs, on JDK 25. Two things make it fewer than 43:
 `bin/matrix htmx-hono.1of3 htmx-hono.2of3 htmx-hono.3of3` runs a state's parts, whose `passed:`
 lines together hold each case once.
 
+The `warm` job fills one Maven cache for all matrix jobs, and only when a template `pom.xml` or the
+Maven wrapper changed; the matrix jobs only restore it.
+
 ### Planted cases
 
 A planted case is a violation that the generated project's own build must catch. After a state passes,
