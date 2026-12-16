@@ -28,7 +28,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: maven
+      # restore-keys: after a pom.xml change only what is new is downloaded.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: build-m2-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: build-m2-
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
       - name: Fetch Maven, retrying if Maven Central refuses
         run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
@@ -47,9 +54,61 @@ jobs:
           path: ${{ runner.temp }}/maven-dist.tar
           retention-days: 1
 
+  # One Maven cache for the whole matrix, filled by one job, so that the matrix jobs do not all download from
+  # Maven Central at once. It runs the broadest states only when a template names other versions than the cache.
+  warm:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: m2
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: matrix-m2-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: matrix-m2-
+      - uses: actions/download-artifact@v8
+        if: steps.m2.outputs.cache-hit != 'true'
+        with:
+          name: tta-scaffolder-jar
+          path: target
+      - uses: actions/setup-java@v6
+        if: steps.m2.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-node@v7
+        if: steps.m2.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        if: steps.m2.outputs.cache-hit != 'true'
+        with:
+          name: maven-dist
+          path: ${{ runner.temp }}
+      - name: Fill the Maven cache
+        if: steps.m2.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.m2/wrapper && tar -C ~/.m2/wrapper -xf "$RUNNER_TEMP/maven-dist.tar"
+          git config --global user.name ci && git config --global user.email ci@example.invalid
+          bin/matrix kafka+htmx-hono+validation+openapi+playwright \
+            kafka+hono-in-front+validation+openapi+playwright \
+            kafka+avro+validation
+          # The Playwright steps install the generated project itself, which must not reach the other states.
+          rm -rf ~/.m2/repository/org/acme
+      - uses: actions/cache/save@v6
+        if: steps.m2.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: ${{ steps.m2.outputs.cache-primary-key }}
+
   # Build matrix (SPEC §7.5): one job per state.
   matrix:
-    needs: build
+    needs: [build, warm]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -103,15 +162,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      # The generated project's Maven and its dependencies, so a Maven Central hiccup does not fail the job.
-      # Keyed on the templates that name versions; a stale cache is restored and topped up.
-      - uses: actions/cache@v6
+      # Filled by the warm job; only restored here, so that the caches stay small.
+      - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.m2/wrapper
             ~/.m2/repository
-          key: m2-${{ matrix.state }}-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: m2-${{ matrix.state }}-
+          key: matrix-m2-${{ hashFiles('src/main/resources/templates/**/pom.xml.mustache', 'src/main/resources/templates/bare/dot-mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/setup-node@v7
         if: contains(matrix.state, 'playwright')
         with:
@@ -127,7 +184,10 @@ jobs:
       - name: Fetch Maven, retrying if Maven Central refuses
         run: for i in 1 2 3 4 5; do ./mvnw -B -q --version && exit 0; sleep $((i * 15)); done; exit 1
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
-      - run: bin/matrix '${{ matrix.state }}'
+      - run: touch "$RUNNER_TEMP/before-matrix" && bin/matrix '${{ matrix.state }}'
+      - name: Maven files that the shared cache lacked
+        if: always()
+        run: find ~/.m2/repository -newer "$RUNNER_TEMP/before-matrix" \( -name '*.jar' -o -name '*.pom' \) -not -path '*/org/acme/*' | sort
 
   # A tag vX.Y.Z publishes the jar as a release asset, only after a green matrix.
   release:
