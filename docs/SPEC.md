@@ -60,7 +60,7 @@ The Choices match the Setup guide:
 - **Confirm screen:**
   ```
   New project org.acme:shop, package org.acme.shop, Java 25, in /abs/dir
-    1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 25)
+    1. Bare project           commit: Bare project shop (Quarkus 3.40.2.1, Java 25)
     2. Triptych               commit: Apply triptych architecture
     …                         (only the chosen steps)
   Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.

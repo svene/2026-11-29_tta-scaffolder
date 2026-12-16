@@ -27,7 +27,7 @@ class GitFlowTest {
         Path dir = env.cwd.resolve("shop");
         Git git = new Git(dir, env.gitEnv);
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
-                "Bare project shop (Quarkus 3.40.1.2, Java 25)",
+                "Bare project shop (Quarkus 3.40.2.1, Java 25)",
                 "Apply triptych architecture",
                 "Add Kafka (inbound-kafka, outbound-kafka)",
                 "Add htmx + Hono frontend",
@@ -73,7 +73,7 @@ class GitFlowTest {
 
         Git git = new Git(env.cwd.resolve("shop"), env.gitEnv);
         assertThat(git.run("log", "--reverse", "--format=%s").lines().toList()).containsExactly(
-                "Bare project shop (Quarkus 3.40.1.2, Java 25)",
+                "Bare project shop (Quarkus 3.40.2.1, Java 25)",
                 "Apply triptych architecture",
                 "Add Kafka (inbound-kafka, outbound-kafka)");
         assertThat(git.run("status", "--porcelain")).contains("partial.txt");

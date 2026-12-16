@@ -104,7 +104,7 @@ class MainTest {
         assertThat(env.out()).contains(
                 "New TTA project in " + dir + "\n\nArtifact ID [shop]: ",
                 "New project org.acme:shop, package org.acme.shop, Java 25, in " + dir + "\n"
-                        + "  1. Bare project           commit: Bare project shop (Quarkus 3.40.1.2, Java 25)\n"
+                        + "  1. Bare project           commit: Bare project shop (Quarkus 3.40.2.1, Java 25)\n"
                         + "  2. Triptych               commit: Apply triptych architecture\n"
                         + "  3. Kafka                  commit: Add Kafka (inbound-kafka, outbound-kafka)\n"
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"

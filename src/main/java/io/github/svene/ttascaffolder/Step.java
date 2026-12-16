@@ -16,7 +16,7 @@ public enum Step {
     PLAYWRIGHT("playwright", "Playwright");
 
     /** Quarkus version of generated projects; a literal in the bare parent pom, repeated here for the commit message. */
-    public static final String QUARKUS_VERSION = "3.40.1.2";
+    public static final String QUARKUS_VERSION = "3.40.2.1";
     /** Java version of generated projects, the current LTS; a literal in the bare parent pom and .sdkmanrc, repeated here. */
     public static final String JAVA_VERSION = "25";
 
