@@ -55,7 +55,7 @@ jobs:
           retention-days: 1
 
   # One Maven cache for the whole matrix, filled by one job, so that the matrix jobs do not all download from
-  # Maven Central at once. It runs the broadest states only when a template names other versions than the cache.
+  # Maven Central at once. It runs the states only when a template names other versions than the cache.
   warm:
     needs: build
     runs-on: ubuntu-latest
