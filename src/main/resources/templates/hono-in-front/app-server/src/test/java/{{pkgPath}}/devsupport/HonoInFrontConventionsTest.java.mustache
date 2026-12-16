@@ -574,6 +574,12 @@ class HonoInFrontConventionsTest {
 		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
 			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
 		}
+		Matcher channel = Pattern.compile("<[a-z]+\\b[^>]*hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*>").matcher(html);
+		if (channel.find() && !(channel.group().matches("(?s).*\\sid\\s*=\\s*\"[^\"]+\".*")
+			&& channel.group().matches("(?s).*\\shx-preserve\\b.*"))) {
+			problems.add("the channel element needs an id and hx-preserve, or a boosted click or a history restore"
+				+ " closes its stream and opens a new one");
+		}
 		if (sse < 0 || sse < htmx || sse > bundle) problems.add("hx-sse.js must load after htmx.js and before the bundle");
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": " + problems);
 	}

@@ -156,6 +156,27 @@ describe("Page URL", () => {
 		for (const p of pageList) assert.ok(body.includes(`href="${p.path}"`), p.path);
 	});
 
+	test("the Menu is plain links, boosted from the nav", async () => {
+		const body = await (await fetch(`${base}${page.path}`)).text();
+		assert.match(body, /<nav [^>]*hx-boost:inherited="true"/);
+		const nav = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
+		for (const p of pageList) assert.match(nav, new RegExp(`<a class="navbar-item" href="${p.path}">`));
+		assert.doesNotMatch(nav, /hx-get|hx-push-url|hx-target/);
+	});
+
+	test("a boosted click (HX-Boosted, HX-Request-Type: full, HX-Target: body) gets the shell", async () => {
+		const res = await fetch(`${base}${page.path}`, {
+			headers: {"HX-Request": "true", "HX-Boosted": "true", "HX-Request-Type": "full", "HX-Target": "body"},
+		});
+		assert.match(res.headers.get("vary") ?? "", /HX-Request, HX-Request-Type/);
+		assert.match(await res.text(), /^<!doctype html>/);
+	});
+
+	test("a history restore (HX-Request-Type: full, no HX-Request) gets the shell", async () => {
+		const res = await fetch(`${base}${page.path}`, {headers: {"HX-Request-Type": "full", "HX-History-Restore-Request": "true"}});
+		assert.match(await res.text(), /^<!doctype html>/);
+	});
+
 	test("an htmx request gets the fragment, with the title first", async () => {
 		const res = await fetch(`${base}${page.path}`, {headers: {"HX-Request": "true", "HX-Request-Type": "partial"}});
 		const body = await res.text();
@@ -168,6 +189,11 @@ describe("Page URL", () => {
 	test("htmx's history restore (HX-Request-Type: full) gets the shell", async () => {
 		const res = await fetch(`${base}${page.path}`, {headers: {"HX-Request": "true", "HX-Request-Type": "full"}});
 		assert.match(await res.text(), /^<!doctype html>/);
+	});
+
+	test("the push channel survives a body swap: id and hx-preserve", async () => {
+		const body = await (await fetch(`${base}${page.path}`)).text();
+		assert.match(body, /<div id="[^"]+" hx-sse:connect="\/ui-events" hx-ui-events hx-preserve/);
 	});
 
 	test("the envelopes are fetched as JSON, fresh, with the page's query", async () => {
