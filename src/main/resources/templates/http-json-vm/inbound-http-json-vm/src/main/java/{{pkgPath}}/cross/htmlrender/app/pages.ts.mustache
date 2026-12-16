@@ -1,0 +1,67 @@
+{{#openapi}}
+{{#honoInFront}}
+import type {PageEntry, RedirectTarget} from "../infra/spec";
+{{/honoInFront}}
+{{#htmxHono}}
+import type {PageEntry, PagePath, RedirectTarget} from "../infra/spec";
+{{/htmxHono}}
+
+{{#honoInFront}}
+/**
+ * The Page table: every Page URL the Front server (ui-hono) answers, with the page's title and the Component routes,
+ * with their queries, whose envelopes make up the page, in order. A Page URL is a plain path, never `/uiroute/...`; it
+ * may share its path with an Action (`GET` page, `POST` Action).
+ *
+ * Typed against the spec (infra/spec.ts): a page naming an unknown route, a route without its required query or with
+ * an unknown query parameter, and a Page URL an Action redirects to (an `HX-Redirect` enum) without its page each fail
+ * the type check. Two pages with the same path are a duplicate key, also a type error.
+ *
+ * The first entry is the default page: the Front server answers `/` with a redirect to it. The entries are also the
+ * Front server's menu, in this order.
+ */
+{{/honoInFront}}
+{{#htmxHono}}
+/**
+ * The Page table: every Page URL, with the page's title and the Component routes, with their queries, whose envelopes
+ * make up the page, in order. Quarkus (PageReceiver) answers each with the shell. A Page URL is a plain path, never
+ * `/uiroute/...`; it may share its path with an Action (`GET` page, `POST` Action).
+ *
+ * Typed against the spec (infra/spec.ts): a Page URL of the spec without its entry, an entry that is no Page URL of the
+ * spec, a page naming an unknown route, a route without its required query or with an unknown query parameter, and a
+ * Page URL an Action redirects to (an `HX-Redirect` enum) without its page each fail the type check. Two pages with
+ * the same path are a duplicate key, also a type error.
+ *
+ * The first entry is the default page: `/` answers a redirect to it.
+ */
+{{/htmxHono}}
+export const pages = {
+	"/restaurant": {title: "Restaurant", routes: [{name: "RestaurantPage"}]},
+	"/tables": {title: "Tables", routes: [{name: "TablesPage"}]},
+	"/kitchen": {title: "Kitchen", routes: [{name: "KitchenPage"}]},
+{{#honoInFront}}
+} satisfies Record<string, PageEntry> & Record<RedirectTarget, PageEntry>;
+{{/honoInFront}}
+{{#htmxHono}}
+} satisfies Record<PagePath, PageEntry> & Record<Exclude<RedirectTarget, PagePath>, never>;
+{{/htmxHono}}
+
+export type PageUrl = keyof typeof pages;
+
+/** A link to a page: `<a href="${pageUrl("/restaurant")}">`. */
+export const pageUrl = <P extends PageUrl>(path: P) => path;
+{{/openapi}}
+{{^openapi}}
+{{#htmxHono}}
+import {uiPages} from "../generated/types/ui-pages";
+import type {UiPage, UiRouteName} from "../generated/types/vm-types";
+
+/** One page: its Page URL, its title, and the Component routes, with their queries, whose envelopes make it up. */
+export type PageEntry = {path: string; title: string; routes: readonly {name: UiRouteName; query?: string}[]};
+
+/**
+ * The Page table, generated from the Java enum `UiPage`, in its order; the first is the default page. A page or route
+ * renamed in Java breaks `tsc --noEmit` here.
+ */
+export const pages = uiPages satisfies Record<UiPage, PageEntry>;
+{{/htmxHono}}
+{{/openapi}}

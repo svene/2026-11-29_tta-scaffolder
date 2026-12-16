@@ -15,7 +15,7 @@
 
   <name>inbound-http-json-vm</name>
 {{#htmxHono}}
-  <description>Inbound adapter: {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
+  <description>Inbound adapter: the shell on every Page URL and {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
 {{/htmxHono}}
 {{#honoInFront}}
 {{^openapi}}
@@ -46,11 +46,9 @@
 {{/openapi}}
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
-{{#honoInFront}}
 {{^openapi}}
     <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
 {{/openapi}}
-{{/honoInFront}}
   </properties>
 
   <dependencies>
@@ -76,6 +74,12 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-scheduler</artifactId>
     </dependency>
+{{^openapi}}
+    <!-- UiEventsSSE (/ui-events) and the Page URLs (PageReceiver) -->
+{{/openapi}}
+{{#openapi}}
+    <!-- UiEventsSSE (/ui-events) -->
+{{/openapi}}
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-reactive-routes</artifactId>
@@ -121,7 +125,7 @@
         <artifactId>typescript-generator-maven-plugin</artifactId>
         <version>${typescript-generator.version}</version>
         <executions>
-          <!-- (a) View models (records named *VM) and the route and event name enums{{#honoInFront}} and UiPage{{/honoInFront}} -> vm-types.d.ts -->
+          <!-- (a) View models (records named *VM) and the route and event name enums and UiPage -> vm-types.d.ts -->
           <execution>
             <id>generate-vm-types</id>
             <phase>process-classes</phase>
@@ -136,9 +140,7 @@
               <classes>
                 <class>{{package}}.cross.htmlrender.app.UiRouteName</class>
                 <class>{{package}}.cross.htmlrender.app.UiEventName</class>
-{{#honoInFront}}
                 <class>{{package}}.cross.htmlrender.app.UiPage</class>
-{{/honoInFront}}
               </classes>
               <outputFile>${htmlrender.dir}/generated/types/vm-types.d.ts</outputFile>
               <outputFileType>declarationFile</outputFileType>
@@ -172,6 +174,10 @@
 
 {{#honoInFront}}
       <!-- (c) The Page table: UiPage's paths, titles and routes -> ui-pages.ts, which ui-hono checks with satisfies.
+{{/honoInFront}}
+{{#htmxHono}}
+      <!-- (c) The Page table: UiPage's paths, titles and routes -> ui-pages.ts, which app/pages.ts checks with satisfies.
+{{/htmxHono}}
            typescript-generator writes only the UiPage union, not the constants' data. Declared between the two other
            plugins, so it runs after codegen and before typecheck in process-classes. -->
       <plugin>
@@ -197,7 +203,6 @@
         </executions>
       </plugin>
 
-{{/honoInFront}}
 {{/openapi}}
 {{#openapi}}
   <build>
@@ -277,6 +282,19 @@
               <apiPackage>{{package}}.feature.order</apiPackage>
             </configuration>
           </execution>
+{{#htmxHono}}
+          <!-- The Page URLs -->
+          <execution>
+            <id>contracts-pages</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Pages</apisToGenerate>
+              <apiPackage>{{package}}.cross.htmlrender.app</apiPackage>
+            </configuration>
+          </execution>
+{{/htmxHono}}
         </executions>
       </plugin>
 

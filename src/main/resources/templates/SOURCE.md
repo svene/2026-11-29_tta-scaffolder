@@ -40,10 +40,11 @@ cannot delete, the files an OpenAPI run does not have (`UiRouteName`, `UiRouteRe
 `UiRouteSource`, `UiRouteCatalog`, `UiResponse`, `UiRoute`, `UiPage`, `PageTableWriter`,
 `PageTableCheck`, `UiPageCatalog`, `UiPageDefinition`, `PageRoute`, `api.ts`, `api-client.ts`,
 `route-helpers.ts` and their unit tests) are wrapped whole in `{{^openapi}}…{{/openapi}}` in the
-`http-json-vm` and `hono-in-front` directories, and the files that change carry
+`http-json-vm` directory, and the files that change carry
 `{{^openapi}}`/`{{#openapi}}` sections where they differ. The new files (`spec.ts`, the
 Envelope records, `app/pages.ts`, the spec, `WireTypeStructureTest`) are wrapped whole in
-`{{#openapi}}`. Files that used to be copied (`package-lock.json`, `route-helpers.ts`,
+`{{#openapi}}`; `app/pages.ts` exists without OpenAPI too, for htmx-hono only, where it checks the
+generated Page table. Files that used to be copied (`package-lock.json`, `route-helpers.ts`,
 `api-client.ts`, the reservation templates, `hx-hono.ts`, `ui-hono`'s `error-rules.ts`,
 `pages.ts` and `server.ts`) became `.mustache` files for that. `inbound-http-json-vm`'s
 `package-lock.json.mustache` holds two whole lock files, one per value of `openapi`.

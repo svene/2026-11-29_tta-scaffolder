@@ -64,7 +64,7 @@ failure stands. The longest states start first (many planted cases, Playwright, 
 none of them starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with
 `-j 3`, the default set 720 s with `-j 3`, and `--all` 1023 s with `-j 4`. One `./mvnw verify`
 keeps about four cores busy, so `-j 3` nearly fills such a machine, and a state's planted cases
-run one after another, so the longest state (`htmx-hono`, 22 cases, about 12 min) is the floor,
+run one after another, so the longest state (`htmx-hono`, 24 cases, about 12 min) is the floor,
 which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under

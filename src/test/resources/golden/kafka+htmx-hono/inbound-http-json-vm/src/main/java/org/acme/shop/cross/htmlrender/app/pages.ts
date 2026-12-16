@@ -1,0 +1,11 @@
+import {uiPages} from "../generated/types/ui-pages";
+import type {UiPage, UiRouteName} from "../generated/types/vm-types";
+
+/** One page: its Page URL, its title, and the Component routes, with their queries, whose envelopes make it up. */
+export type PageEntry = {path: string; title: string; routes: readonly {name: UiRouteName; query?: string}[]};
+
+/**
+ * The Page table, generated from the Java enum `UiPage`, in its order; the first is the default page. A page or route
+ * renamed in Java breaks `tsc --noEmit` here.
+ */
+export const pages = uiPages satisfies Record<UiPage, PageEntry>;

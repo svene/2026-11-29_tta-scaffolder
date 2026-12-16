@@ -18,7 +18,7 @@ _Avoid_: shared module, common module, `inbound-http-problem` (its name before 0
 **Menu**: The navbar at the top of a generated project's HTML UI, one entry per page. Under Hono in front the Front server draws it from the Page table, in the table's order, and an entry pushes its Page URL. Under htmx + Hono it is written in `index.html`, and an entry swaps `main#app` with the page's static fragment `pages/<page>.html` and pushes no URL.
 _Avoid_: nav, navigation bar (in prose)
 
-**Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, which the Front server redirects `/` to (Hono in front), or the page `index.html` loads into `main#app` (htmx + Hono). In the generated projects it is the Restaurant page.
+**Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, to which `/` redirects: the Front server under Hono in front, Quarkus under htmx + Hono. In the generated projects it is the Restaurant page.
 _Avoid_: home page, start page
 
 **Restaurant page**: The default page of a generated project's HTML UI, from the slices `feature.reservation` and `feature.order`: the reservation form, the waiting requests (each shown until it is confirmed with a table or declined: the server pushes `ReservationConfirmed`, and the row polls in case the signal is lost) and the occupied tables, each with its order form, its orders and "Guests leave". It stores what it receives.

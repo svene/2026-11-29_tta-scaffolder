@@ -1,0 +1,2 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages.ts
+-	"/kitchen": {title: "Kitchen", routes: [{name: "KitchenPage"}]},
