@@ -1,0 +1,2 @@
+# a boosted click would close the push channel and open a new one
+the channel element needs an id and hx-preserve

@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/src/main/resources/shell/index.html
+-  <nav class="navbar" aria-label="main navigation" hx-boost:inherited="true">
++  <nav class="navbar" aria-label="main navigation" hx-boost="true">
+

@@ -15,7 +15,7 @@ _Avoid_: answers (for the set as a whole)
 **Library module**: A Maven module `lib-<technology>` of a generated project that holds code the project's Technology modules of one Technology share, inbound and outbound alike (`lib-http`: the RFC 9457 problem details in `cross.problem`). It is no part of the triptych (core, inbound, outbound): it holds only `cross.*` code and no Receivers, SPIs, Handlers or Services, and it may depend on core and the Technology's framework but never on a Technology module. `ArchitectureTest` checks these rules.
 _Avoid_: shared module, common module, `inbound-http-problem` (its name before 0.14.0)
 
-**Menu**: The navbar at the top of a generated project's HTML UI, one entry per page. Under Hono in front the Front server draws it from the Page table, in the table's order, and an entry pushes its Page URL. Under htmx + Hono it is written in `index.html`, and an entry swaps `main#app` with the page's static fragment `pages/<page>.html` and pushes no URL.
+**Menu**: The navbar at the top of a generated project's HTML UI, one entry per page. It is drawn from the Page table, in the table's order: by the Front server under Hono in front, in the browser under htmx + Hono. An entry is a link to its Page URL, which htmx boosts: it swaps the whole body and pushes the URL.
 _Avoid_: nav, navigation bar (in prose)
 
 **Default page**: The page a generated project's HTML UI shows for `/`: the first entry of the Page table, by rule, to which `/` redirects: the Front server under Hono in front, Quarkus under htmx + Hono. In the generated projects it is the Restaurant page.

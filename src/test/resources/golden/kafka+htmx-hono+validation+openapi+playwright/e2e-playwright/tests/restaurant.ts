@@ -4,8 +4,8 @@ import {expect, Locator, Page} from "@playwright/test";
 // guests live in the app's memory, so a spec that seats guests starts with freeAllTables and gives every guest a name
 // of its own.
 
-/** Redirects to the default page, the Restaurant page; a menu link swaps #app for another page. */
-export const restaurantURL = "/";
+/** A key of the Page table (app/pages.ts): the default page. */
+export const restaurantURL = "/restaurant";
 
 /** A request is decided after restaurant.confirm-delay (playwright.config.ts), then the server pushes ReservationConfirmed. */
 export const DECIDED = 15_000;

@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/src/main/resources/shell/index.html
+-  <div id="ui-events-channel" hx-sse:connect="/ui-events" hx-ui-events hx-preserve hidden></div>
++  <div hx-sse:connect="/ui-events" hx-ui-events hidden></div>
+

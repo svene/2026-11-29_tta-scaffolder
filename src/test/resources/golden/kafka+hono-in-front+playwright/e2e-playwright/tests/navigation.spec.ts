@@ -1,10 +1,12 @@
 import {expect, Page, Request, test} from "@playwright/test";
 import {freeAllTables, heading, openRestaurant, PageName, requestTable, restaurantURL, seatGuests} from "./restaurant";
 
-// Navigation between Page URLs behind the Front server: / redirects to the default page; a Menu click is a boosted link: it swaps the
-// whole body without a document load and pushes its Page URL, and the push channel stays open across it; a component swap pushes nothing; a deep link, a reload, back and forward show the page of the
-// URL; a 401 loads the requested Page URL as a full page, a 403 shows the banner. Uses the pages of the Page table: adapt
-// it when they change.
+// Navigation between Page URLs: / redirects to the default page, the first of the Menu; a Menu click is a boosted link:
+// it swaps the whole body without a document load and pushes its Page URL, and the push channel stays open across it; a
+// component swap pushes nothing; a deep link, a reload, back and forward show the page of the URL; a page that fails to
+// load shows the banner and keeps the page and its URL.
+// A 401 loads the requested Page URL as a full page, a 403 shows its own text in the banner.
+// Uses the pages of the Page table: adapt it when they change.
 
 const restaurant = restaurantURL; // UiPage.Restaurant, the default page
 const tables = "/tables"; // UiPage.Tables
@@ -49,6 +51,14 @@ test("/ redirects to the default page", async ({page}) => {
 	await page.goto("/");
 	await expect(page).toHaveURL(restaurant);
 	await expectPage(page, "Restaurant");
+	await expect(page.getByRole("navigation").getByRole("link").first()).toHaveAttribute("href", restaurant);
+});
+
+test("/ answers a 302, an unknown path a 404", async ({request}) => {
+	const root = await request.get("/", {maxRedirects: 0});
+	expect(root.status()).toBe(302);
+	expect(root.headers()["location"]).toBe(restaurant);
+	expect((await request.get("/no-such-page")).status()).toBe(404);
 });
 
 test("a deep link shows its page", async ({page}) => {
@@ -97,6 +107,24 @@ test("back, forward and reload show the page of the URL", async ({page}) => {
 	await page.reload();
 	await expect(page).toHaveURL(kitchen);
 	await expectPage(page, "Kitchen");
+});
+
+test("back and forward reach an entry first loaded as a document", async ({page}) => {
+	await page.goto(kitchen);
+	await expectPage(page, "Kitchen");
+	await page.goto(restaurant);
+	await expectPage(page, "Restaurant");
+	await followMenuLink(page, "Tables", tables);
+	await expectPage(page, "Tables");
+	await page.goBack();
+	await expect(page).toHaveURL(restaurant);
+	await expectPage(page, "Restaurant");
+	await page.goBack();
+	await expect(page).toHaveURL(kitchen);
+	await expectPage(page, "Kitchen");
+	await page.goForward();
+	await expect(page).toHaveURL(restaurant);
+	await expectPage(page, "Restaurant");
 });
 
 test("a component swap pushes nothing", async ({page}) => {
@@ -164,6 +192,24 @@ test("a pushed event still re-fetches the list after navigation", async ({contex
 	} finally {
 		await other.close();
 	}
+});
+
+test("a page that fails to load shows the banner and keeps the page and its URL", async ({page}) => {
+	await gotoRestaurant(page);
+	const tablesPage = isPage(tables); // one function for both: unroute finds the route by identity
+	for (const status of [404, 503]) {
+		await page.route(tablesPage, (route) => route.fulfill({status, contentType: "text/html", body: "<h1>Broken</h1>"}));
+		await page.getByRole("link", {name: "Tables", exact: true}).click();
+		await expect(page.locator("#error-banner")).toContainText(String(status));
+		await expect(page).toHaveURL(restaurant);
+		await expectPage(page, "Restaurant");
+		await expect(page.getByRole("heading", {name: "Broken"})).toHaveCount(0);
+		await page.unroute(tablesPage);
+	}
+	expect(await sameDocument(page)).toBe(true);
+	await followMenuLink(page, "Tables", tables);
+	await expectPage(page, "Tables");
+	await expect(page.locator("#error-banner")).toBeHidden();
 });
 
 test("a 401 loads the requested Page URL as a full page", async ({page}) => {

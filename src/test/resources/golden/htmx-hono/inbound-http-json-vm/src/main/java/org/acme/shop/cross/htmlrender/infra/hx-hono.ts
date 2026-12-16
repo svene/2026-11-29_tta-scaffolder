@@ -37,6 +37,13 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 		htmx_after_request: (elt: Element, detail: any) => {
 			const ctx = detail.ctx;
 			const status: number = ctx.response?.status ?? 0;
+			// A page that did not load: htmx 4 would swap a 4xx into the body, Menu and all, and pushes the URL even when it
+			// swaps nothing. Keep the page and its URL.
+			if (status >= 400 && ctx.target === document.body) {
+				ctx.swap = "none";
+				ctx.push = "false"; // not null: a boosted link would turn that into a push
+				ctx.replace = "false";
+			}
 			if (status >= 500) {
 				failed(elt, `Server error (${status}). Please try again.`);
 				return;
@@ -54,6 +61,10 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 				} else {
 					failed(elt, `Request failed (${status}). Please try again.`);
 				}
+				return;
+			}
+			if (status >= 400 && ctx.target === document.body) {
+				failed(elt, `Request failed (${status}). Please try again.`);
 				return;
 			}
 			succeeded(elt);
@@ -78,7 +89,8 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
  */
 const failedElements = new Set<Element>();
 
-function failed(elt: Element, message: string): void {
+/** Shows the banner until `elt` succeeds or leaves the page. */
+export function failed(elt: Element, message: string): void {
 	failedElements.add(elt);
 	const banner = document.getElementById("error-banner");
 	if (!banner) return;

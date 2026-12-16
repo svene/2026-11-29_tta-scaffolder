@@ -5,7 +5,8 @@ import type {UiPage, UiRouteName} from "../generated/types/vm-types";
 export type PageEntry = {path: string; title: string; routes: readonly {name: UiRouteName; query?: string}[]};
 
 /**
- * The Page table, generated from the Java enum `UiPage`, in its order; the first is the default page. A page or route
- * renamed in Java breaks `tsc --noEmit` here.
+ * The Page table, generated from the Java enum `UiPage`, in its order; the first is the default page. The browser fills
+ * the shell from it (infra/page-table.ts): the Menu, the page of the URL and its title. A page or route renamed in Java
+ * breaks `tsc --noEmit` here.
  */
 export const pages = uiPages satisfies Record<UiPage, PageEntry>;

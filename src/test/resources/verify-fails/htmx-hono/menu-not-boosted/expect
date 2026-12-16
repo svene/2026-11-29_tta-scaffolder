@@ -1,0 +1,2 @@
+# hx-boost without :inherited boosts no link in htmx 4
+the <nav> needs hx-boost:inherited="true"
