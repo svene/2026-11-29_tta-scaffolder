@@ -93,9 +93,12 @@ jobs:
         run: |
           mkdir -p ~/.m2/wrapper && tar -C ~/.m2/wrapper -xf "$RUNNER_TEMP/maven-dist.tar"
           git config --global user.name ci && git config --global user.email ci@example.invalid
-          bin/matrix kafka+htmx-hono+validation+openapi+playwright \
-            kafka+hono-in-front+validation+openapi+playwright \
-            kafka+avro+validation
+          # One retry per state: a container that fails to start here would skip the whole matrix.
+          for state in kafka+htmx-hono+validation+openapi+playwright \
+              kafka+hono-in-front+validation+openapi+playwright \
+              kafka+avro+validation; do
+            bin/matrix "$state" || bin/matrix "$state"
+          done
           # The Playwright steps install the generated project itself, which must not reach the other states.
           rm -rf ~/.m2/repository/org/acme
       - uses: actions/cache/save@v6
@@ -187,7 +190,7 @@ jobs:
       - run: touch "$RUNNER_TEMP/before-matrix" && bin/matrix '${{ matrix.state }}'
       - name: Maven files that the shared cache lacked
         if: always()
-        run: find ~/.m2/repository -newer "$RUNNER_TEMP/before-matrix" \( -name '*.jar' -o -name '*.pom' \) -not -path '*/org/acme/*' | sort
+        run: find ~/.m2/repository -cnewer "$RUNNER_TEMP/before-matrix" \( -name '*.jar' -o -name '*.pom' \) -not -path '*/org/acme/*' | sort
 
   # A tag vX.Y.Z publishes the jar as a release asset, only after a green matrix.
   release:
