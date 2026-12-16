@@ -49,16 +49,19 @@ jobs:
       fail-fast: false
       matrix:
         state:
+          - htmx-hono.1of3
+          - htmx-hono.2of3
+          - htmx-hono.3of3
+          - htmx-hono+playwright.1of2
+          - htmx-hono+playwright.2of2
+          - kafka.1of2
+          - kafka.2of2
           - bare
           - triptych
-          - kafka
-          - htmx-hono
           - validation
           - kafka+htmx-hono
           - kafka+validation
           - htmx-hono+validation
-          - htmx-hono+playwright
-          - kafka+htmx-hono+validation
           - kafka+htmx-hono+playwright
           - htmx-hono+validation+playwright
           - kafka+htmx-hono+validation+playwright
@@ -67,27 +70,18 @@ jobs:
           - validation+openapi
           - kafka+validation+openapi
           - hono-in-front
-          - kafka+hono-in-front
-          - hono-in-front+validation
           - hono-in-front+playwright
-          - kafka+hono-in-front+validation
           - kafka+hono-in-front+playwright
           - hono-in-front+validation+playwright
           - kafka+hono-in-front+validation+playwright
           - hono-in-front+openapi
           - htmx-hono+openapi
           - hono-in-front+openapi+playwright
-          - hono-in-front+validation+openapi
           - htmx-hono+openapi+playwright
-          - htmx-hono+validation+openapi
-          - kafka+hono-in-front+openapi
-          - kafka+htmx-hono+openapi
           - hono-in-front+validation+openapi+playwright
           - htmx-hono+validation+openapi+playwright
           - kafka+hono-in-front+openapi+playwright
-          - kafka+hono-in-front+validation+openapi
           - kafka+htmx-hono+openapi+playwright
-          - kafka+htmx-hono+validation+openapi
           - kafka+hono-in-front+validation+openapi+playwright
           - kafka+htmx-hono+validation+openapi+playwright
           - kafka+avro

@@ -45,10 +45,11 @@ project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm t
 
 ```sh
 bin/matrix                          # the default set
-bin/matrix --all                    # all 43 states, as CI runs them
+bin/matrix --all                    # all 43 states, whole
 bin/matrix kafka+validation triptych
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
+bin/matrix htmx-hono.1of3           # the first of three parts of htmx-hono
 ```
 
 With `-j N` above 1, each state writes its output to `<work>/<state>.out`, and the
@@ -63,7 +64,8 @@ failure stands. The longest states start first (many planted cases, Playwright, 
 none of them starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with
 `-j 3`, the default set 720 s with `-j 3`, and `--all` 1023 s with `-j 4`. One `./mvnw verify`
 keeps about four cores busy, so `-j 3` nearly fills such a machine, and a state's planted cases
-run one after another, so the longest state (`htmx-hono`, 19 cases, about 6 min) is the floor.
+run one after another, so the longest state (`htmx-hono`, 22 cases, about 12 min) is the floor,
+which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
@@ -73,8 +75,20 @@ all 43, and every planted case runs. A new planted case for another state adds t
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
-CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state on every
-PR and on `main`: 43 jobs, on JDK 25.
+CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
+every PR and on `main`: 37 jobs, on JDK 25. Two things make it fewer than 43:
+
+- A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
+  Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.
+  `MatrixStatesTest` fails when `ci.yml` and this rule disagree, e.g. when a left-out state gets a
+  planted case (then add the state to `ci.yml`).
+- `htmx-hono`, `htmx-hono+playwright` and `kafka` run in parts, named `<state>.<N>of<M>`, e.g.
+  `htmx-hono.1of3`. A part generates the project and runs the clean steps, then only the cases
+  whose index in glob order, counting from 0, is N-1 modulo M. A new case lands in one part by
+  itself. List every part `1ofM` … `MofM` in `ci.yml`; the test checks it.
+
+`bin/matrix htmx-hono.1of3 htmx-hono.2of3 htmx-hono.3of3` runs a state's parts, whose `passed:`
+lines together hold each case once.
 
 ### Planted cases
 
