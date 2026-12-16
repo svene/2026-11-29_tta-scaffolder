@@ -56,3 +56,7 @@ export type PageRoute = { [R in UiRouteName]:
   {} extends NonNullable<QueryOf<R>> ? { name: R; query?: NonNullable<QueryOf<R>> } :
   { name: R; query: NonNullable<QueryOf<R>> } }[UiRouteName];
 export type PageEntry = { title: string; routes: PageRoute[] };
+
+/** The URL of a page's Component route; PageRoute has checked its query against the spec. */
+export const pageRouteUrl = ({ name, query }: { name: UiRouteName; query?: object }) =>
+  `/uiroute/${name}` + (query ? "?" + new URLSearchParams(query as Record<string, string>) : "");

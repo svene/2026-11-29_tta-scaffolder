@@ -70,6 +70,7 @@ class HtmxHonoConventionsTest {
 {{/openapi}}
 	private static final Pattern MUTATION_ATTRIBUTE = Pattern.compile("hx-(post|put|patch|delete)\\s*=\\s*" + VALUE);
 	private static final Pattern GET_ATTRIBUTE = Pattern.compile("hx-get\\s*=\\s*" + VALUE);
+	private static final Pattern PUSH_URL_ATTRIBUTE = Pattern.compile("hx-(?:push|replace)-url\\s*=\\s*" + VALUE);
 	private static final Pattern TRIGGER_ATTRIBUTE = Pattern.compile("hx-trigger\\s*=\\s*" + VALUE);
 	/** A start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
 	private static final Pattern START_TAG = Pattern.compile("<\\w+\\b(?:\\$\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^>])*>");
@@ -96,6 +97,7 @@ class HtmxHonoConventionsTest {
 	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:" + EXPRESSION + "|[^>])*>");
 {{/openapi}}
 	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
+	private static final Pattern NAV_TAG = Pattern.compile("<nav\\b[^>]*>");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
 	private static final Pattern VENDORED_BULMA = Pattern.compile("/css/bulma/[^/]+/bulma(\\.min)?\\.css");
@@ -345,6 +347,60 @@ class HtmxHonoConventionsTest {
 			+ problems);
 	}
 
+	/**
+	 * A component's {@code /uiroute/} URL is no page: pushed into the address bar, a reload or a link opened in a new tab
+	 * would show a bare envelope. A link between pages is an {@code <a href>} to the Page URL; a component swap leaves the
+	 * history alone.
+	 */
+	@Test
+	void component_urls_are_never_pushed() {
+		List<String> problems = new ArrayList<>();
+		Map<Path, String> all = new HashMap<>(typeScript);
+		all.put(SHELL, read(SHELL));
+		all.forEach((file, text) -> START_TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
+			Matcher push = PUSH_URL_ATTRIBUTE.matcher(tag);
+			if (!push.find() || push.group(1).strip().equals("false")) return;
+			Matcher get = GET_ATTRIBUTE.matcher(tag);
+			boolean componentUrl = get.find() && (ROUTE_URL.matcher(get.group(1)).matches() || get.group(1).contains("/uiroute/"));
+			if (componentUrl || push.group(1).contains("/uiroute/") || ROUTE_URL.matcher(push.group(1)).matches()) {
+				problems.add(tag.replaceAll("\\s+", " ") + " in " + ROOT.relativize(file));
+			}
+		}));
+		assertTrue(problems.isEmpty(), "elements that push a /uiroute/ URL into the history; link to a page with"
+			+ " <a href=\"<Page URL>\">, or drop hx-push-url: " + problems);
+	}
+
+	/**
+	 * The shell is the same for every Page URL: the page-table extension fills the Menu and {@code #app} from the Page
+	 * table. A page written by hand, in the shell or as a static fragment, would miss its Page URL and its title.
+	 */
+	@Test
+	void pages_and_menu_come_from_the_page_table() {
+		List<String> problems = new ArrayList<>();
+		String html = read(SHELL).replaceAll("(?s)<!--.*?-->", "");
+		if (!withoutComments(read(HTMLRENDER.resolve("app/main.ts"))).contains("registerPageTableExtension(")) {
+			problems.add("app/main.ts no longer registers page-table");
+		}
+		for (String id : List.of("menu", "app")) {
+			if (!Pattern.compile("<(\\w+)\\b[^>]*\\sid\\s*=\\s*\"" + id + "\"[^>]*>\\s*</\\1>").matcher(html).find()) {
+				problems.add(ROOT.relativize(SHELL) + " has no empty element with id=\"" + id + "\"");
+			}
+		}
+		if (Files.exists(WEB_RESOURCES.resolve("pages"))) {
+			problems.add(ROOT.relativize(WEB_RESOURCES.resolve("pages")) + " exists: a page is an entry of the Page table");
+		}
+		assertTrue(problems.isEmpty(), "pages or Menu entries outside the Page table: " + problems);
+	}
+
+	/** htmx 4 inherits an attribute only with {@code :inherited}: {@code hx-boost="true"} on the nav boosts no link. */
+	@Test
+	void menu_links_are_boosted() {
+		Matcher nav = NAV_TAG.matcher(read(SHELL));
+		assertTrue(nav.find() && Pattern.compile("\\shx-boost:inherited\\s*=\\s*\"true\"").matcher(nav.group()).find(),
+			ROOT.relativize(SHELL) + ": the <nav> needs hx-boost:inherited=\"true\", or each Menu click loads a new"
+				+ " document and opens the push channel again");
+	}
+
 	/** A template stringified early renders differently from one the extension renders, and escapes twice. */
 	@Test
 	void only_render_stringifies_templates() {
@@ -478,7 +534,7 @@ class HtmxHonoConventionsTest {
 				+ " channel's connect gets a 406");
 	}
 
-	/** The page opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
+	/** The page opens the push channel once and keeps it across navigation, with hx-sse loaded after htmx and before the bundle. */
 	@Test
 	void page_opens_the_push_channel_once() {
 		Path index = SHELL;
@@ -490,6 +546,12 @@ class HtmxHonoConventionsTest {
 		List<String> problems = new ArrayList<>();
 		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
 			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
+		}
+		Matcher channel = Pattern.compile("<[a-z]+\\b[^>]*hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*>").matcher(html);
+		if (channel.find() && !(channel.group().matches("(?s).*\\sid\\s*=\\s*\"[^\"]+\".*")
+			&& channel.group().matches("(?s).*\\shx-preserve\\b.*"))) {
+			problems.add("the channel element needs an id and hx-preserve, or a boosted click or a history restore"
+				+ " closes its stream and opens a new one");
 		}
 		if (sse < 0 || sse < htmx || sse > bundle) problems.add("hx-sse.js must load after htmx.js and before the bundle");
 		if (html.contains("EventSource")) problems.add("a plain EventSource: the channel belongs to hx-sse");

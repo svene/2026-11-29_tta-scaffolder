@@ -1,0 +1,5 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/pending-bookings.ts
+-		hx-get="${nameUrl("PendingBookings")}"
++		hx-get="${nameUrl("PendingBookings")}"
++		hx-push-url="true"
+
