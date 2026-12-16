@@ -20,5 +20,5 @@ export const pages = {
 
 export type PageUrl = keyof typeof pages;
 
-/** A link to a page: `hx-get="${pageUrl("/restaurant")}" hx-target="#app" hx-push-url="true"`. */
+/** A link to a page: `<a href="${pageUrl("/restaurant")}">`. */
 export const pageUrl = <P extends PageUrl>(path: P) => path;

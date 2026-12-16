@@ -12,7 +12,9 @@ export type ShellOptions = {
 
 /**
  * The full HTML document of a Page URL: what a first load, a reload, a link opened in a new tab and htmx's history
- * restore (HX-Request-Type: full) get. Navigation inside the page swaps only #app.
+ * restore (HX-Request-Type: full) get. A Menu click is boosted (hx-boost:inherited on the nav): htmx fetches the same
+ * full document and swaps the whole <body>, so code that must run once belongs in <head> or the bundle, and an element
+ * that must outlive navigation carries an id and hx-preserve (the push channel).
  *
  * htmx, its hx-sse extension, then the bundle: in this order and not deferred, so the extensions are registered before
  * htmx processes the page.
@@ -32,13 +34,14 @@ export function shell(options: ShellOptions): string {
 	<script src="${assets}/js/front.js"></script>
 </head>
 <body hx-ext="front-errors, form-problems, sse, ui-events">
-	<!-- The push channel (GET /ui-events, passed through to Quarkus): one per page, outside every swap target. The
+	<!-- The push channel (GET /ui-events, passed through to Quarkus): one per document. A boosted click or a history
+	     restore swaps the whole body; id and hx-preserve keep this element, and so its stream, across the swap. The
 	     ui-events extension fires each message as a UI event on body and ChannelOpened on every opening. -->
-	<div hx-sse:connect="/ui-events" hx-ui-events hidden></div>
-	<nav class="navbar" aria-label="main navigation">
+	<div id="ui-events-channel" hx-sse:connect="/ui-events" hx-ui-events hx-preserve hidden></div>
+	<nav class="navbar" aria-label="main navigation" hx-boost:inherited="true">
 		<div class="navbar-menu is-active">
 			<div class="navbar-start">
-				${options.pages.map((page) => html`<a class="navbar-item" href="${page.path}" hx-get="${page.path}" hx-target="#app" hx-push-url="true">${page.title}</a>`)}
+				${options.pages.map((page) => html`<a class="navbar-item" href="${page.path}">${page.title}</a>`)}
 			</div>
 		</div>
 	</nav>

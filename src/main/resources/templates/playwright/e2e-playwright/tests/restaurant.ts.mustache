@@ -31,7 +31,7 @@ export async function openRestaurant(page: Page) {
 	await expect(heading(page, "Restaurant")).toBeVisible();
 }
 
-/** Follows the menu link: the page is swapped in place. */
+/** Follows the menu link. */
 export async function openPage(page: Page, name: PageName) {
 	await page.getByRole("link", {name, exact: true}).click();
 	await expect(heading(page, name)).toBeVisible();
