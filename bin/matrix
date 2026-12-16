@@ -13,9 +13,10 @@
 # plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
-#   bin/matrix --all              all 43 states, as CI runs them
+#   bin/matrix --all              all 43 states, whole
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix -j 3               three states at a time
+#   bin/matrix htmx-hono.1of3     one part of a state: <state>.<N>of<M>
 #
 # The default set is every state that has planted cases, plus each HTML UI with
 # every option: about 60% of the time of --all, and every planted case runs.
@@ -27,6 +28,12 @@
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT)
 # and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
+# CI runs the three states with the most cases in parts (all 43 states are CI's, minus the
+# ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
+# generates the project and runs the clean steps like the whole state, then only its share
+# of the planted cases: with the cases in glob order and i counting from 0, those where
+# i % M == N-1. The parts of a state together run each case once. Folders, results and
+# output carry the part's name, so that parts run side by side with -j.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -53,9 +60,17 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     echo kafka+hono-in-front+validation+openapi+playwright
   } | sort -u)
 fi
+# split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.
+split_part() {
+  base=$1 part_n=0 part_m=0
+  if [[ $1 =~ ^(.+)\.([0-9]+)of([0-9]+)$ ]]; then
+    base=${BASH_REMATCH[1]} part_n=$((10#${BASH_REMATCH[2]})) part_m=$((10#${BASH_REMATCH[3]}))
+    (( part_n >= 1 && part_n <= part_m )) || return 1
+  fi
+}
 for i in "${!states[@]}"; do
   [[ ${states[i]} == all-yes ]] && states[i]=kafka+htmx-hono+validation+playwright
-  if [[ ! -d $root/src/test/resources/golden/${states[i]} ]]; then
+  if ! split_part "${states[i]}" || [[ ! -d $root/src/test/resources/golden/$base ]]; then
     echo "matrix: unknown state ${states[i]}" >&2; exit 2
   fi
 done
@@ -141,10 +156,13 @@ check_openapi_breaking() (
   [[ $? == 2 ]] || { echo "   openapi-breaking without oasdiff must exit 2" >&2; exit 1; }
 )
 
-# run_state <state> <results file>: generate, run the steps, then the planted cases; one
-# "passed|failed|skipped <name>" line per result.
+# run_state <state or part> <results file>: generate, run the steps, then the planted cases
+# (a part's share of them); one "passed|failed|skipped <name>" line per result.
 run_state() {
-  local state=$1 results=$2 k a h f v o p t dir case name log missing
+  local full=$1 results=$2 k a h f v o p t dir case name log missing i=0
+  local base part_n part_m
+  split_part "$full"
+  local state=$base
   : > "$results"
   k=--no-kafka a=() h=--no-htmx-hono f=() v=--no-validation o=() p=()
   if [[ $state != bare && $state != triptych ]]; then
@@ -168,29 +186,31 @@ run_state() {
   [[ $k == --kafka && ${#a[@]} -eq 0 ]] && a=(--no-avro)
 
   if [[ $k == --kafka && $docker_ok == false ]]; then
-    echo "== $state: skipped (no Docker)"; echo "skipped $state" >> "$results"; return 0
+    echo "== $full: skipped (no Docker)"; echo "skipped $full" >> "$results"; return 0
   fi
 
-  dir="$work/$state"
+  dir="$work/$full"
   rm -rf "$dir"
-  echo "== $state in $dir"
+  echo "== $full in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
       --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
-    echo "failed $state (generate)" >> "$results"; return 0
+    echo "failed $full (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.
   if [[ $state == bare ]]; then
     git -C "$dir" checkout -q "$(git -C "$dir" rev-list --max-parents=0 HEAD)"
   fi
 
-  if run_steps "$dir" "${p[*]-}" install; then echo "passed $state" >> "$results"; else echo "failed $state" >> "$results"; return 0; fi
+  if run_steps "$dir" "${p[*]-}" install; then echo "passed $full" >> "$results"; else echo "failed $full" >> "$results"; return 0; fi
   if [[ ${o[*]-} == --openapi ]]; then
-    echo "== $state: bin/openapi-breaking with a fake oasdiff"
-    if check_openapi_breaking "$dir"; then echo "passed $state/openapi-breaking" >> "$results"; else echo "failed $state/openapi-breaking" >> "$results"; fi
+    echo "== $full: bin/openapi-breaking with a fake oasdiff"
+    if check_openapi_breaking "$dir"; then echo "passed $full/openapi-breaking" >> "$results"; else echo "failed $full/openapi-breaking" >> "$results"; fi
   fi
 
   for case in "$root/src/test/resources/verify-fails/$state"/*/; do
     [[ -d $case ]] || continue
+    # A part runs the cases whose index in glob order is N-1 modulo M.
+    if (( part_m > 0 && i++ % part_m != part_n - 1 )); then continue; fi
     name="$state/$(basename "$case")"
     echo "== verify-fails $name"
     git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq
@@ -217,8 +237,10 @@ run_state() {
 order=("${states[@]}")
 if [[ $jobs != 1 ]]; then
   mapfile -t order < <(for state in "${states[@]}"; do
-    n=0 cases="$root/src/test/resources/verify-fails/$state"
+    split_part "$state"
+    n=0 cases="$root/src/test/resources/verify-fails/$base"
     [[ -d $cases ]] && n=$(find "$cases" -mindepth 1 -maxdepth 1 -type d | wc -l)
+    (( part_m > 0 )) && n=$(( (n + part_m - part_n) / part_m ))
     cost=$(( 40 + 20 * n ))
     [[ $state == *playwright* ]] && cost=$(( cost + 40 ))
     [[ $state == *kafka* ]] && cost=$(( cost + 30 ))
