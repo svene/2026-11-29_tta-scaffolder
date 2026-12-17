@@ -32,6 +32,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * limit of an ingress (60 s at NGINX-based controllers). Envoy Gateway ends any response after its route request
  * timeout, heartbeat or not: turn it off for the route (see the README).
  * <p>
+ * {@code X-Accel-Buffering: no} tells an nginx on the way not to buffer the stream. Its buffering is on by default, and
+ * an nginx 1.28 then holds back everything, the headers included, so the page never sees the channel open.
+ * <p>
  * Takes the name as a String, since infra cannot name the app's UiEventName.
  */
 @ApplicationScoped
@@ -54,6 +57,7 @@ public class UiEventsSSE {
 		HttpServerResponse response = ctx.response();
 		response.putHeader("Content-Type", "text/event-stream");
 		response.putHeader("Cache-Control", "no-cache");
+		response.putHeader("X-Accel-Buffering", "no");
 		response.setChunked(true);
 		clients.add(response);
 		response.closeHandler(v -> clients.remove(response));

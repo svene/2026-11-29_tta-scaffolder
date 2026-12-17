@@ -43,7 +43,7 @@ function stub(req: IncomingMessage, res: ServerResponse): void {
 			res.writeHead(200, {"Content-Type": "application/json"})
 				.end(JSON.stringify({route: `stub:${name}${url.search}`, vm: {}}));
 		} else if (url.pathname === "/ui-events") {
-			res.writeHead(200, {"Content-Type": "text/event-stream"});
+			res.writeHead(200, {"Content-Type": "text/event-stream", "X-Accel-Buffering": "no"});
 			res.write(": open\n\n");
 			res.write(`event: OrderPlaced\ndata: {"id":"1"}\n\n`);
 			res.on("close", () => streams.delete(res));
@@ -301,6 +301,7 @@ async function readUntil(reader: ReadableStreamDefaultReader<Uint8Array>, text: 
 describe("the push channel (/ui-events)", () => {
 	test("production passes it on without a DevReload event", async () => {
 		const res = await fetch(`${base}/ui-events`);
+		assert.equal(res.headers.get("x-accel-buffering"), "no", "an nginx in front must not buffer the stream");
 		const reader = res.body!.getReader();
 		const received = await readUntil(reader, "event: OrderPlaced");
 		await reader.cancel();
