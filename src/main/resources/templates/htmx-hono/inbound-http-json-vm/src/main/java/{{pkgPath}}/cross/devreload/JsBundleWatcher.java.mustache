@@ -18,9 +18,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Dev only: polls the browser bundle that {@code npm run watch} (in inbound-http-json-vm) rewrites, and pushes the UI
- * event {@code DevReload} over {@code /ui-events} when it changes, and to every page that opens the channel. Its data is
- * the build id, the bundle's modification time; a page that sees a different id than before reloads (hx-ui-events).
+ * Dev only: polls the shell that {@code npm run watch} (in inbound-http-json-vm) rewrites after each new browser bundle,
+ * whose name it holds, and pushes the UI event {@code DevReload} over {@code /ui-events} when it changes, and to every
+ * page that opens the channel. Its data is the build id, the shell's modification time; a page that sees a different id
+ * than before reloads (hx-ui-events).
  * Java changes need no help: Quarkus dev mode restarts on the next request.
  */
 @IfBuildProfile("dev")
@@ -31,9 +32,9 @@ public class JsBundleWatcher {
 	private static final Logger LOG = Logger.getLogger(JsBundleWatcher.class);
 
 	/** Relative to the dev-mode working directory, which is app-server. */
-	@ConfigProperty(name = "dev-reload.bundle",
-		defaultValue = "../inbound-http-json-vm/target/classes/META-INF/resources/js/hono/hx-hono.js")
-	String bundle;
+	@ConfigProperty(name = "dev-reload.shell",
+		defaultValue = "../inbound-http-json-vm/target/classes/shell/index.html")
+	String shell;
 
 	@Inject
 	UiEventsSSE uiEventsSSE;
@@ -42,9 +43,9 @@ public class JsBundleWatcher {
 
 	@Scheduled(every = "1s")
 	@RunOnVirtualThread
-	void checkBundle() throws IOException {
-		if (!Files.exists(Path.of(bundle))) return;
-		long current = Files.getLastModifiedTime(Path.of(bundle)).toMillis();
+	void checkShell() throws IOException {
+		if (!Files.exists(Path.of(shell))) return;
+		long current = Files.getLastModifiedTime(Path.of(shell)).toMillis();
 		if (current != lastModified) {
 			boolean rebuilt = lastModified != -1;
 			lastModified = current;

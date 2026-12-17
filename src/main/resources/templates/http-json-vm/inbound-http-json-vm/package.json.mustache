@@ -11,8 +11,8 @@
     "typecheck": "npm run generate && node node_modules/tsc7/bin/tsc --noEmit"{{#htmxHono}},{{/htmxHono}}
 {{/openapi}}
 {{#htmxHono}}
-    "build": "esbuild src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts --bundle --platform=browser --format=iife --minify --sourcemap --outfile=target/classes/META-INF/resources/js/hono/hx-hono.js",
-    "watch": "esbuild src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts --bundle --platform=browser --format=iife --sourcemap --outfile=target/classes/META-INF/resources/js/hono/hx-hono.js --watch=forever"
+    "build": "node bundle.mjs",
+    "watch": "node bundle.mjs --watch"
 {{/htmxHono}}
   },
   "dependencies": {

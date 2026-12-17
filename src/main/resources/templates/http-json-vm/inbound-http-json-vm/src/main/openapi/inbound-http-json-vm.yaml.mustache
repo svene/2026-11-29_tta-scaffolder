@@ -9,8 +9,9 @@ info:
     re-fetch on, or problem details.
 {{#htmxHono}}
 
-    Each Page URL answers the shell, `text/html`, whatever page it names: the browser fills it. `HX-Redirect` names a
-    Page URL, never a Component route.
+    Each Page URL answers the shell, `text/html`, whatever page it names: the browser fills it. It is sent
+    with `Cache-Control: no-cache`, so it always names the current bundle. `HX-Redirect` names a Page URL, never a
+    Component route.
 {{/htmxHono}}
 
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the

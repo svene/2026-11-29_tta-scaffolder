@@ -39,6 +39,6 @@ public class PageReceiver implements PagesContract {
     }
 
     private static Response shell() {
-        return Response.ok(Shell.html()).build();
+        return Response.ok(Shell.html()).header("Cache-Control", Shell.CACHE_CONTROL).build();
     }
 }
