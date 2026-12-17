@@ -21,6 +21,16 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # Behind an Ingress or Gateway that ends TLS, set this to its address: addresses or CIDR ranges, separated by
+          # commas. Only from these does the Front server believe X-Forwarded-Proto (https) and X-Forwarded-For (the
+          # client's address); without it the app sees http and the Ingress's address. An Ingress's address is a pod
+          # address that changes, so you may need a range: take the narrowest that holds it, not all pods. A client whose
+          # address is in the range can forge the address the app sees: another pod, or anyone outside if the cluster's
+          # NAT hides their address behind one in the range (externalTrafficPolicy: Local on the Ingress's Service keeps
+          # it).
+          # env:
+          #   - name: TRUSTED_PROXIES
+          #     value: <the Ingress's address>
           # Only that the Front server listens: the probe below covers the way through it.
           readinessProbe:
             tcpSocket:

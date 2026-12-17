@@ -122,6 +122,76 @@ describe("pass-through", () => {
 		assert.equal(headers["forwarded"], undefined);
 	});
 
+	describe("behind a proxy", () => {
+		/** The X-Forwarded-* the other side gets for a request with `headers`, sent from 127.0.0.1. */
+		async function forwarded(trustedProxies: string | undefined, headers: Record<string, string>, hostname = "127.0.0.1") {
+			const behind = serveFront({
+				port: 0,
+				hostname,
+				upstream: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
+				trustedProxies,
+				version: "1.2.3",
+				assetsDir,
+				immutable: true,
+			});
+			try {
+				await new Promise<void>((resolve) => behind.once("listening", resolve));
+				const host = `127.0.0.1:${(behind.address() as AddressInfo).port}`;
+				await (await fetch(`http://${host}/things`, {headers})).text();
+				const got = last().headers;
+				assert.equal(got["x-forwarded-host"], host);
+				assert.equal(got["forwarded"], undefined);
+				assert.equal(got["x-forwarded-port"], undefined);
+				return {proto: got["x-forwarded-proto"], for: got["x-forwarded-for"]};
+			} finally {
+				await new Promise((resolve) => behind.close(resolve));
+			}
+		}
+		const CLIENT = "203.0.113.7";
+		const SENT = {
+			"X-Forwarded-For": CLIENT,
+			"X-Forwarded-Proto": "https",
+			"X-Forwarded-Host": "evil.example",
+			"X-Forwarded-Port": "443",
+			Forwarded: "for=6.6.6.6;host=evil.example",
+		};
+
+		test("from a trusted proxy the scheme and the client are kept, X-Forwarded-Host is not", async () => {
+			assert.deepEqual(await forwarded("127.0.0.1", SENT), {proto: "https", for: CLIENT});
+			assert.deepEqual(await forwarded("10.0.0.0/8, 127.0.0.0/8", SENT), {proto: "https", for: CLIENT});
+		});
+
+		test("from any other address everything is dropped", async () => {
+			for (const others of [undefined, "", "10.0.0.0/8,::1"]) {
+				assert.deepEqual(await forwarded(others, SENT), {proto: "http", for: "127.0.0.1"});
+			}
+		});
+
+		test("an address the client put in front of its own is dropped", async () => {
+			assert.equal((await forwarded("127.0.0.1", {...SENT, "X-Forwarded-For": `6.6.6.6, ${CLIENT}`})).for, CLIENT);
+		});
+
+		test("a chain of trusted proxies gives the client", async () => {
+			const chain = {...SENT, "X-Forwarded-For": `6.6.6.6, ${CLIENT}, 10.0.0.9, ::ffff:10.0.0.8`};
+			assert.equal((await forwarded("127.0.0.1,10.0.0.0/8", chain)).for, CLIENT);
+		});
+
+		test("an IPv4-mapped socket address matches an IPv4 range", async () => {
+			assert.deepEqual(await forwarded("127.0.0.0/8", SENT, "::"), {proto: "https", for: CLIENT});
+		});
+
+		test("without the headers, or with trusted proxies only: the request's own scheme and the socket's address", async () => {
+			assert.deepEqual(await forwarded("127.0.0.1", {}), {proto: "http", for: "127.0.0.1"});
+			assert.equal((await forwarded("127.0.0.1,10.0.0.0/8", {"X-Forwarded-For": "10.0.0.9"})).for, "127.0.0.1");
+		});
+
+		test("a setting that is not an address or a range stops the start", async () => {
+			for (const wrong of ["ingress.local", "10.0.0.0/", "10.0.0.0/33", "10.0.0/8", "10.0.0.0/8/8", "::1/129"]) {
+				await assert.rejects(forwarded(wrong, {}), /is not an address or a CIDR range/, wrong);
+			}
+		});
+	});
+
 	test("a 204 stays without a body and without a content type; HX-Trigger is kept", async () => {
 		const res = await fetch(`${base}/no-content`, {method: "DELETE"});
 		assert.equal(res.status, 204);
