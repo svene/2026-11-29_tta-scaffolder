@@ -1,5 +1,6 @@
 import {expect, Page, Request, test} from "@playwright/test";
 import {freeAllTables, heading, openRestaurant, PageName, requestTable, restaurantURL, seatGuests} from "./restaurant";
+import {mode} from "../server";
 
 // Navigation between Page URLs: / redirects to the default page, the first of the Menu; a Menu click is a boosted link:
 // it swaps the whole body without a document load and pushes its Page URL, and the push channel stays open across it; a
@@ -239,4 +240,11 @@ test("a 403 shows the banner and keeps the page and its URL", async ({page}) => 
 	await expectPage(page, "Restaurant");
 	await expect(page.getByRole("heading", {name: "Forbidden"})).toHaveCount(0);
 	expect(await sameDocument(page)).toBe(true);
+});
+
+test("a page is served under the host name the browser asked for", async ({request}) => {
+	// quarkus:dev listens on localhost and accepts no other host; the packaged app runs behind a real host name.
+	test.skip(mode === "dev", "the packaged app only");
+	const response = await request.get(restaurant, {headers: {Host: "shop.example"}});
+	expect(response.status()).toBe(200);
 });

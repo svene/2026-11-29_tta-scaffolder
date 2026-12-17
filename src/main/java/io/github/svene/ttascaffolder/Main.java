@@ -43,7 +43,7 @@ public final class Main {
     @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
     @Option(names = "--avro", negatable = true, description = "An Avro channel in and out with a schema registry (Apicurio): a supplier's deliveries in, this app's delivery confirmations out, and a supplier surrogate (external-inbound-kafka); needs --kafka.") Boolean avro;
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
-    @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus (not with --htmx-hono).") Boolean honoInFront;
+    @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus, with a Kubernetes example (not with --htmx-hono).") Boolean honoInFront;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
     @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API, and with an HTML UI for its view-model routes too.") Boolean openapi;
     @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono or --hono-in-front).") Boolean playwright;
