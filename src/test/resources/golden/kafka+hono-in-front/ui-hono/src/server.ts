@@ -1,3 +1,4 @@
+import {BlockList, isIP} from "node:net";
 import {Hono, type Context} from "hono";
 import type {ContentfulStatusCode, StatusCode} from "hono/utils/http-status";
 import {serve, type ServerType} from "@hono/node-server";
@@ -19,6 +20,11 @@ export type DevReload = {
 export type FrontOptions = {
 	/** Quarkus, e.g. http://127.0.0.1:8080. Every request the Front server does not answer itself goes there verbatim. */
 	upstream: string;
+	/**
+	 * The proxies in front of the Front server, such as an Ingress that ends TLS: addresses or CIDR ranges, separated by
+	 * commas. Only from them are X-Forwarded-Proto and -For believed. Default: nobody.
+	 */
+	trustedProxies?: string;
 	/** The asset version: assets are served under /assets/<version>/ only. */
 	version: string;
 	/** The directory with css/, js/ and the bundle (js/front.js). */
@@ -50,6 +56,7 @@ const CONDITIONAL_HEADERS = ["if-none-match", "if-modified-since", "if-match", "
 export function createApp(options: FrontOptions): Hono {
 	const app = new Hono();
 	const upstream = options.upstream.replace(/\/$/, "");
+	const trusted = trustedProxies(options.trustedProxies ?? "");
 
 	app.get("/assets/:version/*", async (c, next) => {
 		if (c.req.param("version") !== options.version) return c.notFound();
@@ -63,7 +70,7 @@ export function createApp(options: FrontOptions): Hono {
 	}, (c) => c.notFound());
 
 	app.get("/uiroute/:name", async (c) => {
-		const result = await fetchHtml(c, upstream, [{name: c.req.param("name")}]);
+		const result = await fetchHtml(c, upstream, trusted, [{name: c.req.param("name")}]);
 		if (result instanceof Response) return result;
 		if ("status" in result) return c.html(errorHtml(result.message), result.status as any);
 		return c.html(result.join(""));
@@ -72,7 +79,7 @@ export function createApp(options: FrontOptions): Hono {
 	for (const page of pageList) {
 		app.get(page.path, async (c) => {
 			c.header("Vary", "HX-Request, HX-Request-Type");
-			const result = await fetchHtml(c, upstream, page.routes);
+			const result = await fetchHtml(c, upstream, trusted, page.routes);
 			if (result instanceof Response) return result;
 			const failed = "status" in result;
 			const fragment = failed ? errorHtml(result.message) : result.join("");
@@ -88,7 +95,7 @@ export function createApp(options: FrontOptions): Hono {
 	if (devReload) {
 		// Dev only: the channel passes through, with DevReload events added (production passes it on unchanged).
 		app.get("/ui-events", async (c) => {
-			const response = await upstreamFetch(`${upstream}/ui-events`, {headers: forwardedHeaders(c), signal: c.req.raw.signal});
+			const response = await upstreamFetch(`${upstream}/ui-events`, {headers: forwardedHeaders(c, trusted), signal: c.req.raw.signal});
 			if (!(response instanceof Response)) return c.html(errorHtml(response.message), response.status as any);
 			if (!response.ok || !response.body) return passOn(c, response);
 			return passOn(c, new Response(withDevReload(response.body, devReload), response));
@@ -98,7 +105,7 @@ export function createApp(options: FrontOptions): Hono {
 	app.all("*", async (c) => {
 		const response = await upstreamFetch(`${upstream}${pathAndQuery(c)}`, {
 			method: c.req.method,
-			headers: forwardedHeaders(c),
+			headers: forwardedHeaders(c, trusted),
 			body: ["GET", "HEAD"].includes(c.req.method) ? undefined : c.req.raw.body,
 		});
 		if (!(response instanceof Response)) return c.html(errorHtml(response.message), response.status as any);
@@ -177,8 +184,8 @@ type Failure = {status: number; message: string};
  * redirect, 401 or 403, to pass on unchanged; or a Failure for anything else (another status, an unreachable Quarkus,
  * a render error).
  */
-async function fetchHtml(c: Context, upstream: string, pageRoutes: readonly {name: string; query?: string}[]): Promise<string[] | Response | Failure> {
-	const headers = forwardedHeaders(c);
+async function fetchHtml(c: Context, upstream: string, trusted: BlockList, pageRoutes: readonly {name: string; query?: string}[]): Promise<string[] | Response | Failure> {
+	const headers = forwardedHeaders(c, trusted);
 	for (const name of CONDITIONAL_HEADERS) headers.delete(name);
 	headers.set("Accept", "application/json");
 	const responses = await Promise.all(pageRoutes.map((route) =>
@@ -214,20 +221,55 @@ async function upstreamFetch(url: string, init: RequestInit): Promise<Response |
 }
 
 /**
- * The browser's request headers, minus those that describe the hop and any X-Forwarded-* the browser sent (it is not
- * trusted), plus fresh X-Forwarded-Host, -Proto and -For: Quarkus builds absolute URLs and logs from them
- * (quarkus.http.proxy.*).
+ * The request's headers, minus those that describe the hop and any X-Forwarded-*, plus fresh X-Forwarded-Host, -Proto
+ * and -For: Quarkus builds absolute URLs and logs from them (quarkus.http.proxy.*).
+ *
+ * - Host is always the Host header: some proxies pass on an X-Forwarded-Host the browser made up.
+ * - Proto is the one a trusted proxy sent, else this request's own.
+ * - For is one address only, since Quarkus takes the leftmost and a browser can put anything there: see clientAddress().
  */
-function forwardedHeaders(c: Context): Headers {
-	const headers = new Headers(c.req.raw.headers);
+function forwardedHeaders(c: Context, trusted: BlockList): Headers {
+	const received = c.req.raw.headers;
+	const headers = new Headers(received);
 	for (const name of HOP_REQUEST_HEADERS) headers.delete(name);
 	for (const name of [...headers.keys()]) if (name.startsWith("x-forwarded-")) headers.delete(name);
 	const url = new URL(c.req.url);
+	const peer = getConnInfo(c).remote.address;
+	const viaProxy = peer !== undefined && isTrusted(trusted, peer);
 	headers.set("X-Forwarded-Host", c.req.header("host") ?? url.host);
-	headers.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
-	const address = getConnInfo(c).remote.address;
+	headers.set("X-Forwarded-Proto", (viaProxy && received.get("x-forwarded-proto")) || url.protocol.replace(":", ""));
+	const address = viaProxy ? clientAddress(received.get("x-forwarded-for"), trusted) ?? peer : peer;
 	if (address) headers.set("X-Forwarded-For", address);
 	return headers;
+}
+
+/**
+ * Each proxy appends the address it was called from to X-Forwarded-For, so the rightmost entry that is not a trusted
+ * proxy is the client. What stands left of it came from the client and may be forged.
+ */
+function clientAddress(forwardedFor: string | null, trusted: BlockList): string | undefined {
+	const entries = (forwardedFor ?? "").split(",").map((entry) => entry.trim());
+	return entries.findLast((entry) => entry !== "" && !isTrusted(trusted, entry));
+}
+
+/** An IPv4 range also matches the IPv4-mapped form, ::ffff:10.0.0.1, which Node reports when it listens on `::`. */
+function isTrusted(trusted: BlockList, address: string): boolean {
+	const family = isIP(address);
+	return family !== 0 && trusted.check(address, family === 6 ? "ipv6" : "ipv4");
+}
+
+/** Parses FrontOptions.trustedProxies. Throws on anything else than an address or a range, so a typo stops the start. */
+function trustedProxies(setting: string): BlockList {
+	const trusted = new BlockList();
+	for (const entry of setting.split(",").map((e) => e.trim()).filter((e) => e !== "")) {
+		const [, address = "", prefix] = /^([^/]+)(?:\/(\d{1,3}))?$/.exec(entry) ?? [];
+		const bits = isIP(address) === 6 ? 128 : 32;
+		if (!isIP(address) || Number(prefix ?? bits) > bits) {
+			throw new Error(`Trusted proxies: "${entry}" is not an address or a CIDR range such as 10.0.0.0/8`);
+		}
+		trusted.addSubnet(address, Number(prefix ?? bits), bits === 128 ? "ipv6" : "ipv4");
+	}
+	return trusted;
 }
 
 /** Quarkus's answer, unchanged but for the hop headers. Each Set-Cookie stays a header of its own. */

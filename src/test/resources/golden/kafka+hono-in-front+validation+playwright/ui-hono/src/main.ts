@@ -7,15 +7,18 @@ declare const __ASSET_VERSION__: string;
 /**
  * The production entry, bundled into dist/server.mjs next to dist/assets/. Listens on HOST:PORT (default
  * 0.0.0.0:3000) and passes on to UPSTREAM (default http://127.0.0.1:8080, Quarkus in the same pod or on the same host).
+ * TRUSTED_PROXIES (default: none) names the proxies in front of it, e.g. an Ingress: FrontOptions.trustedProxies.
  */
 const port = Number(process.env.PORT ?? 3000);
 const hostname = process.env.HOST ?? "0.0.0.0";
 const upstream = process.env.UPSTREAM ?? "http://127.0.0.1:8080";
+const trustedProxies = process.env.TRUSTED_PROXIES;
 
 const server = serveFront({
 	port,
 	hostname,
 	upstream,
+	trustedProxies,
 	version: __ASSET_VERSION__,
 	assetsDir: fileURLToPath(new URL("./assets", import.meta.url)),
 	immutable: true,

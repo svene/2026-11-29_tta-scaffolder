@@ -51,6 +51,7 @@ Before you use it for real:
 - **Images:** push both to your registry and change the two `image:` lines, with a version of your own. Deploy both from the same build.
 - **Kafka:** set `KAFKA_BOOTSTRAP_SERVERS` to your broker.
 - **Access from outside:** add an Ingress or a Gateway route to the Service. Leave `/q` out of it, or `/q/health` is public.
+- **TLS at the Ingress:** set `TRUSTED_PROXIES` on the `ui-hono` container to the Ingress's address, or to the narrowest range that holds it (`kubernetes/deployment.yaml` says what a wide one allows). Otherwise the app takes every request for `http`, so its redirects and cookies are wrong, and sees the Ingress's address as the client's. The Ingress must send `X-Forwarded-Proto` and `X-Forwarded-For`, and must not rewrite `Host`.
 - **Host names:** the app accepts every host name. To allow only your own, set `QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS` on the `app-server` container, with `localhost` in the list for the readiness probe: `shop.example,localhost`.
 - **Replicas:** keep one while the app holds its data in memory; each pod would show its own.
 
