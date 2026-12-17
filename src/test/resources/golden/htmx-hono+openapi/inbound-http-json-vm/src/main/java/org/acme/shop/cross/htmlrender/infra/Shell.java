@@ -8,10 +8,17 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The shell, {@code src/main/resources/shell/index.html}: the one HTML document of the UI, which every Page URL answers.
- * It lies outside {@code META-INF/resources}, so it has no URL of its own.
+ * The shell: the one HTML document of the UI, which every Page URL answers. Its source is
+ * {@code src/main/shell/index.html}; {@code bundle.mjs} writes the copy read here, which names the bundle
+ * {@code hx-hono-<hash>.js}. It lies outside {@code META-INF/resources}, so it has no URL of its own.
  */
 public final class Shell {
+
+    /**
+     * The {@code Cache-Control} of every Page URL: a browser asks again on each load, so after a deploy it gets the shell
+     * that names the new bundle.
+     */
+    public static final String CACHE_CONTROL = "no-cache";
 
     private static final String RESOURCE = "/shell/index.html";
     private static final String HTML = read();
@@ -19,7 +26,7 @@ public final class Shell {
     private Shell() {
     }
 
-    /** Read once; in dev mode on every call, since an edit of the file restarts nothing. */
+    /** Read once; in dev mode on every call, since a rebuild of the bundle restarts nothing. */
     public static String html() {
         return LaunchMode.current() == LaunchMode.DEVELOPMENT ? read() : HTML;
     }
@@ -27,7 +34,7 @@ public final class Shell {
     private static String read() {
         try (InputStream in = Shell.class.getResourceAsStream(RESOURCE)) {
             if (in == null) {
-                throw new IllegalStateException("no " + RESOURCE + " on the classpath");
+                throw new IllegalStateException("no " + RESOURCE + " on the classpath: npm run build writes it");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

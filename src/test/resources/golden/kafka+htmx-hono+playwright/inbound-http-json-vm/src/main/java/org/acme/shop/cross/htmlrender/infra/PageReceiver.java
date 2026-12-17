@@ -23,6 +23,7 @@ public class PageReceiver {
         for (UiPageDefinition page : catalog.all()) {
             router.route(page.path()).method(HttpMethod.GET).method(HttpMethod.HEAD).handler(ctx -> ctx.response()
                 .putHeader("Content-Type", "text/html; charset=utf-8")
+                .putHeader("Cache-Control", Shell.CACHE_CONTROL)
                 .end(Shell.html()));
         }
         // An empty table registers nothing here: PageTableCheck refuses it.

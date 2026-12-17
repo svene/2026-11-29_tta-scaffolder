@@ -42,6 +42,9 @@ public final class ContractFilter implements Filter {
         if (path.startsWith("/openapi/") || path.startsWith("/q/")) {
             return response; // the specs themselves and the development tools, not the API
         }
+        if (path.startsWith("/js/hono/")) {
+            return response; // the browser bundle, a static file
+        }
         Optional<Map.Entry<Contract, String>> match = Contract.matching(path);
         boolean documented = match.isPresent()
             && match.get().getKey().operation(verb, match.get().getValue())

@@ -1,5 +1,5 @@
 @@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/hx-hono.ts
 -			htmx.config.noSwap = [...htmx.config.noSwap, "5xx"];
 
-@@ inbound-http-json-vm/src/main/resources/shell/index.html
+@@ inbound-http-json-vm/src/main/shell/index.html
 -      <div id="error-banner" class="notification is-danger" role="alert" hidden></div>

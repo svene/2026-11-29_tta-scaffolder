@@ -101,6 +101,7 @@ class PagesTest {
             .when().get(url)
             .then().statusCode(200)
             .contentType("text/html")
+            .header("Cache-Control", is("no-cache"))
             .body(containsString(SHELL_MARK));
     }
 

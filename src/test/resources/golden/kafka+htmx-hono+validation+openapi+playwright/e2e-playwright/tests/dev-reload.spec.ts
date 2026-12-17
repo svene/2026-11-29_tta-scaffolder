@@ -44,14 +44,15 @@ test("production sends no DevReload event", async ({page}) => {
 	expect(events).not.toContain("DevReload");
 });
 
-// The bundle the JsBundleWatcher polls: a newer modification time is a rebuild (npm run watch is not running here).
-const bundle = path.join(root, "inbound-http-json-vm/target/classes/META-INF/resources/js/hono/hx-hono.js");
+// The built shell, which names the bundle and which the JsBundleWatcher polls: a newer modification time is a rebuild
+// (npm run watch is not running here).
+const shell = path.join(root, "inbound-http-json-vm/target/classes/shell/index.html");
 
 /** Rebuilds the browser bundle, as far as the watcher can tell. Returns what undoes it: nothing to do. */
 function rebuild(_page: Page): () => Promise<void> {
-	expect(existsSync(bundle), `${bundle} (built by ./mvnw install)`).toBe(true);
+	expect(existsSync(shell), `${shell} (built by ./mvnw install)`).toBe(true);
 	const later = new Date(Date.now() + 5_000);
-	utimesSync(bundle, later, later);
+	utimesSync(shell, later, later);
 	return async () => {};
 }
 

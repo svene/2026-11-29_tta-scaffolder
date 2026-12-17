@@ -1,4 +1,4 @@
-@@ inbound-http-json-vm/src/main/resources/shell/index.html
+@@ inbound-http-json-vm/src/main/shell/index.html
 -      <div id="menu" class="navbar-start"></div>
 +      <div id="menu" class="navbar-start"><a class="navbar-item" href="/restaurant">Restaurant</a></div>
 
