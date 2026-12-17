@@ -39,6 +39,7 @@ public class PageReceiver implements PagesContract {
     }
 
     private static Response shell() {
-        return Response.ok(Shell.html()).header("Cache-Control", Shell.CACHE_CONTROL).build();
+        // The type is set here, not left to the Contract's @Produces: BundleVersionFilter tells the shell by it.
+        return Response.ok(Shell.html(), "text/html;charset=UTF-8").header("Cache-Control", Shell.CACHE_CONTROL).build();
     }
 }

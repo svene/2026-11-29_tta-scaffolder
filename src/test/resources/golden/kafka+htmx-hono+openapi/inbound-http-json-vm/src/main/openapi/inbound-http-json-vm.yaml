@@ -11,6 +11,10 @@ info:
     with `Cache-Control: no-cache`, so it always names the current bundle. `HX-Redirect` names a Page URL, never a
     Component route.
 
+    Every answer of a Component route or an Action to htmx (a request with `HX-Request: true`), an error included, carries
+    the header `TTA-Bundle`, the hash of the server's current bundle. A page with another bundle does not render the
+    answer but loads itself again. The header is alike for every operation, so it is not repeated per operation.
+
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the
     operation cannot produce), `415` (a `Content-Type` it cannot read) and `500`. These come from global mappers, alike
     for every path, so they are not repeated per operation. Their body is problem details (`ProblemDetail`) with
