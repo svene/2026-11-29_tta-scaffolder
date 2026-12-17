@@ -26,16 +26,33 @@ java -jar app-server/target/quarkus-app/quarkus-run.jar
 
 ## Run on Kubernetes
 
-One pod with two containers, the Front server and Quarkus. `kubernetes/deployment.yaml` is an example to adapt:
+`kubernetes/deployment.yaml` is an example to adapt: one pod with two containers, the Front server (`ui-hono`) and Quarkus (`app-server`), and a Service. It needs Kubernetes 1.30 or later (`preStop.sleep`).
+
+To try it on your machine you need Docker, [k3d](https://k3d.io) and `kubectl`. Set `KAFKA_BOOTSTRAP_SERVERS` in the manifest first, to a broker the cluster can reach: without one the pod does not become ready. Build the two images, load them into a local cluster and deploy:
 
 ```sh
 ./mvnw package
 docker build -f app-server/src/main/docker/Dockerfile.jvm -t shop-app-server:1.0.0-SNAPSHOT app-server
 docker build -t shop-ui-hono:1.0.0-SNAPSHOT ui-hono
-# make the two images available to the cluster (a registry, or your local cluster's image import), then:
+
+k3d cluster create tta-demo
+k3d image import shop-app-server:1.0.0-SNAPSHOT shop-ui-hono:1.0.0-SNAPSHOT -c tta-demo
 kubectl apply -f kubernetes/deployment.yaml
-kubectl port-forward service/shop 3000:80
+kubectl rollout status deployment/shop      # waits until the pod is ready
+kubectl port-forward service/shop 3000:80   # keeps running
 ```
+
+Then open http://localhost:3000. `k3d cluster delete tta-demo` removes the cluster again.
+
+If the pod does not become ready, `kubectl describe pod -l app=shop` shows the failing probe, and `kubectl logs deployment/shop -c app-server` what Quarkus says.
+
+Before you use it for real:
+
+- **Images:** push both to your registry and change the two `image:` lines, with a version of your own. Deploy both from the same build.
+- **Kafka:** set `KAFKA_BOOTSTRAP_SERVERS` to your broker.
+- **Access from outside:** add an Ingress or a Gateway route to the Service. Leave `/q` out of it, or `/q/health` is public.
+- **Host names:** the app accepts every host name. To allow only your own, set `QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS` on the `app-server` container, with `localhost` in the list for the readiness probe: `shop.example,localhost`.
+- **Replicas:** keep one while the app holds its data in memory; each pod would show its own.
 
 ## The tta Scaffolder
 
