@@ -24,6 +24,7 @@ public final class Model {
         m.put("scaffolderVersion", scaffolderVersion);
         m.put("groupId", c.groupId());
         m.put("artifactId", c.artifactId());
+        m.put("dnsName", dnsName(c.artifactId()));
         m.put("package", c.pkg());
         m.put("pkgPath", c.pkg().replace('.', '/'));
         m.put("triptych", layers.contains(Step.TRIPTYCH));
@@ -42,5 +43,11 @@ public final class Model {
     /** The model of the full run: the state after its last step. */
     public static Map<String, Object> model(Choices c, String scaffolderVersion) {
         return model(c, Step.PLAYWRIGHT, scaffolderVersion);
+    }
+
+    /** The artifactId as a name Kubernetes and Docker accept: lower case, with '-' for '_' and '.'. */
+    static String dnsName(String artifactId) {
+        String name = artifactId.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        return name.isEmpty() ? "app" : name;
     }
 }

@@ -1,0 +1,7 @@
+# Quarkus, packaged by ./mvnw package. Built from the project root:
+#   docker build -f app-server/src/main/docker/Dockerfile.jvm -t <image> app-server
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+COPY target/quarkus-app/ ./
+USER 10001
+CMD ["java", "-jar", "quarkus-run.jar"]

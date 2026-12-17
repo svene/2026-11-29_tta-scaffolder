@@ -12,7 +12,7 @@ const port = Number(process.env.PORT ?? 3000);
 const hostname = process.env.HOST ?? "0.0.0.0";
 const upstream = process.env.UPSTREAM ?? "http://127.0.0.1:8080";
 
-serveFront({
+const server = serveFront({
 	port,
 	hostname,
 	upstream,
@@ -21,3 +21,13 @@ serveFront({
 	immutable: true,
 });
 console.log(`Front server on http://${hostname}:${port}, assets ${__ASSET_VERSION__}, upstream ${upstream}`);
+
+/*
+ * As a container's first process, Node gets no default handling of SIGTERM: without this the pod's stop would wait for
+ * the kill at the end of its grace period. Requests under way are finished; an open /ui-events stream does not end by
+ * itself, so after 5 s the process ends anyway.
+ */
+process.once("SIGTERM", () => {
+	server.close(() => process.exit(0));
+	setTimeout(() => process.exit(0), 5_000).unref();
+});
