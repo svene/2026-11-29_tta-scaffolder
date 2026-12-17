@@ -3,6 +3,9 @@ import {RouteDefinition} from "./route-types";
 
 declare const htmx: any;
 
+/** The Bundle version of this bundle, from its file name; only readable while the script runs. */
+const ownVersion = /\/hx-hono-([A-Z0-9]+)\.js/.exec((document.currentScript as HTMLScriptElement | null)?.src ?? "")?.[1];
+
 /**
  * Registers the `hono` htmx 4 extension, which renders the Hono `html` templates of `routes` in the browser. Called
  * once, by the esbuild entry app/main.ts.
@@ -17,6 +20,9 @@ declare const htmx: any;
  *   need a `ctx.fetch` override instead.
  * - This bundle must load right after htmx.js, and neither may be `defer`red: `registerExtension` runs at parse
  *   time and must happen before htmx processes the page.
+ *
+ * After a deploy a page that is still open has the old templates. Every answer names the server's Bundle version
+ * (`TTA-Bundle`, BundleVersionFilter); one that differs from this bundle's is not rendered, the page is loaded again.
  */
 export function registerHonoExtension(routes: Record<string, RouteDefinition>): void {
 	htmx.registerExtension("hono", {
@@ -43,6 +49,17 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 {{#openapi}}
 			headers["Accept"] = "application/json, application/problem+json, text/html;q=0.9" + stream;
 {{/openapi}}
+		},
+
+		// Runs before anything reads the answer, so an old template never meets a new view model. An answer without the
+		// header (a proxy's error page, say) is no mismatch.
+		htmx_before_response: (_elt: Element, detail: any) => {
+			const ctx = detail.ctx;
+			const serverVersion: string | null = ctx.response.headers.get("TTA-Bundle");
+			if (!ownVersion || !serverVersion || serverVersion === ownVersion) return;
+			delete ctx.hx.trigger; // htmx would still fire it, and the components would re-fetch
+			loadNewVersion(serverVersion, navigationOf(ctx.hx));
+			return false;
 		},
 
 		htmx_after_request: (elt: Element, detail: any) => {
@@ -114,4 +131,56 @@ function succeeded(elt: Element): void {
 	for (const e of failedElements) if (!e.isConnected) failedElements.delete(e);
 	const banner = document.getElementById("error-banner");
 	if (banner && failedElements.size === 0) banner.hidden = true;
+	if (outdated) showOutdated(); // also after a failure's text, or a boosted click, which swaps in a new banner
+}
+
+/** The page is being loaded again: further answers of the new version are dropped. */
+let loading = false;
+/** Loading the page again did not bring the server's version: the banner says so from now on. */
+let outdated = false;
+
+/**
+ * Loads the Page URL the answer navigates to, else the current one, as a document: that brings the new bundle. At most
+ * one reload per server version, so two servers of different versions behind one address cannot make the page reload
+ * forever. A navigating answer is always followed: it is what the user asked for.
+ */
+function loadNewVersion(serverVersion: string, navigateTo: string | undefined): void {
+	const first = firstMismatchWith(serverVersion);
+	if (navigateTo) {
+		loading = true;
+		location.href = navigateTo;
+	} else if (loading) {
+		return;
+	} else if (first) {
+		loading = true;
+		location.reload();
+	} else {
+		outdated = true;
+		showOutdated();
+	}
+}
+
+/** Remembered for the tab, across the reload. Without sessionStorage nothing would stop a loop: never reload then. */
+function firstMismatchWith(serverVersion: string): boolean {
+	const key = `tta-bundle-loaded-for-${serverVersion}`;
+	try {
+		if (sessionStorage.getItem(key)) return false;
+		sessionStorage.setItem(key, "true");
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** The URL of `HX-Redirect` or `HX-Location`, whose value is a path or a JSON object with `path`. */
+function navigationOf(hx: {redirect?: string; location?: string}): string | undefined {
+	if (hx.redirect) return hx.redirect;
+	return hx.location?.startsWith("{") ? JSON.parse(hx.location).path : hx.location;
+}
+
+function showOutdated(): void {
+	const banner = document.getElementById("error-banner");
+	if (!banner) return;
+	banner.textContent = "A new version is available. Please reload the page.";
+	banner.hidden = false;
 }

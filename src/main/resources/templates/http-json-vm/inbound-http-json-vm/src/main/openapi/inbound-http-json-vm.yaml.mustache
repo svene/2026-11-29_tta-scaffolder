@@ -12,6 +12,10 @@ info:
     Each Page URL answers the shell, `text/html`, whatever page it names: the browser fills it. It is sent
     with `Cache-Control: no-cache`, so it always names the current bundle. `HX-Redirect` names a Page URL, never a
     Component route.
+
+    Every answer of a Component route or an Action to htmx (a request with `HX-Request: true`), an error included, carries
+    the header `TTA-Bundle`, the hash of the server's current bundle. A page with another bundle does not render the
+    answer but loads itself again. The header is alike for every operation, so it is not repeated per operation.
 {{/htmxHono}}
 
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the
