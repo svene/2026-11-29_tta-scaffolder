@@ -1,6 +1,6 @@
 package org.acme.shop.cross.htmlrender.infra;
 
-import org.acme.shop.cross.validation.ConstructorValidation;
+import io.github.svene.tta.validation.ConstructorValidation;
 import jakarta.validation.metadata.ConstraintDescriptor;
 import jakarta.validation.metadata.ConstructorDescriptor;
 import jakarta.validation.metadata.ParameterDescriptor;

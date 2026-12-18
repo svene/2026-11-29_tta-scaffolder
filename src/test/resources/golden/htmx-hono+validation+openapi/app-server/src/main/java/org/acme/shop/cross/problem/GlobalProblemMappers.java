@@ -1,5 +1,7 @@
 package org.acme.shop.cross.problem;
 
+import io.github.svene.tta.http.ProblemDetail;
+import io.github.svene.tta.http.ProblemResponse;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;

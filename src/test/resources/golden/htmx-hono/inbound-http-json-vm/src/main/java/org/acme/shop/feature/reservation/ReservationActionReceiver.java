@@ -3,11 +3,11 @@ package org.acme.shop.feature.reservation;
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import org.acme.shop.cross.htmlrender.infra.HtmxHeaders;
 import org.acme.shop.cross.htmlrender.infra.UiEventsSSE;
-import org.acme.shop.cross.problem.ProblemResponse;
-import org.acme.shop.cross.problem.ProblemType;
+import io.github.svene.tta.http.ProblemResponse;
+import org.acme.shop.cross.problem.ActionProblem;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
-import org.acme.shop.cross.validation.FieldViolation;
+import io.github.svene.tta.validation.FieldViolation;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -79,7 +79,7 @@ public class ReservationActionReceiver {
 
 	@ServerExceptionMapper
 	public Response mapTableNotOccupied(TableNotOccupied e) {
-		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ActionProblem.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
 	}
 
 	@ServerExceptionMapper

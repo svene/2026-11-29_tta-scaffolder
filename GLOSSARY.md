@@ -12,7 +12,7 @@ _Avoid_: answers (for the set as a whole)
 
 **Choices file**: The record in a generated project of its Choices and of the Scaffolder version that produced it.
 
-**Library module**: A Maven module `lib-<technology>` of a generated project that holds code the project's Technology modules of one Technology share, inbound and outbound alike (`lib-http`: the RFC 9457 problem details in `cross.problem`). It is no part of the triptych (core, inbound, outbound): it holds only `cross.*` code and no Receivers, SPIs, Handlers or Services, and it may depend on core and the Technology's framework but never on a Technology module. `ArchitectureTest` checks these rules.
+**Library module**: A Maven module `lib-<technology>` of a generated project that holds code the project's Technology modules of one Technology share, inbound and outbound alike. A generated project has none; the project adds one for its own shared code (the RFC 9457 problem details come from the `tta-http` library of tta-libs). It is no part of the triptych (core, inbound, outbound): it holds only `cross.*` code and no Receivers, SPIs, Handlers or Services, and it may depend on core and the Technology's framework but never on a Technology module. `ArchitectureTest` checks these rules.
 _Avoid_: shared module, common module, `inbound-http-problem` (its name before 0.14.0)
 
 **Menu**: The navbar at the top of a generated project's HTML UI, one entry per page. It is drawn from the Page table, in the table's order: by the Front server under Hono in front, in the browser under htmx + Hono. An entry is a link to its Page URL, which htmx boosts: it swaps the whole body and pushes the URL.

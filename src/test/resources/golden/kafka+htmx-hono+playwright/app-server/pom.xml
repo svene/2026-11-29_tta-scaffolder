@@ -22,9 +22,10 @@
       <groupId>${project.groupId}</groupId>
       <artifactId>core</artifactId>
     </dependency>
+    <!-- the global mappers answer problem details -->
     <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>lib-http</artifactId>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>

@@ -35,10 +35,11 @@ import java.util.stream.Stream;
  * Checks this project's "Triptych" architecture (see {@link TriptychArchitecture}). The Maven module graph
  * already enforces the hexagonal layering (core depends on no adapter module, adapters not on each other), but
  * it cannot see across features inside the shared core module, nor stop an inbound adapter from injecting an SPI.
- * Those two concerns are checked here, the Library module rules (a {@code lib-<technology>} module such as
- * {@code lib-http} holds only shared {@code cross} code, no Triptych role, and uses no Technology module), the
+ * Those two concerns are checked here, the Library module rules (a {@code lib-<technology>} module, which this
+ * project adds for its own shared code, holds only {@code cross} code, no Triptych role, and uses no Technology
+ * module; until there is one these rules check nothing), the
  * thread rules: every blocking entry point runs on a virtual thread, nothing on a platform worker thread, and
- * the error rules: every error of {@code inbound-http-jsonapi} is problem details from {@code ProblemResponse} ({@code lib-http}),
+ * the error rules: every error of {@code inbound-http-jsonapi} is problem details from {@code ProblemResponse} ({@code tta-http}),
  * every receiver of the JSON API that reads a body answers an unreadable one, and every record of an HTTP module
  * is registered for reflection, so a native image serializes it.
  * <p>
@@ -56,8 +57,8 @@ class ArchitectureTest {
 	/** The four Triptych roles, by the naming {@link TriptychArchitecture} checks. */
 	private static final String TRIPTYCH_ROLE_NAME = ".*(SPI|Handler|Receiver|Service)";
 	private static final Pattern JSON_API_MODULE_PATH = Pattern.compile("/inbound-http-jsonapi/");
-	private static final Pattern HTTP_MODULE_PATH = Pattern.compile("/(inbound-http-[^/]+|lib-http)/");
-	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.problem.ProblemResponse";
+	private static final Pattern HTTP_MODULE_PATH = Pattern.compile("/inbound-http-[^/]+/");
+	private static final String PROBLEM_RESPONSE = "io.github.svene.tta.http.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
 	private static final String JAX_RS_PATH = "jakarta.ws.rs.Path";
@@ -96,7 +97,7 @@ class ArchitectureTest {
 
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_TECHNOLOGY_MODULE = resideIn("an inbound-* or outbound-* module", TECHNOLOGY_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_LIBRARY_MODULE = resideIn("a lib-* module", LIBRARY_MODULE_PATH);
-	private static final DescribedPredicate<JavaClass> RESIDE_IN_HTTP_MODULE = resideIn("an inbound-http-* module or lib-http", HTTP_MODULE_PATH);
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_HTTP_MODULE = resideIn("an inbound-http-* module", HTTP_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = resideIn("inbound-http-jsonapi", JSON_API_MODULE_PATH);
 
 	/**
@@ -210,6 +211,7 @@ class ArchitectureTest {
 		classes().that(RESIDE_IN_LIBRARY_MODULE)
 			.should().resideInAPackage(PKG_ROOT + ".cross..")
 			.because("a Library module holds code shared by Technology modules, never a feature")
+			.allowEmptyShould(true)
 			.check(importedClasses);
 	}
 
@@ -224,6 +226,7 @@ class ArchitectureTest {
 			.should().haveNameMatching(TRIPTYCH_ROLE_NAME)
 			.orShould().beAnnotatedWith(JAX_RS_PATH)
 			.because("a Library module holds shared code only; Receivers, SPIs, Handlers and Services live elsewhere")
+			.allowEmptyShould(true)
 			.check(importedClasses);
 	}
 
@@ -237,6 +240,7 @@ class ArchitectureTest {
 			.should().dependOnClassesThat(RESIDE_IN_TECHNOLOGY_MODULE)
 			.orShould().dependOnClassesThat().haveSimpleNameEndingWith("SPI")
 			.because("a Library module serves the Technology modules of one Technology and is no adapter itself")
+			.allowEmptyShould(true)
 			.check(importedClasses);
 	}
 

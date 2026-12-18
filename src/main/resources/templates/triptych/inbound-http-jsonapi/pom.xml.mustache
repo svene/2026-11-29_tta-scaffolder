@@ -22,8 +22,8 @@
       <artifactId>core</artifactId>
     </dependency>
     <dependency>
-      <groupId>{{groupId}}</groupId>
-      <artifactId>lib-http</artifactId>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -85,9 +85,9 @@
             TableJson={{package}}.cross.table.TableJson,
             OrderRequest={{package}}.feature.order.OrderRequest,
             PlacedOrderJson={{package}}.feature.order.PlacedOrderJson,
-            ProblemDetail={{package}}.cross.problem.ProblemDetail,
-            InvalidInputProblem={{package}}.cross.problem.ProblemDetail,
-            TableNotOccupiedProblem={{package}}.cross.problem.ProblemDetail
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
           </schemaMappings>
           <!-- Scalars in a request body are text, so a wrong type reaches validation as a violation. A path parameter
                with a format keeps its type (int32 here; int64 is Long anyway): RESTEasy answers 404 for a non-number. -->

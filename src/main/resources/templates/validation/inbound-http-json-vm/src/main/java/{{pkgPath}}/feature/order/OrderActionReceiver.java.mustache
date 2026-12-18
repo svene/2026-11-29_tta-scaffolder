@@ -4,11 +4,11 @@ package {{package}}.feature.order;
 import {{package}}.cross.htmlrender.app.UiEventName;
 import {{package}}.cross.htmlrender.infra.HtmxHeaders;
 import {{package}}.cross.htmlrender.infra.UiEventsSSE;
-import {{package}}.cross.problem.ProblemResponse;
-import {{package}}.cross.problem.ProblemType;
+import io.github.svene.tta.http.ProblemResponse;
+import {{package}}.cross.problem.ActionProblem;
 import {{package}}.cross.table.TableNotOccupied;
 import {{package}}.cross.table.UnknownTable;
-import {{package}}.cross.validation.FieldViolation;
+import io.github.svene.tta.validation.FieldViolation;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 {{^openapi}}
@@ -102,7 +102,7 @@ public class OrderActionReceiver implements OrderActionContract {
 
 	@ServerExceptionMapper
 	public Response mapTableNotOccupied(TableNotOccupied e) {
-		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+		return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ActionProblem.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
 	}
 
 	@ServerExceptionMapper

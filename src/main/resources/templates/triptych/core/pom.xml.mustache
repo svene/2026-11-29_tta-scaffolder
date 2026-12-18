@@ -27,6 +27,11 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-hibernate-validator</artifactId>
     </dependency>
+    <!-- @DomainValue, @TextForm, ConstructorValidation, FieldViolation -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-validation</artifactId>
+    </dependency>
 {{/validation}}
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -39,4 +44,26 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+{{#validation}}
+
+  <build>
+    <plugins>
+      <!-- tta-validation-processor generates ParsedXxx and XxxConstraints for each @DomainValue record (app-server names it
+           too, for quarkus:dev). Never a dependency: JDK 23+ runs no processor found on the class path. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>io.github.svene</groupId>
+              <artifactId>tta-validation-processor</artifactId>
+              <version>${tta-libs.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+{{/validation}}
 </project>

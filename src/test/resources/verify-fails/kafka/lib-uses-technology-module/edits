@@ -1,8 +1,12 @@
-@@ lib-http/pom.xml
-       <artifactId>quarkus-rest-jackson</artifactId>
+# The project adds its own Library module, lib-kafka (planted with its pom), and app-server takes it in.
+@@ pom.xml
+     <module>outbound-kafka</module>
++    <module>lib-kafka</module>
+@@ app-server/pom.xml
+       <artifactId>outbound-kafka</artifactId>
      </dependency>
-+    <!-- Planted violation: a Library module depending on a Technology module -->
 +    <dependency>
-+      <groupId>org.acme</groupId>
-+      <artifactId>outbound-kafka</artifactId>
++      <groupId>${project.groupId}</groupId>
++      <artifactId>lib-kafka</artifactId>
++      <version>${project.version}</version>
 +    </dependency>

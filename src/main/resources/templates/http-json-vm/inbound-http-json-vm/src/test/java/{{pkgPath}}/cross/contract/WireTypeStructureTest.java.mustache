@@ -2,7 +2,7 @@
 package {{package}}.cross.contract;
 
 import {{package}}.cross.htmlrender.app.UiEventName;
-import {{package}}.cross.problem.ProblemDetail;
+import io.github.svene.tta.http.ProblemDetail;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -51,7 +51,7 @@ class WireTypeStructureTest {
     private static final Path SPEC = Path.of("src/main/openapi/" + MODULE + ".yaml");
     private static final Path CLASSES = Path.of("target/classes");
 
-    /** Wire types this module answers but another module compiles: the problem details of lib-http. */
+    /** Wire types this module answers but another module compiles: the problem details of tta-http. */
     private static final List<Class<?>> SHARED_WIRE_TYPES = List.of(ProblemDetail.class);
 
     /** Records of the feature and cross slices that are not Wire types, by their joined name. */

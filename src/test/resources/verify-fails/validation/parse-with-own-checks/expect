@@ -1,3 +1,3 @@
-# The ConstructorValidation rule fails, naming the planted value.
-domain_values_validate_with_constructor_validation
-Table does not call ConstructorValidation
+# The processor rule fails, naming the planted value with its hand-written Parsed* interface.
+domain_values_are_generated_by_the_processor
+feature.table.Table

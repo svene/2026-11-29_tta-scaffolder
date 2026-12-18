@@ -22,9 +22,10 @@
       <groupId>${project.groupId}</groupId>
       <artifactId>core</artifactId>
     </dependency>
+    <!-- the global mappers answer problem details -->
     <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>lib-http</artifactId>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
@@ -91,6 +92,22 @@
             </goals>
           </execution>
         </executions>
+      </plugin>
+      <!-- tta-validation-processor generates ParsedXxx and XxxConstraints for each @DomainValue record. Here, because
+           quarkus:dev runs in this module and applies its processor paths to every module it compiles (quarkus#10833);
+           core names it for the Maven build. Never a dependency: JDK 23+ runs no processor found on the class path. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>io.github.svene</groupId>
+              <artifactId>tta-validation-processor</artifactId>
+              <version>${tta-libs.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
       </plugin>
     </plugins>
   </build>
