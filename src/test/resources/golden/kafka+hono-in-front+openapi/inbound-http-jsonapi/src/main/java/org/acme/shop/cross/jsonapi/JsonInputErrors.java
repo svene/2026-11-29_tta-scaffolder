@@ -1,7 +1,7 @@
 package org.acme.shop.cross.jsonapi;
 
-import org.acme.shop.cross.problem.ProblemResponse;
-import org.acme.shop.cross.validation.FieldViolation;
+import io.github.svene.tta.http.ProblemResponse;
+import io.github.svene.tta.validation.FieldViolation;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;

@@ -2,7 +2,7 @@ package org.acme.shop.feature.table;
 
 import java.util.List;
 
-/** Planted: parse() checks by hand instead of through ConstructorValidation. */
+/** Planted: a hand-written ParsedTable and check instead of a @DomainValue the processor generates them for. */
 public record Table(int seats) implements ParsedTable {
 
     public static ParsedTable parse(int seats) {

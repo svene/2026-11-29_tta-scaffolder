@@ -1,0 +1,12 @@
+# The project adds its own Library module, lib-http (planted with its pom), and app-server takes it in.
+@@ pom.xml
+     <module>core</module>
++    <module>lib-http</module>
+@@ app-server/pom.xml
+       <artifactId>core</artifactId>
+     </dependency>
++    <dependency>
++      <groupId>${project.groupId}</groupId>
++      <artifactId>lib-http</artifactId>
++      <version>${project.version}</version>
++    </dependency>

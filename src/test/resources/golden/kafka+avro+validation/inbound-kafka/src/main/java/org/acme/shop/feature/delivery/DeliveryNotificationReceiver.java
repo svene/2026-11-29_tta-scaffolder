@@ -1,7 +1,7 @@
 package org.acme.shop.feature.delivery;
 
 import org.acme.shop.cross.messaging.UnprocessableMessageException;
-import org.acme.shop.cross.validation.FieldViolation;
+import io.github.svene.tta.validation.FieldViolation;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;

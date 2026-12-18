@@ -30,8 +30,8 @@
       <artifactId>core</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.acme</groupId>
-      <artifactId>lib-http</artifactId>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -110,9 +110,9 @@
             TableOrderListEnvelope=org.acme.shop.feature.order.TableOrderListEnvelope,
             KitchenPageEnvelope=org.acme.shop.feature.order.KitchenPageEnvelope,
             KitchenOrdersEnvelope=org.acme.shop.feature.order.KitchenOrdersEnvelope,
-            ProblemDetail=org.acme.shop.cross.problem.ProblemDetail,
-            InvalidInputProblem=org.acme.shop.cross.problem.ProblemDetail,
-            TableNotOccupiedProblem=org.acme.shop.cross.problem.ProblemDetail
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
           </schemaMappings>
           <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
           <configOptions>

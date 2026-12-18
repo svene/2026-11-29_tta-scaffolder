@@ -1,11 +1,11 @@
 package org.acme.shop.feature.order;
 
 import org.acme.shop.cross.jsonapi.JsonInputErrors;
-import org.acme.shop.cross.problem.ProblemResponse;
-import org.acme.shop.cross.problem.ProblemType;
+import io.github.svene.tta.http.ProblemResponse;
+import org.acme.shop.cross.problem.JsonApiProblem;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
-import org.acme.shop.cross.validation.FieldViolation;
+import io.github.svene.tta.validation.FieldViolation;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
@@ -55,7 +55,7 @@ public class OrderReceiver implements OrderContract {
 
     @ServerExceptionMapper
     public Response mapTableNotOccupied(TableNotOccupied e) {
-        return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", ProblemType.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
+        return ProblemResponse.of(LOG, "TABLE_NOT_OCCUPIED", JsonApiProblem.TABLE_NOT_OCCUPIED, Map.of("table", e.number()));
     }
 
     @ServerExceptionMapper

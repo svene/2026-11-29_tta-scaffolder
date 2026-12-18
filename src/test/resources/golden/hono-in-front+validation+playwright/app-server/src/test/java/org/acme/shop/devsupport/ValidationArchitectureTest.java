@@ -31,8 +31,9 @@ import java.util.regex.Pattern;
  * README.md): a domain value with constraints implements a {@code Parsed*} sealed interface, and untrusted input
  * reaches it only through its {@code parse(...)}, never through its constructor. The constructor throws on
  * invalid data; calling it at a boundary would turn bad input into a 500 instead of a reported violation. The other
- * rules keep the shape the same everywhere: constraints live on the domain value and are checked by
- * {@code ConstructorValidation}, and every boundary reports violations through the shared mappers.
+ * rules keep the shape the same everywhere: constraints live on the domain value, which is a {@code @DomainValue}
+ * whose {@code Parsed*} interface and constraint checks the tta-validation processor generates, and every boundary
+ * reports violations through the shared mappers.
  * <p>
  * The scan is set up as in {@code ArchitectureTest}: project JARs included, the module taken from the class file's
  * location.
@@ -41,7 +42,7 @@ class ValidationArchitectureTest {
 	private static final String PKG_ROOT = "org.acme.shop";
 	private static final String PKG_ROOT_PATH = "/" + PKG_ROOT.replace('.', '/') + "/";
 	private static final Pattern INBOUND_MODULE_PATH = Pattern.compile("/inbound-[^/]+/");
-	private static final String CONSTRUCTOR_VALIDATION = PKG_ROOT + ".cross.validation.ConstructorValidation";
+	private static final String DOMAIN_VALUE = "io.github.svene.tta.validation.DomainValue";
 
 
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
@@ -117,12 +118,15 @@ class ValidationArchitectureTest {
 			.check(importedClasses);
 	}
 
-	/** One way to check constraints: the annotations on the constructor, read by {@code ConstructorValidation}. */
+	/**
+	 * One way to check constraints: the code the tta-validation processor generates for a {@code @DomainValue}
+	 * from the annotations on its components. A hand-written {@code Parsed*} interface or check drifts from them.
+	 */
 	@Test
-	void domain_values_validate_with_constructor_validation() {
+	void domain_values_are_generated_by_the_processor() {
 		classes().that(ARE_PARSED_DOMAIN_VALUES)
-			.should(callConstructorValidation())
-			.because("hand-written checks in parse() drift from the constraints on the components; use ConstructorValidation.validateParameters")
+			.should().beAnnotatedWith(DOMAIN_VALUE)
+			.because("hand-written checks drift from the constraints on the components; annotate the record with @DomainValue")
 			.check(importedClasses);
 	}
 
@@ -152,19 +156,6 @@ class ValidationArchitectureTest {
 					.anyMatch(returnType -> isParsedInterface(returnType) && javaClass.isAssignableTo(returnType.getName()));
 				events.add(new SimpleConditionEvent(javaClass, found, javaClass.getName()
 					+ (found ? " declares" : " does not declare") + " a public static parse(...) returning its Parsed* interface"));
-			}
-		};
-	}
-
-	private static ArchCondition<JavaClass> callConstructorValidation() {
-		return new ArchCondition<>("call ConstructorValidation.validateParameters") {
-			@Override
-			public void check(JavaClass javaClass, ConditionEvents events) {
-				boolean found = javaClass.getMethodCallsFromSelf().stream()
-					.anyMatch(call -> call.getTargetOwner().getName().equals(CONSTRUCTOR_VALIDATION)
-						&& call.getName().equals("validateParameters"));
-				events.add(new SimpleConditionEvent(javaClass, found, javaClass.getName()
-					+ (found ? " calls" : " does not call") + " ConstructorValidation.validateParameters"));
 			}
 		};
 	}
