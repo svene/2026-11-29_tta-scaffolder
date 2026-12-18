@@ -18,6 +18,11 @@ Dev mode with live reload:
 ./mvnw quarkus:dev -pl app-server -am
 ```
 
+After adding a **new** class to a module other than `app-server` (for example a Handler or a record in `core`), restart
+dev mode. Since Quarkus 3.34 the live reload does not see such a class: if anything loads it at startup, the reload
+fails with `ClassNotFoundException` and every request answers 500 until the restart. Changes to existing classes, and
+new classes in `app-server`, reload fine.
+
 Run the packaged app:
 
 ```sh
