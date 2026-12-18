@@ -40,7 +40,8 @@ import java.util.stream.Stream;
  * thread rules: every blocking entry point runs on a virtual thread, nothing on a platform worker thread, and
  * the error rules: every error of {@code inbound-http-jsonapi}{{#httpJsonVm}} and of
  * {@code inbound-http-json-vm}{{/httpJsonVm}} is problem details from {@code ProblemResponse} ({@code lib-http}),
- * and every receiver of the JSON API that reads a body answers an unreadable one.
+ * every receiver of the JSON API that reads a body answers an unreadable one, and every record of an HTTP module
+ * is registered for reflection, so a native image serializes it.
  * <p>
  * Every module reaches app-server as a JAR dependency, so the scan must include project JARs: the predefined
  * DO_NOT_INCLUDE_JARS option would leave only app-server's own classes and make every rule vacuous. External
@@ -59,6 +60,7 @@ class ArchitectureTest {
 {{#httpJsonVm}}
 	private static final Pattern JSON_VM_MODULE_PATH = Pattern.compile("/inbound-http-json-vm/");
 {{/httpJsonVm}}
+	private static final Pattern HTTP_MODULE_PATH = Pattern.compile("/(inbound-http-[^/]+|lib-http)/");
 	private static final String PROBLEM_RESPONSE = PKG_ROOT + ".cross.problem.ProblemResponse";
 	private static final String PROBLEM_JSON = "application/problem+json";
 
@@ -68,6 +70,7 @@ class ArchitectureTest {
 	private static final String WEB_APPLICATION_EXCEPTION = "jakarta.ws.rs.WebApplicationException";
 	private static final List<String> BODY_METHODS = List.of("jakarta.ws.rs.POST", "jakarta.ws.rs.PUT", "jakarta.ws.rs.PATCH");
 
+	private static final String REGISTER_FOR_REFLECTION = "io.quarkus.runtime.annotations.RegisterForReflection";
 	private static final String RUN_ON_VIRTUAL_THREAD = "io.smallrye.common.annotation.RunOnVirtualThread";
 	private static final String BLOCKING = "io.smallrye.common.annotation.Blocking";
 	private static final String MESSAGING_BLOCKING = "io.smallrye.reactive.messaging.annotations.Blocking";
@@ -97,6 +100,7 @@ class ArchitectureTest {
 
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_TECHNOLOGY_MODULE = resideIn("an inbound-* or outbound-* module", TECHNOLOGY_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_LIBRARY_MODULE = resideIn("a lib-* module", LIBRARY_MODULE_PATH);
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_HTTP_MODULE = resideIn("an inbound-http-* module or lib-http", HTTP_MODULE_PATH);
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_API_MODULE = resideIn("inbound-http-jsonapi", JSON_API_MODULE_PATH);
 {{#httpJsonVm}}
 	private static final DescribedPredicate<JavaClass> RESIDE_IN_JSON_VM_MODULE = resideIn("inbound-http-json-vm", JSON_VM_MODULE_PATH);
@@ -242,6 +246,26 @@ class ArchitectureTest {
 			.because("a Library module serves the Technology modules of one Technology and is no adapter itself")
 			.check(importedClasses);
 	}
+
+	/**
+	 * A native image keeps only the reflection data the build registers. Quarkus REST registers the type a resource
+	 * method returns, but not the entity of a {@code Response}: Jackson finds no accessors and writes {@code {}}, or
+	 * fails on a record it cannot serialize. So every record of an HTTP module, the module's JSON, is registered
+	 * itself, nested ones included; a request body record costs nothing extra.
+	 */
+	@Test
+	void http_records_are_registered_for_reflection() {
+		classes().that(RESIDE_IN_HTTP_MODULE).and(ARE_RECORDS)
+			.should().beAnnotatedWith(REGISTER_FOR_REFLECTION)
+			.because("a native image serializes a Response entity only if its type is registered for reflection")
+			.check(importedClasses);
+	}
+
+	/** By the superclass's name: the import resolves no supertypes, so assignability cannot be asked. */
+	private static final DescribedPredicate<JavaClass> ARE_RECORDS = DescribedPredicate.describe(
+		"are records",
+		javaClass -> javaClass.getRawSuperclass().map(superclass -> superclass.getName().equals("java.lang.Record")).orElse(false)
+	);
 
 	private static DescribedPredicate<JavaClass> resideIn(String module, Pattern modulePath) {
 		return DescribedPredicate.describe(

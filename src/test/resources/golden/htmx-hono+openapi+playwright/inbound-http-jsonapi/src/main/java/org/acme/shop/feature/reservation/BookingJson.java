@@ -1,6 +1,7 @@
 package org.acme.shop.feature.reservation;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import java.time.Instant;
 
@@ -9,6 +10,7 @@ import java.time.Instant;
  * times as ISO-8601 text. A {@code table}, {@code decidedAt} or {@code endedAt} not set yet is left out of the JSON.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@RegisterForReflection
 public record BookingJson(long id, String name, int persons, String status, Integer table,
                           String requestedAt, String decidedAt, String endedAt) {
 

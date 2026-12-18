@@ -1,0 +1,3 @@
+# The reflection rule fails, naming the nested record.
+http_records_are_registered_for_reflection
+ProblemDetail\$Error
