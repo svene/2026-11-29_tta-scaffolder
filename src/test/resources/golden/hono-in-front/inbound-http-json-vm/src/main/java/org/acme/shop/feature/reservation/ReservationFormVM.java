@@ -1,5 +1,7 @@
 package org.acme.shop.feature.reservation;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
+
 import java.util.Map;
 
 /**
@@ -9,6 +11,7 @@ import java.util.Map;
  * its fields. Here they mirror ReservationActionReceiver.validate by hand; the validation Technique reads them from
  * the domain value's constraints (FieldConstraints.of).
  */
+@RegisterForReflection
 public record ReservationFormVM(Map<String, Map<String, String>> constraints) {
 
 	public static final ReservationFormVM EMPTY = new ReservationFormVM(Map.of(

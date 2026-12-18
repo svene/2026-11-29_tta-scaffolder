@@ -1,11 +1,13 @@
 package org.acme.shop.feature.reservation;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import org.acme.shop.cross.table.TableState;
 
 import java.util.Comparator;
 import java.util.List;
 
 /** View model of the OccupiedTables route: every table somebody sits at (a confirmed booking), by number. */
+@RegisterForReflection
 public record OccupiedTablesVM(List<OccupiedTableVM> items) {
 
 	static OccupiedTablesVM of(List<Booking> bookings, List<TableState> tables) {

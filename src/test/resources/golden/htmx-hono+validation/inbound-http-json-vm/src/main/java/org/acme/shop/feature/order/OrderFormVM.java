@@ -1,5 +1,6 @@
 package org.acme.shop.feature.order;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import org.acme.shop.cross.htmlrender.infra.FieldConstraints;
 
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Map;
  * server's violations on its fields. They are read from the constraints of {@link Order}, so the form and
  * {@code parse()} cannot drift.
  */
+@RegisterForReflection
 public record OrderFormVM(int table, Map<String, Map<String, String>> constraints) {
 
 	private static final Map<String, Map<String, String>> CONSTRAINTS = FieldConstraints.of(Order.class);

@@ -1,0 +1,4 @@
+# A nested record of lib-http loses its registration: a native image would write the errors of a 400 as {}.
+@@ lib-http/src/main/java/org/acme/shop/cross/problem/ProblemDetail.java
+-    @RegisterForReflection
+     public record Error(String detail, String pointer) {

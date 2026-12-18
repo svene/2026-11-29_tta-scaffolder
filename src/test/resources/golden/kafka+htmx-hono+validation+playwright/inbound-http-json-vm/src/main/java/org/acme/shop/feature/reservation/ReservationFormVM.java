@@ -1,5 +1,6 @@
 package org.acme.shop.feature.reservation;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import org.acme.shop.cross.htmlrender.infra.FieldConstraints;
 
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.Map;
  * else: a rejected submit keeps the form as typed, and the form-problems extension shows the server's violations on
  * its fields. They are read from the constraints of {@link Reservation}, so the form and {@code parse()} cannot drift.
  */
+@RegisterForReflection
 public record ReservationFormVM(Map<String, Map<String, String>> constraints) {
 
 	public static final ReservationFormVM EMPTY = new ReservationFormVM(FieldConstraints.of(Reservation.class));

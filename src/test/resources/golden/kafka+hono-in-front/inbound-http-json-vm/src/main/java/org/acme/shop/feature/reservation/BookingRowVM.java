@@ -1,6 +1,9 @@
 package org.acme.shop.feature.reservation;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
+
 /** One request in the reservation history: when it came, and what became of it. */
+@RegisterForReflection
 public record BookingRowVM(String time, String text) {
 
 	static BookingRowVM of(Booking booking) {

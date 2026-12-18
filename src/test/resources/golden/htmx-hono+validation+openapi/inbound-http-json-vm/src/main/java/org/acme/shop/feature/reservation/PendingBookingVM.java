@@ -1,5 +1,7 @@
 package org.acme.shop.feature.reservation;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
+
 import java.time.Duration;
 import java.time.Instant;
 
@@ -8,6 +10,7 @@ import java.time.Instant;
  * {@code declined}. While waiting the row re-fetches itself; once decided it stops: a confirmed request re-fetches the
  * occupied tables, a declined one shows why. {@code text} is what the row shows.
  */
+@RegisterForReflection
 public record PendingBookingVM(long id, String state, String text) {
 
 	public static PendingBookingVM of(Booking booking, Instant now) {
