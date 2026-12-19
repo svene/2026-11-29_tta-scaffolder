@@ -1,6 +1,8 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+import {formatNumber} from "../../cross/htmlrender/infra/i18n";
+import {statusText} from "./order-texts";
 
 /**
  * The KitchenOrders route: every order with its table and status. Re-fetches itself when an order was placed
@@ -25,7 +27,7 @@ export const KitchenOrders = (vm: VmOf<"KitchenOrders">): HtmlResult => html`
 					<thead><tr><th>Table</th><th>Order</th><th>Status</th></tr></thead>
 					<tbody>
 						${vm.items.map((line) => html`
-							<tr id="kitchen-order-${line.id}"><td>${line.table}</td><td>${line.quantity}× ${line.item}</td><td>${line.status}</td></tr>
+							<tr id="kitchen-order-${line.id}"><td>${formatNumber(line.table)}</td><td>${formatNumber(line.quantity)}× ${line.item}</td><td>${statusText(line.status)}</td></tr>
 						`)}
 					</tbody>
 				</table>

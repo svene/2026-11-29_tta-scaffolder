@@ -14,8 +14,8 @@ public record OccupiedTablesVM(List<OccupiedTableVM> items) {
 		return new OccupiedTablesVM(bookings.stream()
 			.filter(booking -> booking.status() == BookingStatus.CONFIRMED)
 			.sorted(Comparator.comparing(Booking::table))
-			.map(booking -> new OccupiedTableVM(booking.table(), booking.id(),
-				BookingTexts.table(tables.get(booking.table() - 1).table(), booking)))
+			.map(booking -> new OccupiedTableVM(booking.table(), tables.get(booking.table() - 1).table().seats(),
+				booking.id(), booking.name(), booking.persons()))
 			.toList());
 	}
 }

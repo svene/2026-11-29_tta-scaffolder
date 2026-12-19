@@ -2,19 +2,24 @@ package org.acme.shop.feature.reservation;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
-/** One request in the reservation history: when it came, and what became of it. */
+import java.time.Instant;
+import java.util.Locale;
+
+/**
+ * One request in the reservation history, as data: the template words it. {@code status} is {@code pending},
+ * {@code confirmed}, {@code declined} or {@code ended}; the times are ISO 8601 instants. {@code table} is null until the
+ * request is confirmed, {@code decidedAt} until it is decided, {@code endedAt} until the guests left.
+ */
 @RegisterForReflection
-public record BookingRowVM(String time, String text) {
+public record BookingRowVM(String requestedAt, String status, String name, int persons, Integer table,
+		String decidedAt, String endedAt) {
 
 	static BookingRowVM of(Booking booking) {
-		String guests = BookingTexts.guests(booking.name(), booking.persons());
-		String text = switch (booking.status()) {
-			case PENDING -> guests + ": waiting";
-			case CONFIRMED -> guests + ": table " + booking.table() + " since " + BookingTexts.time(booking.decidedAt());
-			case DECLINED -> guests + ": declined at " + BookingTexts.time(booking.decidedAt()) + ", no table free";
-			case ENDED -> guests + ": table " + booking.table() + ", " + BookingTexts.time(booking.decidedAt())
-				+ " to " + BookingTexts.time(booking.endedAt());
-		};
-		return new BookingRowVM(BookingTexts.time(booking.requestedAt()), text);
+		return new BookingRowVM(iso(booking.requestedAt()), booking.status().name().toLowerCase(Locale.ROOT),
+			booking.name(), booking.persons(), booking.table(), iso(booking.decidedAt()), iso(booking.endedAt()));
+	}
+
+	private static String iso(Instant instant) {
+		return instant == null ? null : instant.toString();
 	}
 }

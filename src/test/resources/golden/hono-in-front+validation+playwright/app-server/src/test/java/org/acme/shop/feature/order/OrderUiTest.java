@@ -135,12 +135,12 @@ class OrderUiTest {
 				.body("vm.table", equalTo(table))
 				.body("vm.items.item", contains("ui-pasta"))
 				.body("vm.items.quantity", contains(2))
-				.body("vm.items.status", contains("in the kitchen"));
+				.body("vm.items.status", contains("in_kitchen"));
 			given().when().get("/uiroute/KitchenOrders")
 				.then().statusCode(200)
 				.body("route", equalTo("KitchenOrders"))
 				.body("vm.items.findAll { it.item == 'ui-pasta' }.table", contains(table))
-				.body("vm.items.findAll { it.item == 'ui-pasta' }.status", contains("in the kitchen"));
+				.body("vm.items.findAll { it.item == 'ui-pasta' }.status", contains("in_kitchen"));
 		});
 	}
 
