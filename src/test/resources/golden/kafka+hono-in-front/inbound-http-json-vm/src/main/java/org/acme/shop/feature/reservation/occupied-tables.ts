@@ -2,6 +2,7 @@ import {html} from "hono/html";
 import {OccupiedTablesVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameIdUrl, nameUrl, reservationApi} from "../../cross/htmlrender/app/api";
+import {tableText} from "./reservation-texts";
 
 /**
  * The OccupiedTables route: each table somebody sits at, its guests on the left; on the right the table's orders (the
@@ -28,7 +29,7 @@ export const OccupiedTables = (vm: OccupiedTablesVM): HtmlResult => html`
 				<div id="table-${table.number}" class="box">
 					<div class="columns">
 						<div class="column is-one-third">
-							<p class="has-text-weight-semibold">${table.text}</p>
+							<p class="has-text-weight-semibold">${tableText(table)}</p>
 						</div>
 						<div class="column">
 							<div id="orders-of-booking-${table.booking}" hx-morph-skip-children>

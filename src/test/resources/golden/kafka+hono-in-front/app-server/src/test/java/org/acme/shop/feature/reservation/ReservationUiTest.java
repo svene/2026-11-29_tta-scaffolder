@@ -25,10 +25,12 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 /**
  * The reservation slice as the htmx UI sees it: the {route, vm} envelopes the Hono templates in the browser receive, the
- * Field constraints of the ReservationForm, the texts of the pending requests, the occupied tables and the Tables page,
+ * Field constraints of the ReservationForm, the pending requests, the occupied tables and the Tables page,
  * and the answers of ReservationActionReceiver: 204 plus an event, problem details of type invalid-input that the
  * form-problems extension shows on the fields, or table-not-occupied. A request is decided after
  * {@code restaurant.confirm-delay} (200 ms in tests), so the tests wait for it; the tables are shared by every test,
@@ -38,6 +40,7 @@ import static org.hamcrest.Matchers.not;
 class ReservationUiTest {
 
 	private static final String INVALID_INPUT = "https://example.org/problems/invalid-input";
+	private static final String ISO_INSTANT = "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z";
 
 	@Inject
 	ReservationHandler reservationHandler;
@@ -116,7 +119,9 @@ class ReservationUiTest {
 			.body("route", equalTo("PendingBooking"))
 			.body("vm.id", equalTo((int) id))
 			.body("vm.state", equalTo("confirmed"))
-			.body("vm.text", matchesPattern("Ada, 3 persons: table \\d")));
+			.body("vm.name", equalTo("Ada"))
+			.body("vm.persons", equalTo(3))
+			.body("vm.table", notNullValue()));
 		given().when().get("/uiroute/PendingBookings")
 			.then().statusCode(200)
 			.body("route", equalTo("PendingBookings"))
@@ -129,15 +134,16 @@ class ReservationUiTest {
 		await().atMost(10, SECONDS).untilAsserted(() -> given().when().get("/uiroute/PendingBooking?id=" + id)
 			.then().statusCode(200)
 			.body("vm.state", equalTo("declined"))
-			.body("vm.text", equalTo("No table free for 7")));
+			.body("vm.persons", equalTo(7))
+			.body("vm.table", nullValue()));
 	}
 
 	@Test
-	void aWaitingRequestShowsTheGuestsAndHowLongTheyWait() {
+	void aWaitingRequestCarriesTheGuestsAndHowLongTheyWait() {
 		Instant requestedAt = Instant.parse("2026-12-24T18:00:00Z");
 		Booking booking = new Booking(1, "Smith", 2, BookingStatus.PENDING, null, requestedAt, null, null);
 		assertThat(PendingBookingVM.of(booking, requestedAt.plusSeconds(3)))
-			.isEqualTo(new PendingBookingVM(1, "waiting", "Waiting: Smith, 2 persons, waiting 3 s"));
+			.isEqualTo(new PendingBookingVM(1, "waiting", "Smith", 2, 3, null));
 	}
 
 	@Test
@@ -156,7 +162,9 @@ class ReservationUiTest {
 			.then().statusCode(200)
 			.body("route", equalTo("OccupiedTables"))
 			.body("vm.items.number", hasItem(table))
-			.body("vm.items.text", hasItem(matchesPattern("Table " + table + " \\(4 seats\\): Miller, 3 persons")));
+			.body("vm.items.find { it.number == " + table + " }.seats", equalTo(4))
+			.body("vm.items.find { it.number == " + table + " }.name", equalTo("Miller"))
+			.body("vm.items.find { it.number == " + table + " }.persons", equalTo(3));
 	}
 
 	@Test
@@ -166,11 +174,16 @@ class ReservationUiTest {
 			.then().statusCode(200)
 			.body("route", equalTo("TablesPage"))
 			.body("vm.tables.number", contains(1, 2, 3, 4, 5))
-			.body("vm.tables.text", hasItem("Table 5 (6 seats): free"))
-			.body("vm.tables.text", hasItem(matchesPattern("Table " + table + " \\(2 seats\\): Lovelace, 1 person")))
-			.body("vm.history.time", hasItem(matchesPattern("\\d\\d:\\d\\d:\\d\\d")))
-			.body("vm.history.text", hasItem(matchesPattern(
-				"Lovelace, 1 person: table " + table + " since \\d\\d:\\d\\d:\\d\\d")));
+			.body("vm.tables.seats", contains(2, 2, 4, 4, 6))
+			.body("vm.tables[4].name", nullValue())
+			.body("vm.tables.find { it.number == " + table + " }.name", equalTo("Lovelace"))
+			.body("vm.tables.find { it.number == " + table + " }.persons", equalTo(1))
+			.body("vm.history.find { it.name == 'Lovelace' }.status", equalTo("confirmed"))
+			.body("vm.history.find { it.name == 'Lovelace' }.persons", equalTo(1))
+			.body("vm.history.find { it.name == 'Lovelace' }.table", equalTo(table))
+			.body("vm.history.find { it.name == 'Lovelace' }.requestedAt", matchesPattern(ISO_INSTANT))
+			.body("vm.history.find { it.name == 'Lovelace' }.decidedAt", matchesPattern(ISO_INSTANT))
+			.body("vm.history.find { it.name == 'Lovelace' }.endedAt", nullValue());
 	}
 
 	@Test

@@ -1,6 +1,8 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {VmOf} from "../../cross/htmlrender/infra/spec";
+import {formatDate, formatNumber} from "../../cross/htmlrender/infra/i18n";
+import {guestsText, tableText} from "./reservation-texts";
 
 /** The TablesPage route: the five tables with who sits there, and every reservation request with what became of it. */
 export const TablesPage = (vm: VmOf<"TablesPage">): HtmlResult => html`
@@ -9,7 +11,7 @@ export const TablesPage = (vm: VmOf<"TablesPage">): HtmlResult => html`
 		<div class="column is-half">
 			<h2 class="title is-4">Tables</h2>
 			<ul id="tables" class="box">
-				${vm.tables.map((table) => html`<li id="tables-row-${table.number}">${table.text}</li>`)}
+				${vm.tables.map((table) => html`<li id="tables-row-${table.number}">${tableText(table)}</li>`)}
 			</ul>
 		</div>
 		<div class="column is-half">
@@ -19,7 +21,7 @@ export const TablesPage = (vm: VmOf<"TablesPage">): HtmlResult => html`
 					<table id="reservation-history" class="table is-fullwidth is-striped">
 						<thead><tr><th>Requested</th><th>Reservation</th></tr></thead>
 						<tbody>
-							${vm.history.map((row) => html`<tr><td>${row.time}</td><td>${row.text}</td></tr>`)}
+							${vm.history.map((row) => html`<tr><td>${timeText(row.requestedAt)}</td><td>${historyText(row)}</td></tr>`)}
 						</tbody>
 					</table>
 				`
@@ -27,3 +29,21 @@ export const TablesPage = (vm: VmOf<"TablesPage">): HtmlResult => html`
 		</div>
 	</div>
 `;
+
+/** The time of day, "7:04:12 PM". */
+const timeText = (iso: string): string => formatDate(iso, {timeStyle: "medium"});
+
+/** What became of a request. The status says which of the nullable fields are there (see BookingRowVM.java). */
+const historyText = (row: VmOf<"TablesPage">["history"][number]): string => {
+	const guests = guestsText(row.name, row.persons);
+	switch (row.status) {
+		case "pending":
+			return `${guests}: waiting`;
+		case "confirmed":
+			return `${guests}: table ${formatNumber(row.table!)} since ${timeText(row.decidedAt!)}`;
+		case "declined":
+			return `${guests}: declined at ${timeText(row.decidedAt!)}, no table free`;
+		default:
+			return `${guests}: table ${formatNumber(row.table!)}, ${timeText(row.decidedAt!)} to ${timeText(row.endedAt!)}`;
+	}
+};

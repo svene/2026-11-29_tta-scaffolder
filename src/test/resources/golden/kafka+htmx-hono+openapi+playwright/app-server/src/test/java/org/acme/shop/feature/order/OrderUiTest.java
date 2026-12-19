@@ -34,7 +34,7 @@ import static org.hamcrest.Matchers.hasKey;
  * OrderActionReceiver: 204 plus an event, problem details of type invalid-input that the form-problems extension shows
  * on the fields, or table-not-occupied. Guests are seated through ReservationHandler, without waiting for its delay;
  * the tables are shared by every test, so each test's guests leave afterwards.
- * A placed order is "sent" until its round trip through Kafka makes it "in the kitchen", so that test waits for it.
+ * A placed order is {@code sent} until its round trip through Kafka makes it {@code in_kitchen}, so that test waits for it.
  * <p>
  * Layer 4 of the Contract test: every exchange is validated against inbound-http-json-vm.yaml, the Envelope's
  * {@code route} const and the HX-Trigger enum included. A test that sends what the spec forbids on purpose (a
@@ -145,12 +145,12 @@ class OrderUiTest {
 				.body("vm.table", equalTo(table))
 				.body("vm.items.item", contains("ui-pasta"))
 				.body("vm.items.quantity", contains(2))
-				.body("vm.items.status", contains("in the kitchen"));
+				.body("vm.items.status", contains("in_kitchen"));
 			given().when().get("/uiroute/KitchenOrders")
 				.then().statusCode(200)
 				.body("route", equalTo("KitchenOrders"))
 				.body("vm.items.findAll { it.item == 'ui-pasta' }.table", contains(table))
-				.body("vm.items.findAll { it.item == 'ui-pasta' }.status", contains("in the kitchen"));
+				.body("vm.items.findAll { it.item == 'ui-pasta' }.status", contains("in_kitchen"));
 		});
 	}
 

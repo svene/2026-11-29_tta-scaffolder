@@ -1,6 +1,8 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
+import {formatNumber} from "../../cross/htmlrender/infra/i18n";
+import {guestsText} from "./reservation-texts";
 
 /**
  * The PendingBooking route: one request, by its state.
@@ -23,7 +25,7 @@ export const PendingBooking = (vm: VmOf<"PendingBooking">): HtmlResult => {
 					hx-trigger="every 2s, ${eventName("ReservationConfirmed")}[detail.id=='${vm.id}'] from:body"
 					hx-swap="outerMorph"
 					hx-sync="this:queue last"
-				>${vm.text}</p>
+				>Waiting: ${guestsText(vm.name, vm.persons)}, waiting ${formatNumber(vm.waitingSeconds)} s</p>
 			`;
 		case "confirmed":
 			return html`
@@ -39,7 +41,7 @@ export const PendingBooking = (vm: VmOf<"PendingBooking">): HtmlResult => {
 			`;
 		default:
 			return html`
-				<p id="pending-booking-${vm.id}" class="notification is-warning" data-booking-state="declined">${vm.text}</p>
+				<p id="pending-booking-${vm.id}" class="notification is-warning" data-booking-state="declined">No table free for ${formatNumber(vm.persons)}</p>
 			`;
 	}
 };

@@ -1,4 +1,4 @@
 # a View model field renamed in Java only: WireTypeStructureTest names both sides
 OccupiedTableVM .*against its schema
 label: not in the schema
-text: in the schema, not in the record
+name: in the schema, not in the record

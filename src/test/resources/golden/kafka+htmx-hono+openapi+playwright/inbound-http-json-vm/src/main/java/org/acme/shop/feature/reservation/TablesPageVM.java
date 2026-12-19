@@ -11,7 +11,8 @@ public record TablesPageVM(List<TableRowVM> tables, List<BookingRowVM> history) 
 
 	static TablesPageVM of(List<TableState> tables, List<Booking> bookings) {
 		return new TablesPageVM(
-			tables.stream().map(state -> new TableRowVM(state.table().number(), BookingTexts.table(state))).toList(),
+			tables.stream().map(state -> new TableRowVM(state.table().number(), state.table().seats(),
+				state.occupied() ? state.guest() : null, state.persons())).toList(),
 			bookings.stream().map(BookingRowVM::of).toList());
 	}
 }
