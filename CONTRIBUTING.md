@@ -151,6 +151,22 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
 3. Get a green matrix in CI, on the PR.
 4. Release (below). A release with only version bumps is a patch release.
 
+### Trying an unreleased tta-libs
+
+When a change here needs a new [tta-libs](https://github.com/svene/2026-12-18_tta-libs) API, try it
+against a local snapshot before tta-libs is released:
+
+1. In tta-libs, run `mvn install`. It puts `X.Y.Z-SNAPSHOT` into `~/.m2`.
+2. Here, run the states that use it:
+   `MAVEN_ARGS="-Dtta-libs.version=X.Y.Z-SNAPSHOT" bin/matrix <state>`. The override reaches the
+   generated projects, so the templates and golden trees stay on a released version.
+3. If something is missing, fix it in tta-libs and repeat.
+4. Once the states pass, release tta-libs, then bump `tta-libs.version` in `bare/pom.xml.mustache`
+   as above and open the PR.
+
+CI cannot see your `~/.m2`: a PR that needs the new API stays red until the release is on Maven
+Central. `~/.m2` holds one build per snapshot version, so the last `mvn install` wins.
+
 ### Moving to the next Java LTS
 
 There is one Java version, for the Scaffolder and the generated projects alike. At the next LTS, move
