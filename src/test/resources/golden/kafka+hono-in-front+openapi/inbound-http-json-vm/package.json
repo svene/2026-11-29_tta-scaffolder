@@ -7,7 +7,8 @@
     "typecheck": "npm run generate && node node_modules/tsc7/bin/tsc --noEmit"
   },
   "dependencies": {
-    "hono": "5.0.1"
+    "hono": "5.0.1",
+    "messageformat": "4.1.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

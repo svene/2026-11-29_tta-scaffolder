@@ -1,0 +1,8 @@
+{
+	"app.language": "Language",
+	"common.error.forbidden": "You are not allowed to do this.",
+	"common.error.request": "Request failed. Please try again.",
+	"common.error.server": "Server error. Please try again.",
+	"common.error.unavailable": "This page is not available. Please reload.",
+	"common.error.unexpected": "Something went wrong. Please try again."
+}

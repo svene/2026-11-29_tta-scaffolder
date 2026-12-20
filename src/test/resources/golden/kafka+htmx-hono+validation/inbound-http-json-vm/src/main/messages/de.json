@@ -1,0 +1,8 @@
+{
+	"app.language": "Sprache",
+	"common.error.forbidden": "Das dürfen Sie nicht.",
+	"common.error.request": "Anfrage fehlgeschlagen. Bitte versuchen Sie es noch einmal.",
+	"common.error.server": "Serverfehler. Bitte versuchen Sie es noch einmal.",
+	"common.error.unavailable": "Diese Seite ist nicht verfügbar. Bitte neu laden.",
+	"common.error.unexpected": "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal."
+}

@@ -1,0 +1,10 @@
+{
+	"app.language": "Sprache",
+	"common.error.answered": "Der Server antwortete {$status :integer}.",
+	"common.error.forbidden": "Das dürfen Sie nicht.",
+	"common.error.render": "Die Seite konnte nicht dargestellt werden.",
+	"common.error.request": "Anfrage fehlgeschlagen. Bitte versuchen Sie es noch einmal.",
+	"common.error.server": "Serverfehler. Bitte versuchen Sie es noch einmal.",
+	"common.error.unreachable": "Der Anwendungsserver ist nicht erreichbar.",
+	"common.error.unexpected": "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal."
+}

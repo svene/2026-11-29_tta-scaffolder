@@ -74,7 +74,7 @@
               <arguments>run typecheck</arguments>
             </configuration>
           </execution>
-          <!-- dist/server.mjs and dist/assets/, under /assets/<version>/ with the version from here -->
+          <!-- dist/server.mjs, dist/i18n/ (the Message catalogs) and dist/assets/, under /assets/<version>/ with the version from here -->
           <execution>
             <id>build</id>
             <phase>compile</phase>

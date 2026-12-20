@@ -19,13 +19,22 @@
   <properties>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
+{{#validation}}
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+{{/validation}}
     <!-- -DskipTests overrides it -->
     <skipTests>false</skipTests>
   </properties>
 
   <dependencies>
     <!-- Build order only: ui-hono imports the templates and the generated Page table, route and VM types from
+{{^validation}}
          inbound-http-json-vm's sources, which its process-classes writes. Nothing of the jar is used. -->
+{{/validation}}
+{{#validation}}
+         inbound-http-json-vm's sources, which its process-classes writes. It also brings the validation messages:
+         Hibernate Validator's and the project's ValidationMessages*.properties. -->
+{{/validation}}
     <dependency>
       <groupId>{{groupId}}</groupId>
       <artifactId>inbound-http-json-vm</artifactId>
@@ -35,6 +44,42 @@
 
   <build>
     <plugins>
+{{#validation}}
+      <!-- The validation messages, the project's ValidationMessages*.properties over Hibernate Validator's, in every
+           language -> target/i18n, from which scripts/build.ts makes the Message catalogs. Declared before the frontend
+           plugin, so it runs before the build in compile. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/../inbound-http-json-vm/src/main/messages</argument>
+                <argument>${project.build.directory}/i18n</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+{{/validation}}
       <plugin>
         <groupId>com.github.eirslett</groupId>
         <artifactId>frontend-maven-plugin</artifactId>
@@ -74,7 +119,7 @@
               <arguments>run typecheck</arguments>
             </configuration>
           </execution>
-          <!-- dist/server.mjs and dist/assets/, under /assets/<version>/ with the version from here -->
+          <!-- dist/server.mjs, dist/i18n/ (the Message catalogs) and dist/assets/, under /assets/<version>/ with the version from here -->
           <execution>
             <id>build</id>
             <phase>compile</phase>

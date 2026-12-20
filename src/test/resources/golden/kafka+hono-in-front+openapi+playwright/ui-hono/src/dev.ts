@@ -1,11 +1,11 @@
 import {fileURLToPath} from "node:url";
 import * as esbuild from "esbuild";
 import {serveFront, type DevReload} from "./server";
-import {browserBundle, copyStatic} from "../scripts/bundles";
+import {browserBundle, copyStatic, messageCatalogs} from "../scripts/bundles";
 
 /**
  * The dev loop's Front server (npm run dev), next to `./mvnw quarkus:dev`. tsx watch restarts it on a change to
- * ui-hono or to the templates in inbound-http-json-vm; esbuild rebuilds the browser bundle on a change to browser/.
+ * ui-hono or to the templates or message files in inbound-http-json-vm; esbuild rebuilds the browser bundle on a change to browser/.
  * Either way the open page reloads (the live reload, this profile only). Assets are revalidated on every load.
  *
  * A change to Java is picked up by quarkus:dev on the next request: reload the page by hand.
@@ -24,6 +24,7 @@ const devReload: DevReload = {
 	},
 };
 
+const languages = [...messageCatalogs().keys()];
 copyStatic(assetsDir);
 const context = await esbuild.context({
 	...browserBundle(`${assetsDir}/js/front.js`),
@@ -40,7 +41,7 @@ const context = await esbuild.context({
 await context.watch();
 
 const server = serveFront({port, hostname: "127.0.0.1", upstream, version: "dev", assetsDir, immutable: false, devReload});
-console.log(`Front server (dev) on http://127.0.0.1:${port}, upstream ${upstream}`);
+console.log(`Front server (dev) on http://127.0.0.1:${port}, languages ${languages.join(", ")}, upstream ${upstream}`);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, async () => {

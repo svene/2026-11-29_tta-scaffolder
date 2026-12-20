@@ -46,9 +46,7 @@
 {{/openapi}}
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
-{{^openapi}}
     <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
-{{/openapi}}
   </properties>
 
   <dependencies>
@@ -184,6 +182,13 @@
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
         <executions>
           <execution>
             <id>generate-page-table</id>
@@ -200,6 +205,46 @@
               <cleanupDaemonThreads>false</cleanupDaemonThreads>
             </configuration>
           </execution>
+          <!-- (d) The Message codes of en.json, each with its message's parameters -> message-codes.ts -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${htmlrender.dir}/generated/types/message-codes.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{#htmxHono}}
+{{#validation}}
+          <!-- (e) The validation messages, the project's ValidationMessages*.properties over Hibernate Validator's, in every
+               language -> target/i18n, from which bundle.mjs makes the Message catalogs -->
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages</argument>
+                <argument>${project.build.directory}/i18n</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{/validation}}
+{{/htmxHono}}
         </executions>
       </plugin>
 
@@ -294,6 +339,62 @@
               <apiPackage>{{package}}.cross.htmlrender.app</apiPackage>
             </configuration>
           </execution>
+{{/htmxHono}}
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <!-- The Message codes of en.json, each with its message's parameters -> message-codes.ts. In generate-sources
+               and declared before the frontend plugin, so it runs before typecheck. -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${project.basedir}/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/message-codes.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{#htmxHono}}
+{{#validation}}
+          <!-- The validation messages, the project's ValidationMessages*.properties over Hibernate Validator's, in every
+               language -> target/i18n, from which bundle.mjs makes the Message catalogs -->
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages</argument>
+                <argument>${project.build.directory}/i18n</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{/validation}}
 {{/htmxHono}}
         </executions>
       </plugin>

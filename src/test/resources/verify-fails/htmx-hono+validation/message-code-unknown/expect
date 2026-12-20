@@ -1,0 +1,4 @@
+# A misspelt Message code in a translation. The override of a Hibernate Validator code is fine: the file lacks an
+# English message for it, but the validation messages have one.
+inbound-http-json-vm/src/main/messages/de\.json: app\.langauge: unknown Message code
+!de\.json: jakarta\.

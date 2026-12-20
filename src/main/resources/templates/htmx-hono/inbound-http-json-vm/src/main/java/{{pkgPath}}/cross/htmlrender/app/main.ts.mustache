@@ -1,3 +1,4 @@
+import "virtual:i18n"; // has the build make and check the Message catalogs
 import {registerFormProblemsExtension} from "../infra/form-problems";
 import {registerHonoExtension} from "../infra/hx-hono";
 import {registerUiEventsExtension} from "../infra/hx-ui-events";
