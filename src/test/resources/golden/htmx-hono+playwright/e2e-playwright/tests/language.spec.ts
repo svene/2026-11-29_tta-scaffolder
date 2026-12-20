@@ -8,7 +8,6 @@ test.use({locale: "de-DE"});
 const html = (page: Page) => page.locator("html");
 /** Found by its place, not its label, which is in the User's language. */
 const switcher = (page: Page) => page.getByRole("navigation").getByRole("combobox");
-const catalog = /\/i18n\/de-[A-Z0-9]+\.json$/;
 
 test("the page is in the browser's language until the switcher's choice wins", async ({page, context}) => {
 	await page.goto(restaurantURL);
@@ -26,6 +25,8 @@ test("the page is in the browser's language until the switcher's choice wins", a
 	await Promise.all([page.waitForEvent("load"), switcher(page).selectOption("de")]);
 	await expect(switcher(page)).toHaveAccessibleName("Sprache");
 });
+
+const catalog = /\/i18n\/de-[A-Z0-9]+\.json$/;
 
 test("without its Message catalog the page is in English and works", async ({page}) => {
 	const warnings: string[] = [];

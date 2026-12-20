@@ -14,6 +14,8 @@ export {routes} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross
 {{#openapi}}
 export {pages} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/app/pages";
 {{/openapi}}
+export {languageName, offered, shownLanguage, t, useCatalogs} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/i18n";
+export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/language";
 export {render} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/render";
 {{^openapi}}
 export {uiPages} from "../../inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/ui-pages";

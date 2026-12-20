@@ -5,5 +5,7 @@
  */
 export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes";
 export {pages} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages";
+export {languageName, offered, shownLanguage, t, useCatalogs} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/i18n";
+export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/language";
 export {render} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/render";
 export type {PageEntry, PageRoute} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/spec";

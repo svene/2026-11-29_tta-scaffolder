@@ -1,5 +1,6 @@
 {
 	"app.language": "Language",
+	"app.name": "shop",
 	"common.error.answered": "The server answered {$status :integer}.",
 	"common.error.forbidden": "You are not allowed to do this.",
 	"common.error.render": "The page could not be rendered.",

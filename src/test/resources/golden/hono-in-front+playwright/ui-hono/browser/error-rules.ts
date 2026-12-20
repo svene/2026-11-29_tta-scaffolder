@@ -1,3 +1,5 @@
+import {errorText} from "./error-texts";
+
 declare const htmx: any;
 
 /**
@@ -35,11 +37,11 @@ export function registerErrorRules(): void {
 				return;
 			}
 			if (status === 403) {
-				failed(elt, "You are not allowed to do this.");
+				failed(elt, errorText("forbidden"));
 				return;
 			}
 			if (status >= 500) {
-				failed(elt, `Server error. Please try again. (${status})`);
+				failed(elt, `${errorText("server")} (${status})`);
 				return;
 			}
 			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
@@ -48,12 +50,12 @@ export function registerErrorRules(): void {
 				succeeded(elt);
 				return;
 			}
-			failed(elt, `Request failed. Please try again. (${status})`);
+			failed(elt, `${errorText("request")} (${status})`);
 		},
 
 		// The server is unreachable, or a hook threw.
 		htmx_error: (elt: Element) => {
-			failed(elt, "Something went wrong. Please try again.");
+			failed(elt, errorText("unexpected"));
 		},
 	});
 }
