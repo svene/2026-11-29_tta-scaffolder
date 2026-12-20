@@ -332,7 +332,7 @@ components:
         occupied: {$ref: '#/components/schemas/OccupiedTablesVM'}
     ReservationFormVM:
       type: object
-      required: [constraints]
+      required: [constraints, messages]
       properties:
         constraints:
           description: The Field constraints, input attributes per field name, read from the domain record at runtime.
@@ -340,6 +340,14 @@ components:
           additionalProperties:
             type: object
             additionalProperties: {type: string}
+        messages:
+          description: |
+            Per field name, the Message code of each validity state the browser can find the field in (`valueMissing`,
+            `rangeUnderflow`, ...), read from the same constraints.
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {$ref: '#/components/schemas/MessageCode'}
     PendingBookingsVM:
       type: object
       required: [items]
@@ -461,7 +469,7 @@ components:
         list: {$ref: '#/components/schemas/TableOrderListVM'}
     OrderFormVM:
       type: object
-      required: [table, constraints]
+      required: [table, constraints, messages]
       properties:
         table: {type: integer}
         constraints:
@@ -470,6 +478,14 @@ components:
           additionalProperties:
             type: object
             additionalProperties: {type: string}
+        messages:
+          description: |
+            Per field name, the Message code of each validity state the browser can find the field in (`valueMissing`,
+            `rangeUnderflow`, ...), read from the same constraints.
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {$ref: '#/components/schemas/MessageCode'}
     TableOrderListVM:
       type: object
       required: [table, items]
@@ -507,6 +523,14 @@ components:
         build id in its data; the page reloads when the id changes.
       type: string
       enum: [ReservationConfirmed, ChannelOpened, DevReload, OrderReceived]
+    MessageCode:
+      type: object
+      required: [code, params]
+      properties:
+        code: {type: string}
+        params:
+          type: object
+          additionalProperties: true
     ProblemDetail:
       type: object
       required: [type, title, status]
@@ -536,3 +560,10 @@ components:
       properties:
         detail: {type: string}
         pointer: {type: string}
+        code:
+          description: The Message code, the constraint's message key; absent if the message has none.
+          type: string
+        params:
+          description: The Message code's parameters, typed and never formatted; absent without a code.
+          type: object
+          additionalProperties: true

@@ -25,10 +25,12 @@ public record Order(@NotBlank String item, @Positive int quantity) implements Pa
      * The text form, e.g. a form field or a JSON string: what {@link #parse(String, String)} checks before it converts.
      * Never invoked. {@code quantity} is a number of at most 9 digits, so it always fits an {@code int}; a blank one passes
      * {@code @Pattern} on purpose, so it is reported only as "must not be blank".
+     * The message of {@code @Pattern} is a key, so that the violation has a Message code; its English text is in
+     * {@code ValidationMessages.properties}.
      */
     @TextForm
     private Order(@NotBlank String item,
-            @NotBlank @Pattern(regexp = "\\s*([+-]?\\d{1,9}\\s*)?", message = "must be a number") String quantity) {
+            @NotBlank @Pattern(regexp = "\\s*([+-]?\\d{1,9}\\s*)?", message = "{org.acme.shop.Number.message}") String quantity) {
         this(item, Integer.parseInt(quantity.trim()));
     }
 

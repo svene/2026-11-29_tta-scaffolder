@@ -80,6 +80,20 @@ class ReservationUiTest {
 			.body("vm.constraints.persons", equalTo(Map.of("type", "number", "inputmode", "numeric", "step", "1", "min", "1")));
 	}
 
+	/** The code is that of the constraint, here {@code @Positive}, which {@code min="1"} alone does not tell. */
+	@Test
+	void formRouteAnswersTheMessageCodeOfEachValidityState() {
+		given().accept(ContentType.JSON)
+			.when().get("/uiroute/ReservationForm")
+			.then().statusCode(200)
+			.body("vm.messages.name", equalTo(Map.of(
+				"valueMissing", Map.of("code", "jakarta.validation.constraints.NotBlank.message", "params", Map.of()))))
+			.body("vm.messages.persons.rangeUnderflow", equalTo(
+				Map.of("code", "jakarta.validation.constraints.Positive.message", "params", Map.of())))
+			.body("vm.messages.persons.badInput.code", equalTo("org.acme.shop.Number.message"))
+			.body("vm.messages.persons.stepMismatch.code", equalTo("org.acme.shop.Number.message"));
+	}
+
 	@Test
 	@InvalidInput
 	void unknownRouteIs404() {
@@ -96,7 +110,9 @@ class ReservationUiTest {
 			.body("type", equalTo(INVALID_INPUT))
 			.body("status", equalTo(400))
 			.body("errors.pointer", contains("#/name", "#/persons"))
-			.body("errors.detail", contains("must not be blank", "must be a number"));
+			.body("errors.detail", contains("must not be blank", "must be a number"))
+			.body("errors.code", contains("jakarta.validation.constraints.NotBlank.message",
+				"org.acme.shop.Number.message"));
 	}
 
 	@Test

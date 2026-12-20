@@ -1,5 +1,6 @@
 package {{package}}.feature.reservation;
 
+import io.github.svene.tta.validation.FieldViolation;
 import jakarta.validation.ConstraintViolation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +68,13 @@ class ReservationTest {
     @Test
     void parseText_reportsBlankNameAndNonNumericPersonsTogether() {
         assertThat(messages(Reservation.parse("", "abc"))).containsExactlyInAnyOrder("must not be blank", "must be a number");
+    }
+
+    @Test
+    void violations_haveAMessageCode() {
+        var invalid = (ParsedReservation.Invalid) Reservation.parse("", "abc");
+        assertThat(FieldViolation.of(invalid.violations())).extracting(FieldViolation::code).containsExactlyInAnyOrder(
+            "jakarta.validation.constraints.NotBlank.message", "{{package}}.Number.message");
     }
 
     @Test

@@ -1,6 +1,7 @@
 {{#httpJsonVm}}
 package {{package}}.cross.htmlrender.infra;
 
+import io.github.svene.tta.validation.MessageCode;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -14,11 +15,12 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** One test per row of the mapping in {@link FieldConstraints}, plus the constraints it leaves to the server. */
+/** One test per row of the mapping in {@link FieldConstraints}, the constraints it leaves to the server, and the Message codes. */
 class FieldConstraintsTest {
 
 	private static final Map<String, String> NUMBER = Map.of("type", "number", "inputmode", "numeric", "step", "1");
@@ -34,6 +36,17 @@ class FieldConstraintsTest {
 	record UnsafePatterned(@Pattern(regexp = "(?i)ab") String a, @Pattern(regexp = "\\p{L}+") String b,
 		@Pattern(regexp = "a++") String c, @Pattern(regexp = "ab", flags = Pattern.Flag.CASE_INSENSITIVE) String d) {}
 	record Unknown(@Digits(integer = 3, fraction = 0) String a) {}
+
+	record Both(@Min(1) int a, @Positive int b) {}
+	record WrittenOut(@NotBlank(message = "say who") String a, @Min(value = 1, message = "at least one") int b) {}
+
+	record WithTextForm(@NotBlank String a, @Positive int b, java.time.LocalDate c) {
+		private WithTextForm(@NotBlank String a,
+			@NotBlank @Pattern(regexp = "\\d+", message = "{shop.Number.message}") String b,
+			@Pattern(regexp = "\\d{4}-\\d\\d-\\d\\d", message = "{shop.Date.message}") String c) {
+			this(a, Integer.parseInt(b), java.time.LocalDate.parse(c));
+		}
+	}
 
 	record WithTextConstructor(@NotBlank String a) {
 		private WithTextConstructor(@NotBlank String a, @Size(max = 3) String b) {
@@ -103,6 +116,53 @@ class FieldConstraintsTest {
 	@Test
 	void only_the_canonical_constructor_is_read() {
 		assertThat(FieldConstraints.of(WithTextConstructor.class)).isEqualTo(Map.of("a", Map.of("required", "")));
+	}
+
+	@Test
+	void each_validity_state_has_the_code_of_its_constraint() {
+		assertThat(FieldConstraints.messages(Required.class)).isEqualTo(Map.of(
+			"a", Map.of("valueMissing", code("NotNull", Map.of())),
+			"b", Map.of("valueMissing", code("NotBlank", Map.of())),
+			"c", Map.of("valueMissing", code("NotEmpty", Map.of()))));
+		assertThat(FieldConstraints.messages(MinMax.class).get("a")).isEqualTo(Map.of(
+			"rangeUnderflow", code("Min", Map.of("value", 2L)), "rangeOverflow", code("Max", Map.of("value", 9L))));
+		assertThat(FieldConstraints.messages(Sized.class)).isEqualTo(Map.of(
+			"a", Map.of("tooShort", code("Size", Map.of("min", 2, "max", 40)), "tooLong", code("Size", Map.of("min", 2, "max", 40))),
+			"b", Map.of("tooLong", code("Size", Map.of("min", 0, "max", 5)))));
+		assertThat(FieldConstraints.messages(Mail.class).get("a")).containsOnlyKeys("typeMismatch");
+		assertThat(FieldConstraints.messages(Patterned.class).get("a")).containsOnlyKeys("patternMismatch");
+	}
+
+	@Test
+	void the_same_attribute_keeps_the_code_of_the_constraint_it_comes_from() {
+		Map<String, Map<String, String>> attributes = FieldConstraints.of(Both.class);
+		assertThat(attributes.get("a")).isEqualTo(attributes.get("b"));
+		assertThat(FieldConstraints.messages(Both.class)).isEqualTo(Map.of(
+			"a", Map.of("rangeUnderflow", code("Min", Map.of("value", 1L))),
+			"b", Map.of("rangeUnderflow", code("Positive", Map.of()))));
+	}
+
+	@Test
+	void a_value_that_is_no_number_or_date_has_the_code_of_the_text_forms_pattern() {
+		MessageCode number = new MessageCode("shop.Number.message", Map.of("regexp", "\\d+", "flags", List.of()));
+		MessageCode date = new MessageCode("shop.Date.message", Map.of("regexp", "\\d{4}-\\d\\d-\\d\\d", "flags", List.of()));
+		assertThat(FieldConstraints.messages(WithTextForm.class)).isEqualTo(Map.of(
+			"a", Map.of("valueMissing", code("NotBlank", Map.of())),
+			"b", Map.of("rangeUnderflow", code("Positive", Map.of()), "badInput", number, "stepMismatch", number),
+			"c", Map.of("badInput", date)));
+	}
+
+	@Test
+	void a_constraint_without_a_code_or_an_attribute_has_no_message() {
+		assertThat(FieldConstraints.messages(WrittenOut.class)).isEqualTo(Map.of("a", Map.of(), "b", Map.of()));
+		assertThat(FieldConstraints.messages(Unknown.class)).isEqualTo(Map.of("a", Map.of()));
+		assertThat(FieldConstraints.messages(UnsafePatterned.class)).isEqualTo(Map.of(
+			"a", Map.of(), "b", Map.of(), "c", Map.of(), "d", Map.of()));
+		assertThat(FieldConstraints.messages(Integral.class)).containsEntry("a", Map.of()).containsEntry("e", Map.of());
+	}
+
+	private static MessageCode code(String constraint, Map<String, Object> params) {
+		return new MessageCode("jakarta.validation.constraints." + constraint + ".message", params);
 	}
 }
 {{/httpJsonVm}}

@@ -25,10 +25,12 @@ public record Reservation(@NotBlank String name, @Positive int persons) implemen
      * The text form, e.g. a form field or a JSON string: what {@link #parse(String, String)} checks before it converts.
      * Never invoked. {@code persons} is a number of at most 9 digits, so it always fits an {@code int}; a blank one passes
      * {@code @Pattern} on purpose, so it is reported only as "must not be blank".
+     * The message of {@code @Pattern} is a key, so that the violation has a Message code; its English text is in
+     * {@code ValidationMessages.properties}.
      */
     @TextForm
     private Reservation(@NotBlank String name,
-            @NotBlank @Pattern(regexp = "\\s*([+-]?\\d{1,9}\\s*)?", message = "must be a number") String persons) {
+            @NotBlank @Pattern(regexp = "\\s*([+-]?\\d{1,9}\\s*)?", message = "{org.acme.shop.Number.message}") String persons) {
         this(name, Integer.parseInt(persons.trim()));
     }
 

@@ -171,7 +171,14 @@ class ReservationReceiverTest {
             .body("$", not(hasKey("instance")))
             .body("$", not(hasKey("extensions")))
             .body("errors.pointer", contains("#/name", "#/persons"))
+{{^validation}}
             .body("errors.detail", contains("must not be blank", "must be a number"));
+{{/validation}}
+{{#validation}}
+            .body("errors.detail", contains("must not be blank", "must be a number"))
+            .body("errors.code", contains("jakarta.validation.constraints.NotBlank.message",
+                "{{package}}.Number.message"));
+{{/validation}}
     }
 
     @Test
@@ -184,7 +191,14 @@ class ReservationReceiverTest {
             .then().statusCode(400)
             .contentType("application/problem+json")
             .body("errors.pointer", contains("#/persons"))
+{{^validation}}
             .body("errors.detail", contains("must be greater than 0"));
+{{/validation}}
+{{#validation}}
+            .body("errors.detail", contains("must be greater than 0"))
+            .body("errors.code", contains("jakarta.validation.constraints.Positive.message"))
+            .body("errors.params", contains(Map.of()));
+{{/validation}}
     }
 
     @Test
