@@ -56,6 +56,8 @@ export default defineConfig({
 	workers: 1,
 	use: {
 		baseURL,
+		// The specs read English texts, whatever the language of the machine.
+		locale: "en-US",
 		// An action that cannot happen within 3 s points at a wrong locator, not a slow app.
 		actionTimeout: 3_000,
 		screenshot: "only-on-failure",

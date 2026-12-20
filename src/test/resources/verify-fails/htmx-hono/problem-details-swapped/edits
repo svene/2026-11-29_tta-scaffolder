@@ -9,7 +9,7 @@
 -				if (elt instanceof HTMLFormElement) {
 -					succeeded(elt);
 -				} else {
--					failed(elt, `Request failed (${status}). Please try again.`);
+-					failed(elt, withStatus(t("common.error.request"), status));
 -				}
 -				return;
 -			}

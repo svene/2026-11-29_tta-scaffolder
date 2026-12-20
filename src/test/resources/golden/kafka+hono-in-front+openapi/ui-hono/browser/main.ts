@@ -9,5 +9,5 @@ import {registerUiEventsExtension} from "./hx-ui-events";
  * error-rules adds problem details to an Action's Accept.
  */
 registerErrorRules();
-registerFormProblemsExtension();
+registerFormProblemsExtension(() => "Request failed. Please try again.");
 registerUiEventsExtension();

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "hono": "5.0.1",
@@ -11,6 +12,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "tsx": "4.23.15",
     "typescript": "7.0.2"
   }
 }

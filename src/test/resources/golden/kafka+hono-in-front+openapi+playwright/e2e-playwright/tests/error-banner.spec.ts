@@ -20,7 +20,7 @@ test("a failing Action shows the banner and keeps the page and the input", async
 		page.waitForResponse((r) => r.request().method() === "POST" && r.status() === 500),
 		page.getByRole("button", {name: "Reserve table"}).click(),
 	]);
-	await expect(page.locator("#error-banner")).toHaveText("Server error (500). Please try again.");
+	await expect(page.locator("#error-banner")).toHaveText("Server error. Please try again. (500)");
 	await expect(page.getByRole("heading", {name: "Internal Server Error"})).toHaveCount(0);
 	await expect(page.getByRole("heading", {name: "Table reservation"})).toBeVisible();
 	await expect(page.getByLabel("Name")).toHaveValue("Bob");

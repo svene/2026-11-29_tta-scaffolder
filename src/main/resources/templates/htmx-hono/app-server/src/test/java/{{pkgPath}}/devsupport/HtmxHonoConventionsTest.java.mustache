@@ -98,6 +98,7 @@ class HtmxHonoConventionsTest {
 {{/openapi}}
 	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
 	private static final Pattern NAV_TAG = Pattern.compile("<nav\\b[^>]*>");
+	private static final Pattern TEXT_ATTRIBUTE = Pattern.compile("\\s(?:aria-label|title|alt|placeholder)\\s*=\\s*\"[^\"]+\"");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
 	private static final Pattern VENDORED_BULMA = Pattern.compile("/css/bulma/[^/]+/bulma(\\.min)?\\.css");
@@ -390,6 +391,19 @@ class HtmxHonoConventionsTest {
 			problems.add(ROOT.relativize(WEB_RESOURCES.resolve("pages")) + " exists: a page is an entry of the Page table");
 		}
 		assertTrue(problems.isEmpty(), "pages or Menu entries outside the Page table: " + problems);
+	}
+
+	/** The shell is the same in every language, so the bundle draws each text of the frame, in the User's language. */
+	@Test
+	void shell_holds_no_text() {
+		String markup = read(SHELL).replaceAll("(?s)<!--.*?-->|<style\\b.*?</style>", "");
+		List<String> texts = new ArrayList<>();
+		Matcher attribute = TEXT_ATTRIBUTE.matcher(markup);
+		while (attribute.find()) texts.add(attribute.group().strip());
+		String text = markup.replaceAll("<[^>]*>", " ").strip().replaceAll("\\s+", " ");
+		if (!text.isEmpty()) texts.add(text);
+		assertTrue(texts.isEmpty(), ROOT.relativize(SHELL) + " holds text; make it a message and draw it with t(), as"
+			+ " infra/page-table.ts does: " + texts);
 	}
 
 	/** htmx 4 inherits an attribute only with {@code :inherited}: {@code hx-boost="true"} on the nav boosts no link. */
