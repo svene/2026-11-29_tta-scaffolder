@@ -24,7 +24,7 @@ const devReload: DevReload = {
 	},
 };
 
-const languages = [...messageCatalogs().keys()];
+const catalogs = messageCatalogs();
 copyStatic(assetsDir);
 const context = await esbuild.context({
 	...browserBundle(`${assetsDir}/js/front.js`),
@@ -40,8 +40,8 @@ const context = await esbuild.context({
 });
 await context.watch();
 
-const server = serveFront({port, hostname: "127.0.0.1", upstream, version: "dev", assetsDir, immutable: false, devReload});
-console.log(`Front server (dev) on http://127.0.0.1:${port}, languages ${languages.join(", ")}, upstream ${upstream}`);
+const server = serveFront({port, hostname: "127.0.0.1", upstream, version: "dev", assetsDir, immutable: false, catalogs, devReload});
+console.log(`Front server (dev) on http://127.0.0.1:${port}, languages ${[...catalogs.keys()].join(", ")}, upstream ${upstream}`);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, async () => {

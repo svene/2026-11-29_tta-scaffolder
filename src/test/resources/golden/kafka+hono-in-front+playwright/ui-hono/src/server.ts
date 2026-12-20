@@ -1,10 +1,13 @@
 import {BlockList, isIP} from "node:net";
 import {Hono, type Context} from "hono";
+import {contextStorage} from "hono/context-storage";
 import type {ContentfulStatusCode, StatusCode} from "hono/utils/http-status";
 import {serve, type ServerType} from "@hono/node-server";
 import {serveStatic} from "@hono/node-server/serve-static";
 import {getConnInfo} from "@hono/node-server/conninfo";
-import {render, routes} from "./inbound";
+import type {Catalogs} from "./catalogs";
+import {render, routes, t, useCatalogs} from "./inbound";
+import {findLanguage, requestLanguage, type Env} from "./language";
 import {defaultPage, pageList} from "./pages";
 import {errorHtml, pageFragment, shell} from "./shell";
 
@@ -31,6 +34,8 @@ export type FrontOptions = {
 	assetsDir: string;
 	/** true: assets are cached for a year (a new version is a new URL). false (dev): revalidated on every load. */
 	immutable: boolean;
+	/** Every text the Front server shows; their languages are the ones it offers. */
+	catalogs: Catalogs;
 	devReload?: DevReload;
 };
 
@@ -47,14 +52,18 @@ const CONDITIONAL_HEADERS = ["if-none-match", "if-modified-since", "if-match", "
  * 1. `GET /assets/<version>/*`: htmx, Bulma and the bundle, immutable.
  * 2. `GET /uiroute/:name`: fetches the component's `{route, vm}` envelope from Quarkus and answers its HTML.
  * 3. `GET <Page URL>` (one per row of the Page table): fetches the page's routes in parallel and answers the fragment
- *    (an htmx request) or the full shell (anything else), with `Vary: HX-Request, HX-Request-Type`.
+ *    (an htmx request) or the full shell (anything else).
  * 4. `GET /`: a 302 to the default page, the first entry of the Page table.
  * 5. Everything else (Actions, SSE, /q/*): passed to Quarkus verbatim, method, body, status and headers.
  *
+ * Rendered answers are in the User's language, the one of the `lang` cookie or of Accept-Language, and name in `Vary`
+ * what they depend on. A page is `private` too: a cache shared by several users must not keep it.
+ *
  * Quarkus decides what a user may see: a redirect, 401 or 403 from it is passed on unchanged, never rendered.
  */
-export function createApp(options: FrontOptions): Hono {
-	const app = new Hono();
+export function createApp(options: FrontOptions): Hono<Env> {
+	useCatalogs(options.catalogs, requestLanguage);
+	const app = new Hono<Env>();
 	const upstream = options.upstream.replace(/\/$/, "");
 	const trusted = trustedProxies(options.trustedProxies ?? "");
 
@@ -69,7 +78,10 @@ export function createApp(options: FrontOptions): Hono {
 		})(c, next);
 	}, (c) => c.notFound());
 
+	app.use(contextStorage(), findLanguage([...options.catalogs.keys()]));
+
 	app.get("/uiroute/:name", async (c) => {
+		c.header("Vary", "Cookie, Accept-Language");
 		const result = await fetchHtml(c, upstream, trusted, [{name: c.req.param("name")}]);
 		if (result instanceof Response) return result;
 		if ("status" in result) return c.html(errorHtml(result.message), result.status as any);
@@ -78,7 +90,8 @@ export function createApp(options: FrontOptions): Hono {
 
 	for (const page of pageList) {
 		app.get(page.path, async (c) => {
-			c.header("Vary", "HX-Request, HX-Request-Type");
+			c.header("Vary", "HX-Request, HX-Request-Type, Cookie, Accept-Language");
+			c.header("Cache-Control", "private");
 			const result = await fetchHtml(c, upstream, trusted, page.routes);
 			if (result instanceof Response) return result;
 			const failed = "status" in result;
@@ -176,7 +189,7 @@ function isFragmentRequest(c: Context): boolean {
 	return c.req.header("HX-Request") === "true" && c.req.header("HX-Request-Type") !== "full";
 }
 
-/** A failure the Front server answers with its own HTML, under this status. */
+/** A failure the Front server answers with its own HTML, under this status. The message is in the User's language. */
 type Failure = {status: number; message: string};
 
 /**
@@ -195,7 +208,7 @@ async function fetchHtml(c: Context, upstream: string, trusted: BlockList, pageR
 	if (failed && !(failed instanceof Response)) return failed;
 	if (failed instanceof Response) {
 		if (isRedirect(failed.status) || failed.status === 401 || failed.status === 403) return passOn(c, failed);
-		return {status: failed.status, message: `The server answered ${failed.status}.`};
+		return {status: failed.status, message: t("common.error.answered", {status: failed.status})};
 	}
 	try {
 		const out: string[] = [];
@@ -206,7 +219,7 @@ async function fetchHtml(c: Context, upstream: string, trusted: BlockList, pageR
 		return out;
 	} catch (e) {
 		console.error("Rendering failed", e);
-		return {status: 500, message: "The page could not be rendered."};
+		return {status: 500, message: t("common.error.render")};
 	}
 }
 
@@ -216,7 +229,7 @@ async function upstreamFetch(url: string, init: RequestInit): Promise<Response |
 		return await fetch(url, {...init, redirect: "manual", duplex: "half"} as RequestInit);
 	} catch (e) {
 		console.error(`Upstream ${url} unreachable`, e);
-		return {status: 502, message: "The application server is not reachable."};
+		return {status: 502, message: t("common.error.unreachable")};
 	}
 }
 

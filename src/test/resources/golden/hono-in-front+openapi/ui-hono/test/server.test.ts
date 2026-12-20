@@ -8,6 +8,7 @@ import type {AddressInfo} from "node:net";
 import type {ServerType} from "@hono/node-server";
 import {serveFront} from "../src/server";
 import {defaultPage, pageList} from "../src/pages";
+import {catalogs} from "./catalogs";
 
 /*
  * The Front server against a stub upstream: real sockets on both sides, no Quarkus. The stub answers every envelope
@@ -76,6 +77,7 @@ before(async () => {
 		version: "1.2.3",
 		assetsDir,
 		immutable: true,
+		catalogs,
 	});
 	await new Promise<void>((resolve) => front.once("listening", resolve));
 	base = `http://127.0.0.1:${(front.address() as AddressInfo).port}`;
@@ -133,6 +135,7 @@ describe("pass-through", () => {
 				version: "1.2.3",
 				assetsDir,
 				immutable: true,
+				catalogs,
 			});
 			try {
 				await new Promise<void>((resolve) => behind.once("listening", resolve));
@@ -217,7 +220,7 @@ describe("Page URL", () => {
 	test("a full load gets the shell, with the page's routes rendered in it", async () => {
 		const res = await fetch(`${base}${page.path}`);
 		assert.equal(res.status, 200);
-		assert.match(res.headers.get("vary") ?? "", /HX-Request, HX-Request-Type/);
+		assert.match(res.headers.get("vary") ?? "", /^HX-Request, HX-Request-Type, Cookie, Accept-Language$/);
 		const body = await res.text();
 		assert.match(body, /^<!doctype html>/);
 		assert.match(body, /<main id="app">/);
@@ -238,7 +241,7 @@ describe("Page URL", () => {
 		const res = await fetch(`${base}${page.path}`, {
 			headers: {"HX-Request": "true", "HX-Boosted": "true", "HX-Request-Type": "full", "HX-Target": "body"},
 		});
-		assert.match(res.headers.get("vary") ?? "", /HX-Request, HX-Request-Type/);
+		assert.match(res.headers.get("vary") ?? "", /^HX-Request, HX-Request-Type, Cookie, Accept-Language$/);
 		assert.match(await res.text(), /^<!doctype html>/);
 	});
 
@@ -250,7 +253,7 @@ describe("Page URL", () => {
 	test("an htmx request gets the fragment, with the title first", async () => {
 		const res = await fetch(`${base}${page.path}`, {headers: {"HX-Request": "true", "HX-Request-Type": "partial"}});
 		const body = await res.text();
-		assert.match(res.headers.get("vary") ?? "", /HX-Request, HX-Request-Type/);
+		assert.match(res.headers.get("vary") ?? "", /^HX-Request, HX-Request-Type, Cookie, Accept-Language$/);
 		assert.match(body, /^<title>[^<]+<\/title>/);
 		assert.doesNotMatch(body, /<!doctype html>/);
 		for (const route of page.routes) assert.ok(body.includes(`stub:${route.name}`), route.name);
@@ -293,14 +296,14 @@ describe("Page URL", () => {
 		assert.equal(res.status, 404);
 		const body = await res.text();
 		assert.match(body, /^<!doctype html>/);
-		assert.match(body, /The server answered 404/);
+		assert.match(body, /en common\.error\.answered 404/);
 		assert.doesNotMatch(body, /upstream 404/);
 	});
 
 	test("an envelope that cannot be rendered is a 500 with an error banner", async () => {
 		const res = await fetch(`${base}${page.path}`, {headers: {"x-stub-broken": "1", "HX-Request": "true"}});
 		assert.equal(res.status, 500);
-		assert.match(await res.text(), /could not be rendered/);
+		assert.match(await res.text(), /en common\.error\.render/);
 	});
 });
 
@@ -341,6 +344,60 @@ describe("/uiroute/:name", () => {
 		assert.match(res.headers.get("content-type") ?? "", /text\/html/);
 		assert.ok((await res.text()).includes(`stub:${page.routes[0]!.name}?id=7`));
 		assert.equal(last().headers["accept"], "application/json");
+	});
+});
+
+describe("the User's language", () => {
+	const get = (path: string, headers: Record<string, string>) => fetch(`${base}${path}`, {headers});
+	const lang = async (headers: Record<string, string>) =>
+		/<html lang="([^"]*)">/.exec(await (await get(page.path, headers)).text())?.[1];
+
+	test("is the cookie's, else the first of Accept-Language with a Message catalog, else English", async () => {
+		assert.equal(await lang({"Accept-Language": "fr, en;q=0.5, de-CH;q=0.8"}), "de");
+		assert.equal(await lang({"Accept-Language": "de", Cookie: "s=1; lang=en"}), "en");
+		assert.equal(await lang({"Accept-Language": "de", Cookie: "lang=fr"}), "de");
+		assert.equal(await lang({"Accept-Language": "fr"}), "en");
+		assert.equal(await lang({"Accept-Language": "*"}), "en");
+	});
+
+	test("is the language of the title, the app's name and the switcher", async () => {
+		const body = await (await get(page.path, {"Accept-Language": "de"})).text();
+		assert.match(body, /<title>[^<]* - de app\.name<\/title>/);
+		assert.match(body, /<div id="app-name"[^>]*>de app\.name<\/div>/);
+		assert.match(body, /<select aria-label="de app\.language"/);
+		assert.match(body, /<option value="en" >English<\/option>/);
+		assert.match(body, /<option value="de" selected>Deutsch<\/option>/);
+		const fragment = await (await get(page.path, {"Accept-Language": "de", "HX-Request": "true"})).text();
+		assert.match(fragment, /^<title>[^<]* - de app\.name<\/title>/);
+	});
+
+	test("the shell carries the texts the browser bundle shows, escaped", async () => {
+		for (const tag of ["en", "de"]) {
+			const body = await (await get(page.path, {"Accept-Language": tag})).text();
+			const banner = /<div id="error-banner"[^>]*>/.exec(body)?.[0] ?? "";
+			for (const name of ["forbidden", "server", "request", "unexpected"]) {
+				assert.ok(banner.includes(`data-${name}="${tag} common.error.${name} &quot;&amp;"`), `${tag} ${name}: ${banner}`);
+			}
+		}
+	});
+
+	test("requests answered at the same time each get their own", async () => {
+		const tags = Array.from({length: 20}, (_, i) => (i % 2 ? "de" : "en"));
+		assert.deepEqual(await Promise.all(tags.map((tag) => lang({"Accept-Language": tag}))), tags);
+	});
+
+	test("is the language of the Front server's own errors", async () => {
+		const path = `/uiroute/${page.routes[0]!.name}`;
+		assert.match(await (await get(path, {"Accept-Language": "de", "x-stub-status": "404"})).text(), /de common\.error\.answered 404/);
+		assert.match(await (await get(path, {"Accept-Language": "de", "x-stub-broken": "1"})).text(), /de common\.error\.render/);
+	});
+
+	test("the answers name what they depend on; a shared cache must not keep a page", async () => {
+		const whole = await get(page.path, {});
+		assert.equal(whole.headers.get("vary"), "HX-Request, HX-Request-Type, Cookie, Accept-Language");
+		assert.equal(whole.headers.get("cache-control"), "private");
+		const component = await get(`/uiroute/${page.routes[0]!.name}`, {});
+		assert.equal(component.headers.get("vary"), "Cookie, Accept-Language");
 	});
 });
 
@@ -389,6 +446,7 @@ describe("the push channel (/ui-events)", () => {
 			version: "dev",
 			assetsDir,
 			immutable: false,
+			catalogs,
 			devReload: {id: () => id, onChange: (l) => (listeners.add(l), () => listeners.delete(l))},
 		});
 		await new Promise<void>((resolve) => dev.once("listening", resolve));

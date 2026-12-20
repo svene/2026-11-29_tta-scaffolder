@@ -4,6 +4,8 @@
  * ./mvnw (process-classes): build inbound-http-json-vm before ui-hono.
  */
 export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes";
+export {languageName, offered, shownLanguage, t, useCatalogs} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/i18n";
+export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/language";
 export {render} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/render";
 export {uiPages} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/generated/types/ui-pages";
 export type {UiPage, UiRouteName} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/generated/types/vm-types";
