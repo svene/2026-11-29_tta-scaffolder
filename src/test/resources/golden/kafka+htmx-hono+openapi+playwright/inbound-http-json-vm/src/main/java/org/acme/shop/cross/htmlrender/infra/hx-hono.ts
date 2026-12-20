@@ -1,3 +1,4 @@
+import {catalogLoaded, t} from "./i18n";
 import {render} from "./render";
 import {RouteDefinition} from "./route-types";
 
@@ -16,8 +17,8 @@ const ownVersion = /\/hx-hono-([A-Z0-9]+)\.js/.exec((document.currentScript as H
  *
  * Gotchas:
  * - htmx 4 extensions are global: these hooks run for every request, whatever `hx-ext` says. Hence the checks below.
- * - Hooks are synchronous (htmx never awaits them): every template must be in this bundle. Lazy-loaded chunks would
- *   need a `ctx.fetch` override instead.
+ * - Hooks are synchronous (htmx never awaits them): every template must be in this bundle. What a template has to wait
+ *   for, the Message catalog, the `ctx.fetch` override awaits.
  * - This bundle must load right after htmx.js, and neither may be `defer`red: `registerExtension` runs at parse
  *   time and must happen before htmx processes the page.
  *
@@ -39,6 +40,12 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 			const headers = detail.ctx.request.headers;
 			const stream = /text\/event-stream/.test(headers["Accept"] ?? headers["accept"] ?? "") ? ", text/event-stream" : "";
 			headers["Accept"] = "application/json, application/problem+json, text/html;q=0.9" + stream;
+			// No answer is rendered before its texts are there.
+			const fetchAnswer = detail.ctx.fetch ?? window.fetch.bind(window);
+			detail.ctx.fetch = async (...request: Parameters<typeof fetch>) => {
+				const [answer] = await Promise.all([fetchAnswer(...request), catalogLoaded]);
+				return answer;
+			};
 		},
 
 		// Runs before anything reads the answer, so an old template never meets a new view model. An answer without the
@@ -63,7 +70,12 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 				ctx.replace = "false";
 			}
 			if (status >= 500) {
-				failed(elt, `Server error (${status}). Please try again.`);
+				failed(elt, withStatus(t("common.error.server"), status));
+				return;
+			}
+			if (status === 403) {
+				ctx.swap = "none";
+				failed(elt, t("common.error.forbidden"));
 				return;
 			}
 			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
@@ -77,12 +89,12 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 				if (elt instanceof HTMLFormElement) {
 					succeeded(elt);
 				} else {
-					failed(elt, `Request failed (${status}). Please try again.`);
+					failed(elt, withStatus(t("common.error.request"), status));
 				}
 				return;
 			}
 			if (status >= 400 && ctx.target === document.body) {
-				failed(elt, `Request failed (${status}). Please try again.`);
+				failed(elt, withStatus(t("common.error.request"), status));
 				return;
 			}
 			succeeded(elt);
@@ -95,10 +107,13 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 
 		// The server is unreachable, or a hook threw (e.g. a template on an unexpected view model).
 		htmx_error: (elt: Element) => {
-			failed(elt, "Something went wrong. Please try again.");
+			failed(elt, t("common.error.unexpected"));
 		},
 	});
 }
+
+/** The number follows the text, so that no translation has to place it. */
+const withStatus = (text: string, status: number): string => `${text} (${status})`;
 
 /*
  * `#error-banner` (index.html) is shown while the last request of some element still in the page failed. Tracked per
@@ -171,6 +186,6 @@ function navigationOf(hx: {redirect?: string; location?: string}): string | unde
 function showOutdated(): void {
 	const banner = document.getElementById("error-banner");
 	if (!banner) return;
-	banner.textContent = "A new version is available. Please reload the page.";
+	banner.textContent = t("common.error.outdated");
 	banner.hidden = false;
 }

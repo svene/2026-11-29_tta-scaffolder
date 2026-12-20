@@ -5,15 +5,16 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Singleton;
 
 /**
- * Lets the browser keep the bundle for good. Its name holds a hash of its content ({@code hx-hono-<hash>.js}, see
- * {@code bundle.mjs}), so a changed bundle has another URL, which the shell names ({@link Shell#CACHE_CONTROL}).
+ * Lets the browser keep the bundle and the Message catalogs for good. Their names hold a hash of their content
+ * ({@code hx-hono-<hash>.js}, {@code /i18n/<tag>-<hash>.json}, see {@code bundle.mjs}), so a changed one has another URL:
+ * the shell names the bundle ({@link Shell#CACHE_CONTROL}), the bundle its catalogs.
  * <p>
  * Only an answer that has the file: a cached 404 would outlive its cause. Quarkus serves the file itself.
  */
 @Singleton
 public class BundleCaching {
 
-    private static final String HASHED = "/js/hono/hx-hono-[A-Z0-9]+\\.js(\\.map)?";
+    private static final String HASHED = "/js/hono/hx-hono-[A-Z0-9]+\\.js(\\.map)?|/i18n/[A-Za-z-]+-[A-Z0-9]+\\.json";
     private static final String ONE_YEAR = "public, immutable, max-age=31536000";
 
     void register(@Observes Router router) {

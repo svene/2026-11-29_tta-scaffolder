@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en">
+<!-- No text in here: the bundle draws it in the User's language, and sets <html lang> and the title. -->
+<html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- The page-table extension puts the page's title in front. -->
-  <title>shop</title>
   <!-- Bulma, vendored at a versioned path like htmx. Bulma 1 follows the OS dark mode; set data-theme="light" on
        <html> to opt out. -->
   <link rel="stylesheet" href="/css/bulma/1.0.4/bulma.min.css">
@@ -25,12 +24,19 @@
        stream, across the swap. The ui-events extension fires each message as a UI event on body and ChannelOpened on
        every opening; components listen with hx-trigger="<event> from:body". -->
   <div id="ui-events-channel" hx-sse:connect="/ui-events" hx-ui-events hx-preserve hidden></div>
-  <!-- The Menu: the page-table extension fills #menu with one link per page of the Page table (app/pages.ts). A click is
-       boosted: htmx fetches the Page URL, which answers this shell again, pushes it and swaps the whole body.
+  <!-- The page-table extension fills the navbar: #app-name, #language with the language switcher, and #menu, the Menu,
+       with one link per page of the Page table (app/pages.ts). A click is boosted: htmx fetches the Page URL, which
+       answers this shell again, pushes it and swaps the whole body.
        (hx-boost="true" here would boost nothing: htmx 4 inherits only with :inherited.) -->
-  <nav class="navbar" aria-label="main navigation" hx-boost:inherited="true">
+  <nav class="navbar" hx-boost:inherited="true">
+    <div class="navbar-brand">
+      <div id="app-name" class="navbar-item has-text-weight-bold"></div>
+    </div>
     <div class="navbar-menu is-active">
       <div id="menu" class="navbar-start"></div>
+      <div class="navbar-end">
+        <div id="language" class="navbar-item"></div>
+      </div>
     </div>
   </nav>
   <section class="section">

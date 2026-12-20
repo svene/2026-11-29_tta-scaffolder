@@ -9,5 +9,5 @@ import {registerUiEventsExtension} from "./hx-ui-events";
  * Accept rewrite here.
  */
 registerErrorRules();
-registerFormProblemsExtension();
+registerFormProblemsExtension(() => "Request failed. Please try again.");
 registerUiEventsExtension();

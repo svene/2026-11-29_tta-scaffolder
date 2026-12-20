@@ -1,9 +1,15 @@
 {
 	"app.language": "Sprache",
+{{#htmxHono}}
+	"app.name": "{{artifactId}}",
+{{/htmxHono}}
 {{#honoInFront}}
 	"common.error.answered": "Der Server antwortete {$status :integer}.",
 {{/honoInFront}}
 	"common.error.forbidden": "Das dürfen Sie nicht.",
+{{#htmxHono}}
+	"common.error.outdated": "Eine neue Version ist verfügbar. Bitte laden Sie die Seite neu.",
+{{/htmxHono}}
 {{#honoInFront}}
 	"common.error.render": "Die Seite konnte nicht dargestellt werden.",
 {{/honoInFront}}

@@ -39,7 +39,7 @@ export function registerErrorRules(): void {
 				return;
 			}
 			if (status >= 500) {
-				failed(elt, `Server error (${status}). Please try again.`);
+				failed(elt, `Server error. Please try again. (${status})`);
 				return;
 			}
 			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
@@ -48,7 +48,7 @@ export function registerErrorRules(): void {
 				succeeded(elt);
 				return;
 			}
-			failed(elt, `Request failed (${status}). Please try again.`);
+			failed(elt, `Request failed. Please try again. (${status})`);
 		},
 
 		// The server is unreachable, or a hook threw.

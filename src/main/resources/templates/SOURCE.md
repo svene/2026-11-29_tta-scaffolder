@@ -30,7 +30,8 @@ replace the avro layer's plain versions.
 UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it
 before the UI's own directory, so the `htmx-hono` step renders `http-json-vm` then `htmx-hono`,
 and the `hono-in-front` step `http-json-vm` then `hono-in-front`. Files that only one UI needs
-are gated with `{{#htmxHono}}` or `{{#honoInFront}}`.
+are gated with `{{#htmxHono}}` or `{{#honoInFront}}`. `infra/i18n.ts` has the same exports for the
+templates in both, but each UI its own version, in its own directory.
 The htmx-hono files in it came from the `htmx-hono` skill like the rest of that layer.
 
 With OpenAPI and an HTML UI (`svene/2026-12-06_tta` issue #4 item 5, written by hand from the tta

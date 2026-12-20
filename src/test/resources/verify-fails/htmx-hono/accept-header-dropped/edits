@@ -1,8 +1,6 @@
 @@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/hx-hono.ts
--		htmx_config_request: (_elt: Element, detail: any) => {
 -			// The push channel's connect (hx-sse) asks for text/event-stream, and an endpoint that checks it answers 406
 -			// to anything else: keep it.
 -			const headers = detail.ctx.request.headers;
 -			const stream = /text\/event-stream/.test(headers["Accept"] ?? headers["accept"] ?? "") ? ", text/event-stream" : "";
 -			headers["Accept"] = "application/json, text/html;q=0.9" + stream;
--		},

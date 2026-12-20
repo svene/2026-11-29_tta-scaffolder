@@ -31,7 +31,9 @@ java -jar app-server/target/quarkus-app/quarkus-run.jar
 
 ## Messages and languages
 
-The texts of the user interface are in `inbound-http-json-vm/src/main/messages/<tag>.json`, one flat file per language, named by its BCP 47 tag (`de.json`, `pt-BR.json`): Message code to message in [MessageFormat 2](https://messageformat.unicode.org). English is always offered; `en.json` defines the codes. Codes are `<slice>.<component>.<element>`, with `common.` for text several slices share and `app.` for the frame. `de.json` is the worked example of a further language: copy it to add one, delete it to remove German. The pages do not show these messages yet.
+The texts of the user interface are in `inbound-http-json-vm/src/main/messages/<tag>.json`, one flat file per language, named by its BCP 47 tag (`de.json`, `pt-BR.json`): Message code to message in [MessageFormat 2](https://messageformat.unicode.org). English is always offered; `en.json` defines the codes. Codes are `<slice>.<component>.<element>`, with `common.` for text several slices share and `app.` for the frame. `de.json` is the worked example of a further language: copy it to add one, delete it to remove German.
+
+The pages do not show these messages yet.
 
 The build merges a complete Message catalog per language (`inbound-http-json-vm/catalogs.ts`). A message comes from the language's file, else it is the English one. A region adds to its language: `pt-BR.json` needs only what differs from `pt.json`. The Front server's build writes them to `ui-hono/dist/i18n/<tag>.json`. The codes are generated into TypeScript from `en.json` (`message-codes.ts`).
 

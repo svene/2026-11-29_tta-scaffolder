@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
     "build": "node bundle.mjs",
     "watch": "node bundle.mjs --watch"
   },
@@ -13,6 +14,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "tsx": "4.23.15",
     "typescript": "7.0.2"
   }
 }

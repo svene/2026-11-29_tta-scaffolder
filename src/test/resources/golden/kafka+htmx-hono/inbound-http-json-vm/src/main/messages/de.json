@@ -1,6 +1,8 @@
 {
 	"app.language": "Sprache",
+	"app.name": "shop",
 	"common.error.forbidden": "Das dürfen Sie nicht.",
+	"common.error.outdated": "Eine neue Version ist verfügbar. Bitte laden Sie die Seite neu.",
 	"common.error.request": "Anfrage fehlgeschlagen. Bitte versuchen Sie es noch einmal.",
 	"common.error.server": "Serverfehler. Bitte versuchen Sie es noch einmal.",
 	"common.error.unavailable": "Diese Seite ist nicht verfügbar. Bitte neu laden.",

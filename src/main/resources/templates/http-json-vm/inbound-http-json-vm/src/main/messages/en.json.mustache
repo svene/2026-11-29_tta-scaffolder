@@ -1,9 +1,15 @@
 {
 	"app.language": "Language",
+{{#htmxHono}}
+	"app.name": "{{artifactId}}",
+{{/htmxHono}}
 {{#honoInFront}}
 	"common.error.answered": "The server answered {$status :integer}.",
 {{/honoInFront}}
 	"common.error.forbidden": "You are not allowed to do this.",
+{{#htmxHono}}
+	"common.error.outdated": "A new version is available. Please reload the page.",
+{{/htmxHono}}
 {{#honoInFront}}
 	"common.error.render": "The page could not be rendered.",
 {{/honoInFront}}

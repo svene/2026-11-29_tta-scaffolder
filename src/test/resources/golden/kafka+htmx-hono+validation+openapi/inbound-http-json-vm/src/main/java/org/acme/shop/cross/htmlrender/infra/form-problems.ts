@@ -14,8 +14,11 @@ declare const htmx: any;
  *   the text goes to the form's `[data-form-problems]` element, else to `#error-banner`. It is `detail` (or `title`)
  *   for the application's own types; for `about:blank` it is a generic text with the status.
  * Sending the form again clears `[data-form-problems]`.
+ *
+ * @param requestFailed the generic text in the User's language; the status is put behind it. A function, since the
+ *     Message catalog may not be loaded yet when the extension registers
  */
-export function registerFormProblemsExtension(): void {
+export function registerFormProblemsExtension(requestFailed: () => string): void {
 	htmx.registerExtension("form-problems", {
 		htmx_before_request: (elt: Element) => {
 			if (!(elt instanceof HTMLFormElement)) return;
@@ -28,7 +31,7 @@ export function registerFormProblemsExtension(): void {
 			const ctx = detail.ctx;
 			const contentType: string = ctx.response?.headers?.get?.("content-type") ?? "";
 			if (!contentType.includes("application/problem+json")) return;
-			showProblem(elt, parse(ctx.text), ctx.response?.status ?? 0);
+			showProblem(elt, parse(ctx.text), `${requestFailed()} (${ctx.response?.status ?? 0})`);
 		},
 	});
 }
@@ -48,11 +51,11 @@ function parse(text: string | undefined): Problem {
 	}
 }
 
-function showProblem(form: HTMLFormElement, problem: Problem, status: number): void {
+function showProblem(form: HTMLFormElement, problem: Problem, genericText: string): void {
 	const texts: string[] = [];
 	let first: HTMLInputElement | null = null;
 	if (!problem.type || problem.type === "about:blank") {
-		texts.push(`Request failed (${status}). Please try again.`);
+		texts.push(genericText);
 	} else if (Array.isArray(problem.errors)) {
 		for (const error of problem.errors) {
 			const field = fieldOf(form, error.pointer);
@@ -69,7 +72,7 @@ function showProblem(form: HTMLFormElement, problem: Problem, status: number): v
 			first ??= field;
 		}
 	} else {
-		texts.push(problem.detail ?? problem.title ?? `Request failed (${status}).`);
+		texts.push(problem.detail ?? problem.title ?? genericText);
 	}
 	if (texts.length > 0) showText(form, texts.join(" "));
 	first?.reportValidity();

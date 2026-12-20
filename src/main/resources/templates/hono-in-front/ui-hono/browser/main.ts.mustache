@@ -15,5 +15,5 @@ import {registerUiEventsExtension} from "./hx-ui-events";
 {{/openapi}}
  */
 registerErrorRules();
-registerFormProblemsExtension();
+registerFormProblemsExtension(() => "Request failed. Please try again.");
 registerUiEventsExtension();
