@@ -29,6 +29,17 @@ Run the packaged app:
 java -jar app-server/target/quarkus-app/quarkus-run.jar
 ```
 
+## Messages and languages
+
+The texts of the user interface are in `inbound-http-json-vm/src/main/messages/<tag>.json`, one flat file per language, named by its BCP 47 tag (`de.json`, `pt-BR.json`): Message code to message in [MessageFormat 2](https://messageformat.unicode.org). English is always offered; `en.json` defines the codes. Codes are `<slice>.<component>.<element>`, with `common.` for text several slices share and `app.` for the frame. `de.json` is the worked example of a further language: copy it to add one, delete it to remove German. The pages do not show these messages yet.
+
+The build merges a complete Message catalog per language (`inbound-http-json-vm/catalogs.ts`). A message comes from the language's file, else from the project's `ValidationMessages*.properties`, else from Hibernate Validator, else it is the English one. A region adds to its language: `pt-BR.json` needs only what differs from `pt.json`. The Front server's build writes them to `ui-hono/dist/i18n/<tag>.json`. The codes are generated into TypeScript from `en.json` (`message-codes.ts`).
+
+- The build **fails** on a message that is not valid MessageFormat 2, on a parameter the English message does not have, and on a code in a translation that does not exist in English or in the validation messages.
+- It **warns** of codes a translation lacks, which are shown in English, and of codes in `en.json` that no TypeScript or Java source names. The latter is fine for a code put together at runtime.
+
+In dev mode `npm run dev` in `ui-hono` picks up changed and new message files. After adding or renaming a code in `en.json`, run `./mvnw verify` once, which generates `message-codes.ts`. The same goes for a changed `ValidationMessages*.properties`: Maven writes the validation messages to `ui-hono/target/i18n`, and Quarkus dev mode does not.
+
 ## Run on Kubernetes
 
 `kubernetes/deployment.yaml` is an example to adapt: one pod with two containers, the Front server (`ui-hono`) and Quarkus (`app-server`), and a Service. It needs Kubernetes 1.30 or later (`preStop.sleep`).

@@ -42,6 +42,9 @@ states**, e.g. `bin/matrix kafka htmx-hono+validation`.
 `bin/matrix` generates each state with the jar, non-interactively, and runs the generated
 project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` in
 `e2e-playwright` where Playwright is chosen.
+With an HTML UI it then checks the Message catalogs (`check_catalogs`): the shipped `de.json` has no
+gaps, and a gap and an unused code each give a warning while the build passes. A planted case must
+fail the build, so it cannot check that.
 
 ```sh
 bin/matrix                          # the default set

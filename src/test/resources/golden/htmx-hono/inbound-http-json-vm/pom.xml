@@ -129,6 +129,13 @@
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
         <executions>
           <execution>
             <id>generate-page-table</id>
@@ -141,6 +148,24 @@
               <arguments>
                 <argument>org.acme.shop.cross.htmlrender.app.UiPage</argument>
                 <argument>${htmlrender.dir}/generated/types/ui-pages.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+          <!-- (d) The Message codes of en.json, each with its message's parameters -> message-codes.ts -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${htmlrender.dir}/generated/types/message-codes.ts</argument>
               </arguments>
               <cleanupDaemonThreads>false</cleanupDaemonThreads>
             </configuration>

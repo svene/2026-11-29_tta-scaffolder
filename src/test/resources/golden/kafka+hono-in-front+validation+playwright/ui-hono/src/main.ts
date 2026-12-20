@@ -3,6 +3,8 @@ import {serveFront} from "./server";
 
 /** Set by the build (scripts/build.ts): the version in every asset URL. */
 declare const __ASSET_VERSION__: string;
+/** Set by the build: the languages with a Message catalog, dist/i18n/<tag>.json. */
+declare const __I18N_TAGS__: string[];
 
 /**
  * The production entry, bundled into dist/server.mjs next to dist/assets/. Listens on HOST:PORT (default
@@ -23,7 +25,7 @@ const server = serveFront({
 	assetsDir: fileURLToPath(new URL("./assets", import.meta.url)),
 	immutable: true,
 });
-console.log(`Front server on http://${hostname}:${port}, assets ${__ASSET_VERSION__}, upstream ${upstream}`);
+console.log(`Front server on http://${hostname}:${port}, assets ${__ASSET_VERSION__}, languages ${__I18N_TAGS__.join(", ")}, upstream ${upstream}`);
 
 /*
  * As a container's first process, Node gets no default handling of SIGTERM: without this the pod's stop would wait for

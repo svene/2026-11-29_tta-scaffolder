@@ -1,0 +1,2 @@
+# The merge of the Message catalogs names the file and the code.
+inbound-http-json-vm/src/main/messages/de\.json: app\.language: invalid MessageFormat 2

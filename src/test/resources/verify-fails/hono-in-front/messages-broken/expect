@@ -1,0 +1,4 @@
+# The Front server build merges the Message catalogs, and names the file and the code of each broken message.
+inbound-http-json-vm/src/main/messages/de\.json: app\.langauge: unknown Message code
+inbound-http-json-vm/src/main/messages/de\.json: common\.error\.forbidden: invalid MessageFormat 2
+inbound-http-json-vm/src/main/messages/de\.json: common\.error\.server: the English message has no parameter \{\$status\}

@@ -156,6 +156,27 @@ check_openapi_breaking() (
   [[ $? == 2 ]] || { echo "   openapi-breaking without oasdiff must exit 2" >&2; exit 1; }
 )
 
+# check_catalogs <dir>: what the build says of the Message catalogs without failing. The shipped de.json has no gaps;
+# with a code taken out of it and a code in en.json that no source names, the build warns of both and still passes.
+check_catalogs() (
+  set +e
+  cd "$1" || exit 1
+  ui=inbound-http-json-vm messages=$PWD/inbound-http-json-vm/src/main/messages
+  [[ -d ui-hono ]] && ui=ui-hono
+  build() { (cd "$ui" && PATH="$PWD/node:$PATH" npm run build 2>&1); }
+  want() { # <regex> <output>
+    grep -Eq -- "$1" <<< "$2" || { echo "   Message catalogs: no \"$1\" in the build's output:"; echo "$2"; exit 1; }
+  }
+  out=$(build) || { echo "$out"; exit 1; }
+  if grep -E 'json lacks ' <<< "$out"; then echo "   Message catalogs: a shipped language has gaps"; exit 1; fi
+  sed -i '/"app.language"/d' "$messages/de.json"
+  sed -i 's/^{$/&\n\t"app.no-source-names-this": "Unused",/' "$messages/en.json"
+  out=$(build) || { echo "   Message catalogs: a gap or an unused code must not fail the build:"; echo "$out"; exit 1; }
+  want 'messages/de\.json lacks (.*, )?app\.language(, .*)?: shown in English' "$out"
+  want 'messages/en\.json: no TypeScript or Java source names .*app\.no-source-names-this' "$out"
+  git checkout -q -- "$messages"
+)
+
 # run_state <state or part> <results file>: generate, run the steps, then the planted cases
 # (a part's share of them); one "passed|failed|skipped <name>" line per result.
 run_state() {
@@ -205,6 +226,11 @@ run_state() {
   if [[ ${o[*]-} == --openapi ]]; then
     echo "== $full: bin/openapi-breaking with a fake oasdiff"
     if check_openapi_breaking "$dir"; then echo "passed $full/openapi-breaking" >> "$results"; else echo "failed $full/openapi-breaking" >> "$results"; fi
+  fi
+
+  if [[ -d $dir/inbound-http-json-vm ]]; then
+    echo "== $full: Message catalogs"
+    if check_catalogs "$dir"; then echo "passed $full/message-catalogs" >> "$results"; else echo "failed $full/message-catalogs" >> "$results"; fi
   fi
 
   for case in "$root/src/test/resources/verify-fails/$state"/*/; do

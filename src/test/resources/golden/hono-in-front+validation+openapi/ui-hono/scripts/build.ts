@@ -1,19 +1,24 @@
 import {createHash} from "node:crypto";
-import {readdirSync, readFileSync, rmSync} from "node:fs";
+import {mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {join, relative} from "node:path";
 import * as esbuild from "esbuild";
-import {browserBundle, copyStatic, root} from "./bundles";
+import {browserBundle, copyStatic, messageCatalogs, root} from "./bundles";
 
 /*
- * The production build (npm run build, run by Maven): dist/assets/ (htmx, Bulma, the browser bundle) and
- * dist/server.mjs, the Front server bundled with its dependencies, so `node dist/server.mjs` needs no node_modules.
+ * The production build (npm run build, run by Maven): dist/assets/ (htmx, Bulma, the browser bundle),
+ * dist/i18n/<tag>.json (the Message catalogs) and dist/server.mjs, the Front server bundled with its dependencies, so
+ * `node dist/server.mjs` needs no node_modules.
  *
  * The asset version comes from Maven (ASSET_VERSION = ${project.version}). A SNAPSHOT changes without a version
  * change, so a hash of the assets is appended to it: the URLs change whenever the content does.
  */
 const dist = join(root, "dist");
 const assetsDir = join(dist, "assets");
+const i18nDir = join(dist, "i18n");
+const catalogs = messageCatalogs();
 rmSync(dist, {recursive: true, force: true});
+mkdirSync(i18nDir, {recursive: true});
+for (const [tag, catalog] of catalogs) writeFileSync(join(i18nDir, `${tag}.json`), JSON.stringify(catalog));
 copyStatic(assetsDir);
 await esbuild.build(browserBundle(join(assetsDir, "js/front.js")));
 
@@ -27,11 +32,14 @@ await esbuild.build({
 	format: "esm",
 	target: "node22",
 	outfile: join(dist, "server.mjs"),
-	define: {__ASSET_VERSION__: JSON.stringify(version)},
+	define: {
+		__ASSET_VERSION__: JSON.stringify(version),
+		__I18N_TAGS__: JSON.stringify([...catalogs.keys()]),
+	},
 	sourcemap: true,
 	logLevel: "warning",
 });
-console.log(`ui-hono built: dist/server.mjs and dist/assets/, asset version ${version}`);
+console.log(`ui-hono built: dist/server.mjs, dist/i18n/ and dist/assets/, asset version ${version}`);
 
 function hashOf(dir: string): string {
 	const hash = createHash("sha256");

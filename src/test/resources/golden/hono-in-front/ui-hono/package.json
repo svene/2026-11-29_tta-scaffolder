@@ -10,7 +10,7 @@
     "build": "tsx scripts/build.ts",
     "test": "tsx --test test/*.test.ts",
     "start": "node dist/server.mjs",
-    "dev": "tsx watch --clear-screen=false --include ../inbound-http-json-vm/src/main/java src/dev.ts"
+    "dev": "tsx watch --clear-screen=false --include ../inbound-http-json-vm/src/main/java --include ../inbound-http-json-vm/src/main/messages src/dev.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

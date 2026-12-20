@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/messages/de.json
+-	"app.language": "Sprache",
++	"app.language": "Sprache {$sprache}",

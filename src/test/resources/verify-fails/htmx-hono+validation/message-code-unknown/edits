@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/src/main/messages/de.json
+-	"app.language": "Sprache",
++	"app.langauge": "Sprache",
++	"jakarta.validation.constraints.NotBlank.message": "Bitte ausfüllen",

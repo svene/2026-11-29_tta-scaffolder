@@ -22,6 +22,7 @@
          type-checked (tsc noEmit) and bundled (esbuild), so a mismatch breaks mvn verify. -->
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
   </properties>
 
   <dependencies>
@@ -156,6 +157,40 @@
             <configuration>
               <apisToGenerate>Pages</apisToGenerate>
               <apiPackage>org.acme.shop.cross.htmlrender.app</apiPackage>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <!-- The Message codes of en.json, each with its message's parameters -> message-codes.ts. In generate-sources
+               and declared before the frontend plugin, so it runs before typecheck. -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${project.basedir}/src/main/java/org/acme/shop/cross/htmlrender/generated/types/message-codes.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
             </configuration>
           </execution>
         </executions>
