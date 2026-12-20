@@ -2,6 +2,7 @@ package org.acme.shop.cross.contract;
 
 import org.acme.shop.cross.htmlrender.app.UiEventName;
 import io.github.svene.tta.http.ProblemDetail;
+import io.github.svene.tta.validation.MessageCode;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -50,8 +51,11 @@ class WireTypeStructureTest {
     private static final Path SPEC = Path.of("src/main/openapi/" + MODULE + ".yaml");
     private static final Path CLASSES = Path.of("target/classes");
 
-    /** Wire types this module answers but another module compiles: the problem details of tta-http. */
-    private static final List<Class<?>> SHARED_WIRE_TYPES = List.of(ProblemDetail.class);
+    /**
+     * Wire types this module answers but another module compiles: the problem details of tta-http and the Message codes
+     * of tta-validation, which a form's view model carries.
+     */
+    private static final List<Class<?>> SHARED_WIRE_TYPES = List.of(ProblemDetail.class, MessageCode.class);
 
     /** Records of the feature and cross slices that are not Wire types, by their joined name. */
     private static final Set<String> NOT_WIRE_TYPES = Set.of();

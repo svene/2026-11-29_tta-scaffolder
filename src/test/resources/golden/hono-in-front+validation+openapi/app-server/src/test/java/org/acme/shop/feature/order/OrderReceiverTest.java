@@ -8,6 +8,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -109,7 +111,9 @@ class OrderReceiverTest {
             .contentType("application/problem+json")
             .body("type", is("https://example.org/problems/invalid-input"))
             .body("errors.pointer", contains("#/item", "#/quantity"))
-            .body("errors.detail", contains("must not be blank", "must be a number"));
+            .body("errors.detail", contains("must not be blank", "must be a number"))
+            .body("errors.code", contains("jakarta.validation.constraints.NotBlank.message",
+                "org.acme.shop.Number.message"));
         assertThat(orderHandler.orders(table)).isEmpty();
     }
 
@@ -121,7 +125,9 @@ class OrderReceiverTest {
             .then().statusCode(400)
             .contentType("application/problem+json")
             .body("errors.pointer", contains("#/quantity"))
-            .body("errors.detail", contains("must be greater than 0"));
+            .body("errors.detail", contains("must be greater than 0"))
+            .body("errors.code", contains("jakarta.validation.constraints.Positive.message"))
+            .body("errors.params", contains(Map.of()));
     }
 
     @Test

@@ -80,6 +80,20 @@ class OrderUiTest {
 			.body("vm.constraints.quantity", equalTo(Map.of("type", "number", "inputmode", "numeric", "step", "1", "min", "1")));
 	}
 
+	/** The code is that of the constraint, here {@code @Positive}, which {@code min="1"} alone does not tell. */
+	@Test
+	void formRouteAnswersTheMessageCodeOfEachValidityState() {
+		given().accept(ContentType.JSON)
+			.when().get("/uiroute/OrderForm?id=2")
+			.then().statusCode(200)
+			.body("vm.messages.item", equalTo(Map.of(
+				"valueMissing", Map.of("code", "jakarta.validation.constraints.NotBlank.message", "params", Map.of()))))
+			.body("vm.messages.quantity.rangeUnderflow", equalTo(
+				Map.of("code", "jakarta.validation.constraints.Positive.message", "params", Map.of())))
+			.body("vm.messages.quantity.badInput.code", equalTo("org.acme.shop.Number.message"))
+			.body("vm.messages.quantity.stepMismatch.code", equalTo("org.acme.shop.Number.message"));
+	}
+
 	@Test
 	void kitchenPageIsAnEnvelope() {
 		given().accept(ContentType.JSON)
@@ -110,7 +124,9 @@ class OrderUiTest {
 			.body("type", equalTo(INVALID_INPUT))
 			.body("status", equalTo(400))
 			.body("errors.pointer", contains("#/item", "#/quantity"))
-			.body("errors.detail", contains("must not be blank", "must be a number"));
+			.body("errors.detail", contains("must not be blank", "must be a number"))
+			.body("errors.code", contains("jakarta.validation.constraints.NotBlank.message",
+				"org.acme.shop.Number.message"));
 	}
 
 	@Test

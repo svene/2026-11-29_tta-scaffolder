@@ -27,6 +27,8 @@ public final class Model {
         m.put("dnsName", dnsName(c.artifactId()));
         m.put("package", c.pkg());
         m.put("pkgPath", c.pkg().replace('.', '/'));
+        // with its braces: a template cannot write them, "{" before "{{package}}" would be a triple mustache
+        m.put("numberMessage", "{" + c.pkg() + ".Number.message}");
         m.put("triptych", layers.contains(Step.TRIPTYCH));
         m.put("kafka", layers.contains(Step.KAFKA));
         m.put("avro", layers.contains(Step.AVRO));

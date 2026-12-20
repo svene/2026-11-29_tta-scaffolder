@@ -591,3 +591,10 @@ components:
       properties:
         detail: {type: string}
         pointer: {type: string}
+        code:
+          description: The Message code, the constraint's message key; absent if the message has none.
+          type: string
+        params:
+          description: The Message code's parameters, typed and never formatted; absent without a code.
+          type: object
+          additionalProperties: true
