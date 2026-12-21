@@ -2,7 +2,7 @@ import {html} from "hono/html";
 import {KitchenOrdersVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
-import {formatNumber} from "../../cross/htmlrender/infra/i18n";
+import {formatNumber, t} from "../../cross/htmlrender/infra/i18n";
 import {statusText} from "./order-texts";
 
 /**
@@ -27,14 +27,14 @@ export const KitchenOrders = (vm: KitchenOrdersVM): HtmlResult => html`
 		${vm.items.length
 			? html`
 				<table class="table is-fullwidth is-striped">
-					<thead><tr><th>Table</th><th>Order</th><th>Status</th></tr></thead>
+					<thead><tr><th>${t("order.kitchen.table")}</th><th>${t("order.kitchen.item")}</th><th>${t("order.kitchen.status")}</th></tr></thead>
 					<tbody>
 						${vm.items.map((line) => html`
-							<tr id="kitchen-order-${line.id}"><td>${formatNumber(line.table)}</td><td>${formatNumber(line.quantity)}× ${line.item}</td><td>${statusText(line.status)}</td></tr>
+							<tr id="kitchen-order-${line.id}"><td>${formatNumber(line.table)}</td><td>${t("order.kitchen.line", {quantity: line.quantity, item: line.item})}</td><td>${statusText(line.status)}</td></tr>
 						`)}
 					</tbody>
 				</table>
 			`
-			: html`<p class="has-text-grey">No orders yet.</p>`}
+			: html`<p class="has-text-grey">${t("order.kitchen.empty")}</p>`}
 	</div>
 `;

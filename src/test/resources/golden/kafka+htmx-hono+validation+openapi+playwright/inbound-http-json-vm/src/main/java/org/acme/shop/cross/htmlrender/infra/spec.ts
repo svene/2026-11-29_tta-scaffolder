@@ -1,4 +1,5 @@
 import type { components, paths } from "../generated/types/api";
+import type { PlainCode } from "./translator";
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Op<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
@@ -55,7 +56,8 @@ export type PageRoute = { [R in UiRouteName]:
   [QueryOf<R>] extends [undefined] ? { name: R } :
   {} extends NonNullable<QueryOf<R>> ? { name: R; query?: NonNullable<QueryOf<R>> } :
   { name: R; query: NonNullable<QueryOf<R>> } }[UiRouteName];
-export type PageEntry = { title: string; routes: PageRoute[] };
+/** One page; its title is a Message code of en.json, so a misspelt one fails the type check. */
+export type PageEntry = { title: PlainCode; routes: PageRoute[] };
 
 /** The URL of a page's Component route; PageRoute has checked its query against the spec. */
 export const pageRouteUrl = ({ name, query }: { name: UiRouteName; query?: object }) =>

@@ -1,3 +1,3 @@
 @@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages.ts
--	"/restaurant": {title: "Restaurant", routes: [{name: "RestaurantPage"}]},
-+	"/restaurant": {title: "Restaurant", routes: [{name: "RestaurantPge"}]},
+-	"/restaurant": {title: "reservation.restaurant.title", routes: [{name: "RestaurantPage"}]},
++	"/restaurant": {title: "reservation.restaurant.title", routes: [{name: "RestaurantPge"}]},

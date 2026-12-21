@@ -1,8 +1,8 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
-import {formatNumber} from "../../cross/htmlrender/infra/i18n";
-import {statusText} from "./order-texts";
+import {t} from "../../cross/htmlrender/infra/i18n";
+import {orderLineText} from "./order-texts";
 
 /**
  * The TableOrderList route: one table's orders, "2× Pasta in the kitchen". Re-fetches itself when an order was placed
@@ -24,7 +24,7 @@ export const TableOrderList = (vm: VmOf<"TableOrderList">): HtmlResult => html`
 		hx-sync="this:queue last"
 	>
 		${vm.items.length
-			? html`<ul>${vm.items.map((line) => html`<li>${formatNumber(line.quantity)}× ${line.item} ${statusText(line.status)}</li>`)}</ul>`
-			: html`<p class="has-text-grey">No orders yet.</p>`}
+			? html`<ul>${vm.items.map((line) => html`<li>${orderLineText(line)}</li>`)}</ul>`
+			: html`<p class="has-text-grey">${t("order.list.empty")}</p>`}
 	</div>
 `;

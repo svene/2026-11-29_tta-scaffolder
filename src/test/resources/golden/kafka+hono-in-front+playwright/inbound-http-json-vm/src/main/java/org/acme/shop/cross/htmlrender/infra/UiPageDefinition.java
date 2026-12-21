@@ -15,7 +15,10 @@ public interface UiPageDefinition {
     /** The Page URL: a plain path, starting with {@code /}, never under {@code /uiroute/} or {@code /assets/}. */
     String path();
 
-    /** The page's title: the shell's {@code <title>} and the text of its menu entry. */
+    /**
+     * The page's title, a Message code of {@code en.json} without parameters, {@code "reservation.tables.title"}: the
+     * Front server translates it into the shell's {@code <title>} and the text of its menu entry, per request.
+     */
     String title();
 
     /** The component routes whose envelopes make up the page, in order. */

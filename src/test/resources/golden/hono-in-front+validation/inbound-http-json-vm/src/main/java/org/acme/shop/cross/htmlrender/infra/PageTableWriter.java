@@ -13,7 +13,8 @@ import java.util.stream.Collectors;
  * implementing {@link UiPageDefinition} and the output file.
  * <p>
  * The table is {@code as const}, so ui-hono's {@code satisfies Record<UiPage, PageEntry>} checks every route name
- * against the {@code UiRouteName} union and every key against the {@code UiPage} union.
+ * against the {@code UiRouteName} union, every key against the {@code UiPage} union, and every title, a Message code,
+ * against the codes of {@code en.json} ({@code generated/types/message-codes.ts}).
  */
 public final class PageTableWriter {
 

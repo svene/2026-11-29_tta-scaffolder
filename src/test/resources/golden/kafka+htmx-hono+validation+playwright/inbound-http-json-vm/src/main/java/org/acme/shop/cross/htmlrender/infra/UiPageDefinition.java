@@ -15,7 +15,10 @@ public interface UiPageDefinition {
     /** The Page URL: a plain path, starting with {@code /}, never one of Quarkus's own ({@link PageTableCheck}). */
     String path();
 
-    /** The page's title, as the Menu names it. */
+    /**
+     * The page's title, a Message code of {@code en.json} without parameters, {@code "reservation.tables.title"}: the
+     * browser translates it into the Menu entry and the document title.
+     */
     String title();
 
     /** The component routes whose envelopes make up the page, in order. */
