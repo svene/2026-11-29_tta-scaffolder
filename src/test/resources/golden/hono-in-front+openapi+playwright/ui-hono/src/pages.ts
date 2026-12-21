@@ -1,6 +1,9 @@
 import {pages, type PageEntry} from "./inbound";
 
-/** One row of the Page table: a Page URL, its title, and the component routes whose envelopes make up the page. */
+/**
+ * One row of the Page table: a Page URL, its title (a Message code, translated per request), and the component routes
+ * whose envelopes make up the page.
+ */
 export type Page = PageEntry & {path: string};
 
 /**

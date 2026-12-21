@@ -28,10 +28,16 @@ public interface UiPageDefinition {
     String path();
 
 {{#honoInFront}}
-    /** The page's title: the shell's {@code <title>} and the text of its menu entry. */
+    /**
+     * The page's title, a Message code of {@code en.json} without parameters, {@code "reservation.tables.title"}: the
+     * Front server translates it into the shell's {@code <title>} and the text of its menu entry, per request.
+     */
 {{/honoInFront}}
 {{#htmxHono}}
-    /** The page's title, as the Menu names it. */
+    /**
+     * The page's title, a Message code of {@code en.json} without parameters, {@code "reservation.tables.title"}: the
+     * browser translates it into the Menu entry and the document title.
+     */
 {{/htmxHono}}
     String title();
 

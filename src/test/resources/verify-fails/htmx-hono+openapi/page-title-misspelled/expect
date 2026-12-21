@@ -1,0 +1,3 @@
+# a Page title is a Message code: a misspelt one is no code of en.json, and tsc rejects the Page table.
+TS2(322|820)
+order\.kitchen\.titel

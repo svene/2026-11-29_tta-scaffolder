@@ -47,7 +47,7 @@ export function shell(options: ShellOptions): string {
 		</div>
 		<div class="navbar-menu is-active">
 			<div class="navbar-start">
-				${options.pages.map((page) => html`<a class="navbar-item" href="${page.path}">${page.title}</a>`)}
+				${options.pages.map((page) => html`<a class="navbar-item" href="${page.path}">${t(page.title)}</a>`)}
 			</div>
 			<div class="navbar-end">
 				<div id="language" class="navbar-item">${languageSwitcher()}</div>
@@ -84,7 +84,7 @@ function languageSwitcher() {
  * fragment and sets document.title, so the title follows navigation and history.
  */
 export function pageTitle(page: PageEntry | undefined): string {
-	return page ? `${page.title} - ${t("app.name")}` : t("app.name");
+	return page ? `${t(page.title)} - ${t("app.name")}` : t("app.name");
 }
 
 /** A page's fragment answer: its <title>, then the fragment. */

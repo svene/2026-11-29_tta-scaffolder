@@ -1,6 +1,7 @@
 import {html} from "hono/html";
 import {OccupiedTablesVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {t} from "../../cross/htmlrender/infra/i18n";
 import {eventName, nameIdUrl, nameUrl, reservationApi} from "../../cross/htmlrender/app/api";
 import {tableText} from "./reservation-texts";
 
@@ -37,12 +38,12 @@ export const OccupiedTables = (vm: OccupiedTablesVM): HtmlResult => html`
 							</div>
 							<form hx-post="${reservationApi.leave(table.number)}" hx-swap="none">
 								<p class="help is-danger" data-form-problems></p>
-								<button type="submit" class="button is-light">Guests leave</button>
+								<button type="submit" class="button is-light">${t("reservation.occupied.leave")}</button>
 							</form>
 						</div>
 					</div>
 				</div>
 			`)
-			: html`<p class="has-text-grey">No table is occupied.</p>`}
+			: html`<p class="has-text-grey">${t("reservation.occupied.empty")}</p>`}
 	</div>
 `;

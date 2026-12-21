@@ -1,15 +1,18 @@
 {{^openapi}}
-import {uiPages, type UiPage, type UiRouteName} from "./inbound";
+import {uiPages, type PlainCode, type UiPage, type UiRouteName} from "./inbound";
 {{/openapi}}
 {{#openapi}}
 import {pages, type PageEntry} from "./inbound";
 {{/openapi}}
 
-/** One row of the Page table: a Page URL, its title, and the component routes whose envelopes make up the page. */
+/**
+ * One row of the Page table: a Page URL, its title (a Message code, translated per request), and the component routes
+ * whose envelopes make up the page.
+ */
 {{^openapi}}
 export type PageEntry = {
 	path: string;
-	title: string;
+	title: PlainCode;
 	routes: readonly {name: UiRouteName; query?: string}[];
 };
 {{/openapi}}
@@ -20,7 +23,8 @@ export type Page = PageEntry & {path: string};
 /**
 {{^openapi}}
  * The Page table, generated from the Java UiPage enum. `satisfies` checks it against the UiPage and UiRouteName unions,
- * so a page or a route renamed in Java breaks `tsc --noEmit` here. No Page URL or route name is written in ui-hono.
+ * and the title against the Message codes, so a page or a route renamed in Java, or a misspelt title, breaks
+ * `tsc --noEmit` here. No Page URL or route name is written in ui-hono.
 {{/openapi}}
 {{#openapi}}
  * The Page table of inbound-http-json-vm (app/pages.ts), typed there against the spec, as a list. No Page URL or route

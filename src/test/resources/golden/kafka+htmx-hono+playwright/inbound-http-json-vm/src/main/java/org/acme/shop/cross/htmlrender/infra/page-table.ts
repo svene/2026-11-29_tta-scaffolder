@@ -1,10 +1,14 @@
 import {failed} from "./hx-hono";
 import {catalogLoaded, chooseLanguage, isCatalogLoaded, languageName, offered, shownLanguage, t} from "./i18n";
+import type {PlainCode} from "./translator";
 
 declare const htmx: any;
 
-/** One page as the browser needs it: its Page URL, its title, and the URLs of its Component routes, in order. */
-export type PageTableEntry = {path: string; title: string; urls: readonly string[]};
+/**
+ * One page as the browser needs it: its Page URL, its title (a Message code, translated when shown), and the URLs of
+ * its Component routes, in order.
+ */
+export type PageTableEntry = {path: string; title: PlainCode; urls: readonly string[]};
 
 /**
  * Registers the `page-table` htmx 4 extension, which fills the shell (index.html) from the Page table: the Menu
@@ -30,7 +34,7 @@ export function registerPageTableExtension(pages: readonly PageTableEntry[]): vo
 	const setTitle = () => {
 		if (!isCatalogLoaded()) return;
 		const page = currentPage();
-		document.title = page ? `${page.title} - ${t("app.name")}` : t("app.name");
+		document.title = page ? `${t(page.title)} - ${t("app.name")}` : t("app.name");
 	};
 	const fillNavbar = (navbar: Element, menu: Element) => {
 		menu.append(...pages.map(menuLink));
@@ -81,7 +85,7 @@ function menuLink(page: PageTableEntry): Element {
 	const link = document.createElement("a");
 	link.className = "navbar-item";
 	link.href = page.path;
-	link.textContent = page.title;
+	link.textContent = t(page.title);
 	return link;
 }
 

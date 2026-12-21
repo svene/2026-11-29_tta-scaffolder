@@ -360,15 +360,17 @@ describe("the User's language", () => {
 		assert.equal(await lang({"Accept-Language": "*"}), "en");
 	});
 
-	test("is the language of the title, the app's name and the switcher", async () => {
+	test("is the language of the title, the menu, the app's name and the switcher", async () => {
 		const body = await (await get(page.path, {"Accept-Language": "de"})).text();
-		assert.match(body, /<title>[^<]* - de app\.name<\/title>/);
+		// A page's title is a Message code, translated per request.
+		assert.ok(body.includes(`<title>de ${page.title} - de app.name</title>`), body);
+		for (const p of pageList) assert.ok(body.includes(`href="${p.path}">de ${p.title}</a>`), p.path);
 		assert.match(body, /<div id="app-name"[^>]*>de app\.name<\/div>/);
 		assert.match(body, /<select aria-label="de app\.language"/);
 		assert.match(body, /<option value="en" >English<\/option>/);
 		assert.match(body, /<option value="de" selected>Deutsch<\/option>/);
 		const fragment = await (await get(page.path, {"Accept-Language": "de", "HX-Request": "true"})).text();
-		assert.match(fragment, /^<title>[^<]* - de app\.name<\/title>/);
+		assert.ok(fragment.startsWith(`<title>de ${page.title} - de app.name</title>`), fragment);
 	});
 
 	test("the shell carries the texts the browser bundle shows, escaped", async () => {

@@ -2,6 +2,7 @@ import {html} from "hono/html";
 import {ReservationFormVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {attrs} from "../../cross/htmlrender/infra/attrs";
+import {t} from "../../cross/htmlrender/infra/i18n";
 import {eventName, reservationApi, nameUrl} from "../../cross/htmlrender/app/api";
 
 /**
@@ -22,13 +23,13 @@ export const ReservationForm = (vm: ReservationFormVM): HtmlResult => html`
 	>
 		<form hx-post="${reservationApi.request()}" hx-swap="none">
 			<div class="field">
-				<label class="label" for="reservation-name">Name</label>
+				<label class="label" for="reservation-name">${t("reservation.form.name")}</label>
 				<div class="control">
 					<input id="reservation-name" class="input" name="name" ${attrs(vm.constraints.name)}>
 				</div>
 			</div>
 			<div class="field">
-				<label class="label" for="reservation-persons">Persons</label>
+				<label class="label" for="reservation-persons">${t("reservation.form.persons")}</label>
 				<div class="control">
 					<input id="reservation-persons" class="input" name="persons" ${attrs(vm.constraints.persons)}>
 				</div>
@@ -36,7 +37,7 @@ export const ReservationForm = (vm: ReservationFormVM): HtmlResult => html`
 			<p class="help is-danger" data-form-problems></p>
 			<div class="field">
 				<div class="control">
-					<button type="submit" class="button is-primary">Reserve table</button>
+					<button type="submit" class="button is-primary">${t("reservation.form.submit")}</button>
 				</div>
 			</div>
 		</form>

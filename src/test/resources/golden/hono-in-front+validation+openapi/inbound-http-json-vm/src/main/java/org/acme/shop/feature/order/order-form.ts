@@ -1,6 +1,7 @@
 import {html} from "hono/html";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {attrs} from "../../cross/htmlrender/infra/attrs";
+import {t} from "../../cross/htmlrender/infra/i18n";
 import {action, eventName, field, nameUrl, VmOf} from "../../cross/htmlrender/infra/spec";
 
 /**
@@ -22,18 +23,18 @@ export const OrderForm = (vm: VmOf<"OrderForm">): HtmlResult => html`
 		<form hx-post="${action.post("/tables/{number}/orders", {number: vm.table})}" hx-swap="none">
 			<div class="field is-grouped">
 				<div class="control is-expanded">
-					<label class="label" for="order-item-${vm.table}">Meal or beverage</label>
+					<label class="label" for="order-item-${vm.table}">${t("order.form.item")}</label>
 					<input id="order-item-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "item")}" ${attrs(vm.constraints.item)}>
 				</div>
 				<div class="control">
-					<label class="label" for="order-quantity-${vm.table}">Quantity</label>
+					<label class="label" for="order-quantity-${vm.table}">${t("order.form.quantity")}</label>
 					<input id="order-quantity-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "quantity")}" ${attrs(vm.constraints.quantity)}>
 				</div>
 			</div>
 			<p class="help is-danger" data-form-problems></p>
 			<div class="field">
 				<div class="control">
-					<button type="submit" class="button is-primary">Send to kitchen</button>
+					<button type="submit" class="button is-primary">${t("order.form.submit")}</button>
 				</div>
 			</div>
 		</form>

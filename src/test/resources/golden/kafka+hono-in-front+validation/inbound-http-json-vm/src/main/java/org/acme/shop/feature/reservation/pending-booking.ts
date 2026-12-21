@@ -2,7 +2,7 @@ import {html} from "hono/html";
 import {PendingBookingVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
 import {eventName, nameIdUrl, nameUrl} from "../../cross/htmlrender/app/api";
-import {formatNumber} from "../../cross/htmlrender/infra/i18n";
+import {t} from "../../cross/htmlrender/infra/i18n";
 import {guestsText} from "./reservation-texts";
 
 /**
@@ -26,7 +26,7 @@ export const PendingBooking = (vm: PendingBookingVM): HtmlResult => {
 					hx-trigger="every 2s, ${eventName("ReservationConfirmed")}[detail.id=='${vm.id}'] from:body"
 					hx-swap="outerMorph"
 					hx-sync="this:queue last"
-				>Waiting: ${guestsText(vm.name, vm.persons)}, waiting ${formatNumber(vm.waitingSeconds)} s</p>
+				>${t("reservation.pending.waiting", {guests: guestsText(vm.name, vm.persons), seconds: vm.waitingSeconds})}</p>
 			`;
 		case "confirmed":
 			return html`
@@ -42,7 +42,7 @@ export const PendingBooking = (vm: PendingBookingVM): HtmlResult => {
 			`;
 		default:
 			return html`
-				<p id="pending-booking-${vm.id}" class="notification is-warning" data-booking-state="declined">No table free for ${formatNumber(vm.persons)}</p>
+				<p id="pending-booking-${vm.id}" class="notification is-warning" data-booking-state="declined">${t("reservation.pending.declined", {persons: vm.persons})}</p>
 			`;
 	}
 };

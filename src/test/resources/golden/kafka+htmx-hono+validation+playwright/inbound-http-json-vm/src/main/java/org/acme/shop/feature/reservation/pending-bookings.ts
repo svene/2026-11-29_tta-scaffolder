@@ -1,6 +1,7 @@
 import {html} from "hono/html";
 import {PendingBookingsVM} from "../../cross/htmlrender/generated/types/vm-types";
 import {HtmlResult} from "../../cross/htmlrender/infra/route-types";
+import {t} from "../../cross/htmlrender/infra/i18n";
 import {eventName, nameUrl} from "../../cross/htmlrender/app/api";
 import {PendingBooking} from "./pending-booking";
 
@@ -23,6 +24,6 @@ export const PendingBookings = (vm: PendingBookingsVM): HtmlResult => html`
 	>
 		${vm.items.length
 			? vm.items.map((item) => PendingBooking(item))
-			: html`<p class="has-text-grey">No requests waiting.</p>`}
+			: html`<p class="has-text-grey">${t("reservation.pending.empty")}</p>`}
 	</div>
 `;

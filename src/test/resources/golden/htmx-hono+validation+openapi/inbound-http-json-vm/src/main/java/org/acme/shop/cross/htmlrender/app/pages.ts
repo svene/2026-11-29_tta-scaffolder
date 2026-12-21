@@ -7,16 +7,16 @@ import type {PageEntry, PagePath, RedirectTarget} from "../infra/spec";
  * (`GET` page, `POST` Action).
  *
  * Typed against the spec (infra/spec.ts): a Page URL of the spec without its entry, an entry that is no Page URL of the
- * spec, a page naming an unknown route, a route without its required query or with an unknown query parameter, and a
- * Page URL an Action redirects to (an `HX-Redirect` enum) without its page each fail the type check. Two pages with
- * the same path are a duplicate key, also a type error.
+ * spec, a page naming an unknown route, a route without its required query or with an unknown query parameter, a title
+ * that is no Message code of en.json, and a Page URL an Action redirects to (an `HX-Redirect` enum) without its page
+ * each fail the type check. Two pages with the same path are a duplicate key, also a type error.
  *
  * The first entry is the default page: `/` answers a redirect to it. The entries are also the Menu, in this order.
  */
 export const pages = {
-	"/restaurant": {title: "Restaurant", routes: [{name: "RestaurantPage"}]},
-	"/tables": {title: "Tables", routes: [{name: "TablesPage"}]},
-	"/kitchen": {title: "Kitchen", routes: [{name: "KitchenPage"}]},
+	"/restaurant": {title: "reservation.restaurant.title", routes: [{name: "RestaurantPage"}]},
+	"/tables": {title: "reservation.tables.title", routes: [{name: "TablesPage"}]},
+	"/kitchen": {title: "order.kitchen.title", routes: [{name: "KitchenPage"}]},
 } satisfies Record<PagePath, PageEntry> & Record<Exclude<RedirectTarget, PagePath>, never>;
 
 export type PageUrl = keyof typeof pages;

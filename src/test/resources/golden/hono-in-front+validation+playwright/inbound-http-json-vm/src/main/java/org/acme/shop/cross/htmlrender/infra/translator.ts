@@ -17,6 +17,9 @@ export interface Translator {
 /** A message without parameters takes none, one with parameters needs them. */
 export type ParamsOf<C extends MessageCode> = {} extends MessageParams[C] ? [] : [MessageParams[C]];
 
+/** A Message code whose message takes no parameters, as a Page title is: `t(title)` needs nothing else. */
+export type PlainCode = {[C in MessageCode]: {} extends MessageParams[C] ? C : never}[MessageCode];
+
 /**
  * Translates with one Message catalog.
  *
