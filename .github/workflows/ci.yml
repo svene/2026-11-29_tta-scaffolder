@@ -138,6 +138,10 @@ jobs:
           - validation+openapi
           - kafka+validation+openapi
           - hono-in-front
+          - hono-behind
+          - kafka+hono-behind
+          - hono-behind+validation
+          - kafka+hono-behind+validation
           - hono-in-front+playwright
           - kafka+hono-in-front+playwright
           - hono-in-front+validation+playwright

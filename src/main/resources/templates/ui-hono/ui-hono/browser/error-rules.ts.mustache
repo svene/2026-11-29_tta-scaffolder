@@ -4,7 +4,7 @@ declare const htmx: any;
 
 /**
  * Registers the `front-errors` htmx 4 extension: what the browser does with an answer that is not a fragment to swap.
- * The Front server renders every fragment, so this is all that is left of the htmx + Hono extension.
+ * The {{honoServer}} renders every fragment, so this is all that is left of the htmx + Hono extension.
  *
  * - 401: neither swapped nor pushed; the browser loads the requested URL as a full page (a GET of a Page URL), else
  *   reloads the current page, so the server's answer to an unauthenticated full page (a login redirect, say) applies.

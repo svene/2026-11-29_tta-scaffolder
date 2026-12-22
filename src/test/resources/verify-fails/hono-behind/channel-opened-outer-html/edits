@@ -1,0 +1,4 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/pending-bookings.ts
+ 		hx-trigger="${eventName("ReservationAccepted")} from:body, ${eventName("ChannelOpened")} from:body"
+-		hx-swap="outerMorph"
++		hx-swap="outerHTML"

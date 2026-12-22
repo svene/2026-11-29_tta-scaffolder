@@ -26,7 +26,7 @@ class QuarkusConventionsTest {
 	 * Every module except app-server must be a bean archive, or Quarkus silently skips its CDI beans. A
 	 * {@code META-INF/beans.xml} does that whether Maven or an IDE compiled the module (a {@code jandex.idx} only
 	 * a Maven build writes). Reads the module list from the parent pom, so a module added later is covered too.
-	 * A module of packaging {@code pom} (ui-hono, the Node Front server) has no Java and is skipped.
+	 * A module of packaging {@code pom} (ui-hono, Hono on Node) has no Java and is skipped.
 	 */
 	@Test
 	void every_module_is_a_bean_archive() throws IOException {

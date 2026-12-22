@@ -17,14 +17,14 @@
 {{#htmxHono}}
   <description>Inbound adapter: the shell on every Page URL and {route, vm} JSON envelopes for the htmx frontend, whose Hono templates render them in the browser.</description>
 {{/htmxHono}}
-{{#honoInFront}}
+{{#uiHono}}
 {{^openapi}}
-  <description>Inbound adapter: {route, vm} JSON envelopes and the Page table, which the Front server (ui-hono) renders with the Hono templates kept here.</description>
+  <description>Inbound adapter: {route, vm} JSON envelopes and the Page table, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
 {{/openapi}}
 {{#openapi}}
-  <description>Inbound adapter: {route, vm} JSON envelopes, which the Front server (ui-hono) renders with the Hono templates kept here.</description>
+  <description>Inbound adapter: {route, vm} JSON envelopes, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
 {{/openapi}}
-{{/honoInFront}}
+{{/uiHono}}
 
   <properties>
 {{^openapi}}
@@ -40,9 +40,9 @@
 {{#htmxHono}}
          type-checked (tsc noEmit) and bundled (esbuild), so a mismatch breaks mvn verify. -->
 {{/htmxHono}}
-{{#honoInFront}}
+{{#uiHono}}
          type-checked (tsc noEmit) here and bundled by ui-hono, so a mismatch breaks mvn verify. -->
-{{/honoInFront}}
+{{/uiHono}}
 {{/openapi}}
     <!-- -DskipTests overrides it -->
     <skipTests>false</skipTests>
@@ -85,13 +85,13 @@
       <artifactId>quarkus-reactive-routes</artifactId>
     </dependency>
 {{/htmxHono}}
-{{#honoInFront}}
-    <!-- UiEventsSSE (/ui-events); the Front server passes the stream through -->
+{{#uiHono}}
+    <!-- UiEventsSSE (/ui-events){{#honoInFront}}; the Front server passes the stream through{{/honoInFront}} -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-reactive-routes</artifactId>
     </dependency>
-{{/honoInFront}}
+{{/uiHono}}
 {{^openapi}}
     <!-- Unit tests for logic beyond translation (UiRouteReceiverUnitTest): plain JUnit, no Quarkus boot.
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
@@ -172,9 +172,9 @@
         </executions>
       </plugin>
 
-{{#honoInFront}}
+{{#uiHono}}
       <!-- (c) The Page table: UiPage's paths, titles and routes -> ui-pages.ts, which ui-hono checks with satisfies.
-{{/honoInFront}}
+{{/uiHono}}
 {{#htmxHono}}
       <!-- (c) The Page table: UiPage's paths, titles and routes -> ui-pages.ts, which app/pages.ts checks with satisfies.
 {{/htmxHono}}

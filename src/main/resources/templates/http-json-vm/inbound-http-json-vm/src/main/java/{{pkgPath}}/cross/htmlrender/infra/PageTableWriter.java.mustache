@@ -13,9 +13,9 @@ import java.util.stream.Collectors;
  * written the {@code UiPage} and {@code UiRouteName} unions and before {@code tsc --noEmit}. Arguments: the enum
  * implementing {@link UiPageDefinition} and the output file.
  * <p>
-{{#honoInFront}}
+{{#uiHono}}
  * The table is {@code as const}, so ui-hono's {@code satisfies Record<UiPage, PageEntry>} checks every route name
-{{/honoInFront}}
+{{/uiHono}}
 {{#htmxHono}}
  * The table is {@code as const}, so {@code satisfies Record<UiPage, PageEntry>} in app/pages.ts checks every route name
 {{/htmxHono}}

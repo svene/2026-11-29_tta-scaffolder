@@ -48,7 +48,7 @@ fail the build, so it cannot check that.
 
 ```sh
 bin/matrix                          # the default set
-bin/matrix --all                    # all 45 states, whole
+bin/matrix --all                    # all 49 states, whole
 bin/matrix kafka+validation triptych
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
@@ -71,15 +71,15 @@ run one after another, so the longest state (`htmx-hono`, 24 cases, about 12 min
 which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
-`src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright` and
-`kafka+hono-in-front+validation+openapi+playwright`: 19 states that take about 60% of the time of
-all 45, and every planted case runs. A new planted case for another state adds that state to it.
+`src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright`,
+`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation`: 21 states that
+take about 60% of the time of all 49, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
-every PR and on `main`: 39 jobs, on JDK 25. Two things make it fewer than 45:
+every PR and on `main`: 43 jobs, on JDK 25. Two things make it fewer than 49:
 
 - A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
   Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.
@@ -138,17 +138,17 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
 
 1. Change the literal(s).
    - For npm, regenerate the lock file with `npm install` in that template folder. The
-     `inbound-http-json-vm` `package.json`, shared by `htmx-hono` and `hono-in-front`, is a template
+     `inbound-http-json-vm` `package.json`, shared by the HTML UIs, is a template
      (`package.json.mustache`). Generate a project, run `npm install` in its `inbound-http-json-vm/`,
      and copy the new `package-lock.json` back into
      `src/main/resources/templates/http-json-vm/inbound-http-json-vm/package-lock.json.mustache`.
      That template holds two lock files, `{{^openapi}}…{{/openapi}}{{#openapi}}…{{/openapi}}`,
      since OpenAPI adds openapi-typescript and drops typescript-generator's toolchain: regenerate
      each from a project without and one with `--openapi`. The same goes for
-     `hono-in-front`'s `ui-hono/` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
+     the `ui-hono/` of `hono-in-front` and `hono-behind` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
    - For a vendored file, rename the folder and update every reference to it.
-   - The Node version of `hono-in-front` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in
+   - The Node version of `ui-hono` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in
      `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
 3. Get a green matrix in CI, on the PR.

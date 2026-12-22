@@ -1,0 +1,2 @@
+# an index.html in Quarkus takes / from the default page
+quarkus_serves_no_page_or_asset

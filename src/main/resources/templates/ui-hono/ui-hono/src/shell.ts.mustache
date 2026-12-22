@@ -18,7 +18,7 @@ export type ShellOptions = {
 	page: Page | undefined;
 	pages: readonly Page[];
 {{/openapi}}
-	/** HTML the Front server rendered itself (render() of the page's routes, or an error); never View model data. */
+	/** HTML the {{honoServer}} rendered itself (render() of the page's routes{{#honoInFront}}, or an error{{/honoInFront}}); never View model data. */
 	fragment: string;
 };
 
@@ -48,7 +48,7 @@ export function shell(options: ShellOptions): string {
 	<script src="${assets}/js/front.js"></script>
 </head>
 <body hx-ext="front-errors, form-problems, sse, ui-events">
-	<!-- The push channel (GET /ui-events, passed through to Quarkus): one per document. A boosted click or a history
+	<!-- The push channel (GET /ui-events{{#honoInFront}}, passed through to Quarkus{{/honoInFront}}): one per document. A boosted click or a history
 	     restore swaps the whole body; id and hx-preserve keep this element, and so its stream, across the swap. The
 	     ui-events extension fires each message as a UI event on body and ChannelOpened on every opening. -->
 	<div id="ui-events-channel" hx-sse:connect="/ui-events" hx-ui-events hx-preserve hidden></div>
@@ -112,8 +112,10 @@ export function pageFragment(page: Page, fragment: string): string {
 {{/openapi}}
 	return String(html`<title>${pageTitle(page)}</title>`) + fragment;
 }
+{{#honoInFront}}
 
 /** The Front server's own error HTML. The message is the Front server's, never data from Quarkus. */
 export function errorHtml(message: string): string {
 	return String(html`<div class="notification is-danger" role="alert">${message}</div>`);
 }
+{{/honoInFront}}

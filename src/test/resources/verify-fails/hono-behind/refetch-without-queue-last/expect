@@ -1,0 +1,2 @@
+# a component refetches on a UI event without hx-sync="this:queue last": a burst loses the latest refetch
+refetches on a UI event without hx-sync="this:queue last"
