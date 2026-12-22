@@ -145,7 +145,7 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      That template holds two lock files, `{{^openapi}}…{{/openapi}}{{#openapi}}…{{/openapi}}`,
      since OpenAPI adds openapi-typescript and drops typescript-generator's toolchain: regenerate
      each from a project without and one with `--openapi`. The same goes for
-     `hono-in-front`'s `ui-hono/` (`src/main/resources/templates/hono-in-front/ui-hono/`); keep its
+     `hono-in-front`'s `ui-hono/` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
    - For a vendored file, rename the folder and update every reference to it.
    - The Node version of `hono-in-front` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in

@@ -104,7 +104,7 @@ The Choices match the Setup guide:
 
 ([How are the templates laid out in this repo?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/9), [Kafka reference output](https://github.com/svene/2026-11-29_tta-scaffolder/issues/4))
 
-- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `avro`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`. The two HTML UI steps first render the shared directory `http-json-vm` (`Step.templateDirs()`).
+- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `avro`, `htmx-hono`, `hono-in-front`, `validation`, `openapi`, `playwright`. The two HTML UI steps first render the shared directory `http-json-vm`, and `hono-in-front` then renders `ui-hono`, the part of the Node module `ui-hono` that does not depend on where Hono runs (`Step.templateDirs()`).
   - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
   - Layers only add or replace, never delete. A file that a later step makes obsolete is wrapped in a negated section of that step's Choice instead (the `UiRouteName`, `UiPage` and Page table classes in `{{^openapi}}…{{/openapi}}`: with OpenAPI the spec `inbound-http-json-vm.yaml` takes their place).
 - **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.

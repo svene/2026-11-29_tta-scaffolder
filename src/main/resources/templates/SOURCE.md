@@ -29,10 +29,15 @@ replace the avro layer's plain versions.
 `http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module both HTML
 UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it
 before the UI's own directory, so the `htmx-hono` step renders `http-json-vm` then `htmx-hono`,
-and the `hono-in-front` step `http-json-vm` then `hono-in-front`. Files that only one UI needs
+and the `hono-in-front` step `http-json-vm`, `ui-hono`, then `hono-in-front`. Files that only one UI needs
 are gated with `{{#htmxHono}}` or `{{#honoInFront}}`. `infra/i18n.ts` has the same exports for the
-templates in both, but each UI its own version, in its own directory.
-The htmx-hono files in it came from the `htmx-hono` skill like the rest of that layer.
+templates in both, but each UI its own version, in its own directory (Hono in front's is in `ui-hono`).
+The htmx-hono files in `http-json-vm` came from the `htmx-hono` skill like the rest of that layer.
+
+`ui-hono` is a template directory too, not a step: the Node module `ui-hono` without its server, for every
+UI whose HTML is rendered by Hono on Node (browser code, static files, shell, build, `infra/i18n.ts`, the
+Dockerfiles). `hono-in-front` holds what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts`,
+`server.test.ts`, `kubernetes/` and its conventions test. It is split off for Hono behind (issue #98).
 
 With OpenAPI and an HTML UI (`svene/2026-12-06_tta` issue #4 item 5, written by hand from the tta
 prototypes), the spec `inbound-http-json-vm.yaml` replaces the Java route and page enums and the
