@@ -148,7 +148,7 @@ class HonoInFrontConventionsTest {
 	 * spec without a compile error. Checks string literals in ui-hono's src/ and browser/.
 	 */
 	@Test
-	void front_server_names_no_page_or_route() {
+	void ui_hono_names_no_page_or_route() {
 		Set<String> names = new java.util.HashSet<>();
 		PAGE_KEY.matcher(read(PAGE_TABLE)).results().forEach(page -> names.add(page.group(1)));
 		SPEC_ROUTE.matcher(read(SPEC)).results().forEach(route -> {
@@ -431,7 +431,7 @@ class HonoInFrontConventionsTest {
 			.filter(Files::exists)
 			.map(path -> ROOT.relativize(path).toString())
 			.toList();
-		assertTrue(problems.isEmpty(), "Quarkus serves pages or assets the Front server (ui-hono) owns; delete them: "
+		assertTrue(problems.isEmpty(), "Quarkus serves pages or assets that belong to ui-hono; delete them: "
 			+ problems);
 	}
 

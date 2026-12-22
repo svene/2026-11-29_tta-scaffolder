@@ -14,7 +14,12 @@
   <packaging>pom</packaging>
 
   <name>ui-hono</name>
+{{#honoInFront}}
   <description>The Front server: Hono on Node in front of Quarkus. Renders Page URLs and component routes with the templates of inbound-http-json-vm, serves the assets, and passes everything else to Quarkus verbatim.</description>
+{{/honoInFront}}
+{{#honoBehind}}
+  <description>The Render server: Hono on Node behind Quarkus. Renders the envelopes Quarkus sends it with the templates of inbound-http-json-vm, and builds the assets, which Quarkus serves.</description>
+{{/honoBehind}}
 
   <properties>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
@@ -119,7 +124,13 @@
               <arguments>run typecheck</arguments>
             </configuration>
           </execution>
+{{#honoInFront}}
           <!-- dist/server.mjs, dist/i18n/ (the Message catalogs) and dist/assets/, under /assets/<version>/ with the version from here -->
+{{/honoInFront}}
+{{#honoBehind}}
+          <!-- dist/server.mjs, dist/i18n/ (the Message catalogs) and dist/web/, which app-server packages: the assets, under
+               /assets/<version>/ with the version from here -->
+{{/honoBehind}}
           <execution>
             <id>build</id>
             <phase>compile</phase>
@@ -133,7 +144,12 @@
               </environmentVariables>
             </configuration>
           </execution>
+{{#honoInFront}}
           <!-- The Front server against a stub upstream (test/server.test.ts); -DskipTests skips it -->
+{{/honoInFront}}
+{{#honoBehind}}
+          <!-- The Render server without Quarkus (test/server.test.ts); -DskipTests skips it -->
+{{/honoBehind}}
           <execution>
             <id>test</id>
             <phase>test</phase>

@@ -37,6 +37,14 @@ public final class Model {
         m.put("avro", layers.contains(Step.AVRO));
         m.put("htmxHono", layers.contains(Step.HTMX_HONO));
         m.put("honoInFront", layers.contains(Step.HONO_IN_FRONT));
+        boolean honoBehind = layers.contains(Step.HONO_BEHIND);
+        m.put("honoBehind", honoBehind);
+        // Hono on Node renders, in the module ui-hono: Hono in front or Hono behind
+        boolean uiHono = layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_UI_HONO));
+        m.put("uiHono", uiHono);
+        // what ui-hono is called in texts, and the class with its conventions; both empty without it
+        m.put("honoServer", !uiHono ? "" : honoBehind ? "Render server" : "Front server");
+        m.put("honoConventionsTest", !uiHono ? "" : honoBehind ? "HonoBehindConventionsTest" : "HonoInFrontConventionsTest");
         m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));
         m.put("validation", layers.contains(Step.VALIDATION));
         m.put("openapi", layers.contains(Step.OPENAPI));

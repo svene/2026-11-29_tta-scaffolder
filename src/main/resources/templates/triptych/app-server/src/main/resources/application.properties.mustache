@@ -27,6 +27,17 @@ quarkus.http.proxy.trusted-proxies=127.0.0.1
 # the host the browser asked for. To accept your own host names only, set quarkus.http.host-validation.allowed-hosts.
 %prod.quarkus.http.host-validation.require-localhost=false
 {{/honoInFront}}
+{{#honoBehind}}
+
+# Hono behind: Quarkus is the only way in. For a browser it has the Render server (ui-hono) make HTML of its envelopes.
+# The Render server gets no credentials and is for Quarkus only: do not expose its port.
+render-server.url=http://127.0.0.1:3000
+render-server.timeout=2s
+# The texts of problem details in the User's language. Without them a form shows the English detail, so do not wait long.
+render-server.problem-text-timeout=500ms
+# The assets, /assets/<version>/...: a new version is a new URL.
+quarkus.http.static-resources.max-age=365D
+{{/honoBehind}}
 {{#openapi}}
 
 # OpenAPI: each inbound HTTP module serves its committed spec at /openapi/<module>.yaml. Nothing is scanned or

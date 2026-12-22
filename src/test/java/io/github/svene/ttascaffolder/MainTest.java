@@ -19,7 +19,7 @@ class MainTest {
         assertThat(env.run("shop", "--kafka", "--no-htmx-hono")).isEqualTo(2);
         assertThat(env.err()).contains("missing choices", "  --group-id <group-id>",
                 "  --avro | --no-avro", "  --hono-in-front | --no-hono-in-front", "  --validation | --no-validation",
-                "--kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]validation")
+                "--kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]hono-behind --[no-]validation")
                 .doesNotContain("--kafka | --no-kafka", "  --htmx-hono | --no-htmx-hono");
         assertThat(env.cwd.resolve("shop")).doesNotExist();
     }
@@ -47,9 +47,15 @@ class MainTest {
         assertThat(env.run("--java", "25")).isEqualTo(2);
         assertThat(env.run("--no-htmx-hono", "--no-hono-in-front", "--playwright")).isEqualTo(2);
         assertThat(env.run("--htmx-hono", "--hono-in-front")).isEqualTo(2);
+        assertThat(env.run("--hono-in-front", "--hono-behind")).isEqualTo(2);
+        assertThat(env.run("--hono-behind", "--openapi")).isEqualTo(2);
+        assertThat(env.run("--hono-behind", "--playwright")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
         assertThat(env.err()).contains("tta: --playwright needs --htmx-hono or --hono-in-front",
-                "tta: --htmx-hono and --hono-in-front are two HTML UIs", "tta: --group-id");
+                "tta: --htmx-hono and --hono-in-front are HTML UIs that exclude each other",
+                "tta: --hono-in-front and --hono-behind are HTML UIs that exclude each other",
+                "tta: --hono-behind does not work with --openapi yet", "tta: --hono-behind does not work with --playwright yet",
+                "tta: --group-id");
     }
 
     @Test
@@ -77,7 +83,7 @@ class MainTest {
         assertThat(env.run("p", "--choices", "c.properties", "--no-kafka")).as(env.err()).isEqualTo(0);
         assertThat(env.err()).contains("warning", "9.9.9");
         assertThat(Files.readString(env.cwd.resolve("p/.tta-scaffolder.properties")))
-                .contains("kafka=false", "validation=true", "scaffolder-version=0.0.0");
+                .contains("kafka=false", "hono-behind=false", "validation=true", "scaffolder-version=0.0.0");
     }
 
     @Test
@@ -98,7 +104,7 @@ class MainTest {
     void interactive_run_asks_shows_the_confirm_screen_and_n_writes_nothing() {
         TestEnv env = new TestEnv(tmp);
         env.terminal = true;
-        env.stdin = "\norg.acme\n\ny\nn\nn\nn\nn\nn\nn\n";
+        env.stdin = "\norg.acme\n\ny\nn\nn\nn\nn\nn\nn\nn\n";
         assertThat(env.run("shop", "--verify")).isEqualTo(1);
         Path dir = env.cwd.resolve("shop");
         assertThat(env.out()).contains(
@@ -110,7 +116,7 @@ class MainTest {
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
                         + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --kafka --no-avro --no-htmx-hono --no-hono-in-front --no-validation --no-openapi --verify\n"
+                        + " --kafka --no-avro --no-htmx-hono --no-hono-in-front --no-hono-behind --no-validation --no-openapi --verify\n"
                         + "Create this project? (y/n) Nothing written.");
         assertThat(dir).doesNotExist();
     }
@@ -121,7 +127,7 @@ class MainTest {
         env.terminal = true;
         env.stdin = "n\nn\n";
         assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-                "--no-kafka", "--no-htmx-hono", "--no-hono-in-front", "--yes")).as(env.err()).isEqualTo(0);
+                "--no-kafka", "--no-htmx-hono", "--no-hono-in-front", "--no-hono-behind", "--yes")).as(env.err()).isEqualTo(0);
         assertThat(env.out()).contains("Input validation").doesNotContain("Artifact ID", "Create this project");
     }
 

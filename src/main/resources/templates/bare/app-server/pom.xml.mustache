@@ -109,9 +109,29 @@
       <artifactId>inbound-http-json-vm</artifactId>
     </dependency>
 {{/httpJsonVm}}
+{{#honoBehind}}
+    <!-- Build order only: ui-hono builds the assets this module packages (see resources) -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>ui-hono</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+    </dependency>
+{{/honoBehind}}
   </dependencies>
 
   <build>
+{{#honoBehind}}
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- META-INF/resources/assets/<version>/: htmx, Bulma and the browser bundle, served by Quarkus -->
+      <resource>
+        <directory>${project.basedir}/../ui-hono/dist/web</directory>
+      </resource>
+    </resources>
+{{/honoBehind}}
     <plugins>
       <plugin>
         <groupId>${quarkus.platform.group-id}</groupId>

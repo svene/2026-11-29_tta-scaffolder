@@ -7,8 +7,14 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
  * The JSON envelope every {@code /uiroute/*} endpoint returns:
  * {@code {"route":"RestaurantPage","vm":{…}}}.
  * <p>
+{{#htmxHono}}
  * The route name travels with the data, so the browser-side {@code hono} htmx extension (infra/hx-hono.ts) knows which
  * template to run on {@code vm} without an extra header or per-element attribute. No HTML is rendered on the server.
+{{/htmxHono}}
+{{#uiHono}}
+ * The route name travels with the data, so the {{honoServer}} (ui-hono) knows which template to run on {@code vm}
+ * without an extra header. Quarkus renders no HTML itself.
+{{/uiHono}}
  */
 @RegisterForReflection
 public record UiResponse(UiRoute route, Object vm) {

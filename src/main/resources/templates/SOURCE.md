@@ -11,6 +11,7 @@ Imported once, by hand, from the skills repo `svene/2026-11-17_ai-skills` at `ma
 | `avro`       | written by hand from the tta prototype `prototypes/avro-channel` (inbound) and from the issue #24 decision (outbound, which the prototype lacks) | `Add Avro (Apicurio Registry, external-inbound-kafka)` |
 | `htmx-hono`  | `htmx-hono`                                                 | `Add htmx + Hono frontend`         |
 | `hono-in-front` | written by hand from the tta prototype, for `svene/2026-12-06_tta` issue #6 (ADR 0006) | `Add Hono in front (ui-hono Front server)` |
+| `hono-behind` | from the tta prototype `prototype/hono-behind`, for `svene/2026-12-06_tta` issue #88 (ADR 0012) | `Add Hono behind (ui-hono Render server)` |
 | `validation` | `validation` (with `add-infrastructure.sh`)                 | `Apply validation`                 |
 | `openapi`    | written by hand from a prototype, for `svene/2026-12-06_tta` issue #4 (ADR 0004) | `Apply OpenAPI` |
 | `playwright` | `playwright`                                                | `Add Playwright browser tests`     |
@@ -26,18 +27,22 @@ files that exist only with Kafka (`{{#kafka}}…{{/kafka}}`) or the `inbound-htt
 `DeliveryNotificationReceiver` in the validation layer exist only with Avro (`{{#avro}}…{{/avro}}`) and
 replace the avro layer's plain versions.
 
-`http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module both HTML
+`http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module the HTML
 UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it
 before the UI's own directory, so the `htmx-hono` step renders `http-json-vm` then `htmx-hono`,
-and the `hono-in-front` step `http-json-vm`, `ui-hono`, then `hono-in-front`. Files that only one UI needs
-are gated with `{{#htmxHono}}` or `{{#honoInFront}}`. `infra/i18n.ts` has the same exports for the
-templates in both, but each UI its own version, in its own directory (Hono in front's is in `ui-hono`).
+and the `hono-in-front` step `http-json-vm`, `ui-hono`, then `hono-in-front` (`hono-behind` likewise). Files that only one UI needs
+are gated with `{{#htmxHono}}`, `{{#honoInFront}}` or `{{#honoBehind}}`, files that both UIs with `ui-hono` need with
+`{{#uiHono}}`. Never `{{^honoInFront}}` for htmx + Hono: it holds for Hono behind too. `infra/i18n.ts` has the same exports for the
+templates in every UI, but two versions: one in `htmx-hono`, one in `ui-hono`.
 The htmx-hono files in `http-json-vm` came from the `htmx-hono` skill like the rest of that layer.
 
 `ui-hono` is a template directory too, not a step: the Node module `ui-hono` without its server, for every
 UI whose HTML is rendered by Hono on Node (browser code, static files, shell, build, `infra/i18n.ts`, the
-Dockerfiles). `hono-in-front` holds what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts`,
-`server.test.ts`, `kubernetes/` and its conventions test. It is split off for Hono behind (issue #98).
+Dockerfiles, the conventions test). `{{honoServer}}` is what its texts call the server, "Front server" or
+"Render server", and `{{honoConventionsTest}}` the conventions test's class and file name. `hono-in-front` and
+`hono-behind` hold what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts` and `server.test.ts`; Hono in
+front also `kubernetes/`, Hono behind the filter pair and the Render server's client in `inbound-http-json-vm`, the
+error pages and `HtmlRenderTest`.
 
 With OpenAPI and an HTML UI (`svene/2026-12-06_tta` issue #4 item 5, written by hand from the tta
 prototypes), the spec `inbound-http-json-vm.yaml` replaces the Java route and page enums and the

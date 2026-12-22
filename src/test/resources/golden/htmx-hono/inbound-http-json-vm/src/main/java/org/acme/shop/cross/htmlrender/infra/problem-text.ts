@@ -9,7 +9,8 @@ import type {Translator} from "./translator";
  * `about:blank`, which the extension shows as a generic text with the status.
  *
  * Where it runs: in the browser in the `hono` extension, with htmx + Hono; in the Front server's pass-through, with
- * Hono in front. Anything that is not a JSON object is answered unchanged.
+ * Hono in front; in the Render server, which Quarkus asks for it, with Hono behind. Anything that is not a JSON
+ * object is answered unchanged.
  *
  * @param body      the answer's text, application/problem+json
  * @param translate the User's translate, of infra/i18n.ts

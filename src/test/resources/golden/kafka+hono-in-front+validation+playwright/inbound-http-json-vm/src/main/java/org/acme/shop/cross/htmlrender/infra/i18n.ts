@@ -6,8 +6,8 @@ import {createTranslator, type Translator} from "./translator";
  * answered, so these functions work only while there is one.
  *
  * Nothing here imports from hono. This module and ui-hono each have their own copy of it, so a `getContext` imported
- * here would read another AsyncLocalStorage than the one the Front server fills, and never find the request. The Front
- * server hands in a function instead.
+ * here would read another AsyncLocalStorage than the one the Front server fills, and never find the request.
+ * The Front server hands in a function instead.
  */
 
 type Catalogs = ReadonlyMap<string, Record<string, string>>;

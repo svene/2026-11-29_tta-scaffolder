@@ -28,6 +28,24 @@ import java.util.List;
  * unknown Message code breaks {@code tsc --noEmit}; {@link PageTableCheck} fails the boot when a page names a route no
  * source serves, or two pages share a path.
 {{/honoInFront}}
+{{#honoBehind}}
+ * The Page table: every Page URL, with the page's title and the component routes, with their queries, whose envelopes
+ * make up the page, in order. The title is a Message code of {@code en.json}, which the Render server (ui-hono)
+ * translates per request. {@code UiPageReceiver} answers each Page URL with the page's envelopes, and
+ * {@code HtmlRenderFilter} has the Render server make HTML of them for a browser. A Page URL is a plain path, never
+ * {@code /uiroute/...}; it may share its path with an Action ({@code GET} page, {@code POST} Action); {@code /tables}
+ * and the Actions {@code /tables/{n}/leave} and {@code /tables/{n}/orders} differ in method and in depth, so the page
+ * never captures them.
+ * <p>
+ * The first constant is the default page: {@code /} answers a redirect to it. The constants are also the Menu, in this
+ * order.
+ * <p>
+ * The source of truth for both sides, as {@link UiRouteName} is: typescript-generator turns the constants into the
+ * {@code UiPage} union, {@link PageTableWriter} writes the table into {@code generated/types/ui-pages.ts}, and ui-hono's
+ * {@code src/pages.ts} declares {@code satisfies Record<UiPage, PageEntry>}, so a page naming an unknown route or an
+ * unknown Message code breaks {@code tsc --noEmit}; {@link PageTableCheck} fails the boot when a page names a route no
+ * source serves, or two pages share a path.
+{{/honoBehind}}
 {{#htmxHono}}
  * The Page table: every Page URL, with the page's title and the component routes, with their queries, whose envelopes
  * make up the page, in order. The title is a Message code of {@code en.json}, which the browser translates.

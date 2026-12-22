@@ -30,13 +30,14 @@ class DiffTest {
                 if (to.name().equals("bare") || to.name().equals(from.name())) continue;
                 Choices f = from.choices(), t = to.choices();
                 if ((f.kafka() && !t.kafka()) || (f.avro() && !t.avro()) || (f.htmxHono() && !t.htmxHono())
-                        || (f.honoInFront() && !t.honoInFront()) || (f.validation() && !t.validation())
+                        || (f.honoInFront() && !t.honoInFront()) || (f.honoBehind() && !t.honoBehind()) || (f.validation() && !t.validation())
                         || (f.openapi() && !t.openapi()) || (f.playwright() && !t.playwright())) continue;
                 List<String> add = new ArrayList<>();
                 if (t.kafka() && !f.kafka()) add.add("kafka");
                 if (t.avro() && !f.avro()) add.add("avro");
                 if (t.htmxHono() && !f.htmxHono()) add.add("htmx-hono");
                 if (t.honoInFront() && !f.honoInFront()) add.add("hono-in-front");
+                if (t.honoBehind() && !f.honoBehind()) add.add("hono-behind");
                 if (t.validation() && !f.validation()) add.add("validation");
                 if (t.openapi() && !f.openapi()) add.add("openapi");
                 if (t.playwright() && !f.playwright()) add.add("playwright");
@@ -91,7 +92,8 @@ class DiffTest {
         copyGolden("kafka", env.cwd);
         assertThat(new TestEnv(tmp.resolve("a")).run("diff")).isEqualTo(2);
         for (String[] args : List.of(new String[]{"diff", "--add", "postgres"}, new String[]{"diff", "--add", "kafka"},
-                new String[]{"diff", "--add", "playwright"}, new String[]{"diff", "--add", "htmx-hono,hono-in-front"})) {
+                new String[]{"diff", "--add", "playwright"}, new String[]{"diff", "--add", "htmx-hono,hono-in-front"},
+                new String[]{"diff", "--add", "hono-in-front,hono-behind"}, new String[]{"diff", "--add", "hono-behind,openapi"})) {
             TestEnv e = new TestEnv(tmp.resolve("e" + args[2]));
             copyGolden("kafka", e.cwd);
             assertThat(e.run(args)).as(String.join(" ", args)).isEqualTo(2);

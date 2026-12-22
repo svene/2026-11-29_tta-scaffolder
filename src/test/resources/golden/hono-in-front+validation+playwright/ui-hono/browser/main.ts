@@ -7,7 +7,7 @@ import {registerLanguageSwitcher} from "./language-switcher";
 /**
  * The browser bundle (esbuild entry, /assets/<version>/js/front.js): htmx's error rules, the form-problems and the
  * ui-events extensions, the language switcher.
- * It renders nothing: the Front server answers HTML, so there are no templates, no route table and no
+ * It renders nothing: the Front server renders the HTML, so there are no templates, no route table and no
  * Accept rewrite here.
  */
 registerErrorRules();

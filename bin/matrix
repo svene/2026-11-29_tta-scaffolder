@@ -13,7 +13,7 @@
 # plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
-#   bin/matrix --all              all 45 states, whole
+#   bin/matrix --all              all 49 states, whole
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix -j 3               three states at a time
 #   bin/matrix htmx-hono.1of3     one part of a state: <state>.<N>of<M>
@@ -28,7 +28,7 @@
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT)
 # and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
-# CI runs the three states with the most cases in parts (all 45 states are CI's, minus the
+# CI runs the three states with the most cases in parts (all 49 states are CI's, minus the
 # ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
 # generates the project and runs the clean steps like the whole state, then only its share
 # of the planted cases: with the cases in glob order and i counting from 0, those where
@@ -58,6 +58,7 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     ls "$root/src/test/resources/verify-fails"
     echo kafka+htmx-hono+validation+openapi+playwright
     echo kafka+hono-in-front+validation+openapi+playwright
+    echo kafka+hono-behind+validation
   } | sort -u)
 fi
 # split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.
@@ -180,12 +181,12 @@ check_catalogs() (
 # run_state <state or part> <results file>: generate, run the steps, then the planted cases
 # (a part's share of them); one "passed|failed|skipped <name>" line per result.
 run_state() {
-  local full=$1 results=$2 k a h f v o p t dir case name log missing i=0
+  local full=$1 results=$2 k a h f b v o p t dir case name log missing i=0
   local base part_n part_m
   split_part "$full"
   local state=$base
   : > "$results"
-  k=--no-kafka a=() h=--no-htmx-hono f=() v=--no-validation o=() p=()
+  k=--no-kafka a=() h=--no-htmx-hono f=() b=() v=--no-validation o=() p=()
   if [[ $state != bare && $state != triptych ]]; then
     for t in ${state//+/ }; do
       case $t in
@@ -193,6 +194,7 @@ run_state() {
         avro) a=(--avro) ;;
         htmx-hono) h=--htmx-hono; [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         hono-in-front) f=(--hono-in-front); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
+        hono-behind) b=(--hono-behind) ;;
         validation) v=--validation ;;
         openapi) o=(--openapi) ;;
         playwright) p=(--playwright) ;;
@@ -202,6 +204,8 @@ run_state() {
   fi
   # hono-in-front is asked only without htmx-hono
   [[ $h == --no-htmx-hono && ${#f[@]} -eq 0 ]] && f=(--no-hono-in-front)
+  # hono-behind is asked only without the other two
+  [[ $h == --no-htmx-hono && ${f[*]} == --no-hono-in-front && ${#b[@]} -eq 0 ]] && b=(--no-hono-behind)
   [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
   # avro is asked only with kafka
   [[ $k == --kafka && ${#a[@]} -eq 0 ]] && a=(--no-avro)
@@ -214,7 +218,7 @@ run_state() {
   rm -rf "$dir"
   echo "== $full in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
-      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "$v" "${o[@]}" "${p[@]}"; then
+      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "${b[@]}" "$v" "${o[@]}" "${p[@]}"; then
     echo "failed $full (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.

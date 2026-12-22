@@ -17,9 +17,9 @@ import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
-{{^honoInFront}}
+{{#htmxHono}}
 import jakarta.ws.rs.Produces;
-{{/honoInFront}}
+{{/htmxHono}}
 import jakarta.ws.rs.core.MediaType;
 {{/openapi}}
 import jakarta.ws.rs.core.Response;
@@ -41,10 +41,10 @@ import java.util.Map;
 {{#htmxHono}}
  * inbound-http-json-vm.yaml.
 {{/htmxHono}}
-{{#honoInFront}}
+{{#uiHono}}
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
  * allows them (ui-hono's error-rules).
-{{/honoInFront}}
+{{/uiHono}}
 {{/openapi}}
  */
 @RunOnVirtualThread
@@ -72,9 +72,13 @@ public class ReservationActionReceiver implements ReservationActionContract {
 	// No @Produces: the browser's Accept (htmx sends text/html) reaches this method unchanged through the Front
 	// server, and the answer is a 204 or problem details whose media type ProblemResponse sets itself.
 {{/honoInFront}}
-{{^honoInFront}}
+{{#honoBehind}}
+	// No @Produces: the browser's Accept (htmx sends text/html) reaches this method, and the answer is a 204 or problem
+	// details whose media type ProblemResponse sets itself.
+{{/honoBehind}}
+{{#htmxHono}}
 	@Produces(MediaType.APPLICATION_JSON)
-{{/honoInFront}}
+{{/htmxHono}}
 	public Response request(@FormParam("name") String name, @FormParam("persons") String persons) {
 {{/openapi}}
 {{#openapi}}
@@ -99,12 +103,12 @@ public class ReservationActionReceiver implements ReservationActionContract {
 {{^openapi}}
 	@POST
 	@Path("tables/{number}/leave")
-{{#honoInFront}}
+{{#uiHono}}
 	// No @Produces: see request.
-{{/honoInFront}}
-{{^honoInFront}}
+{{/uiHono}}
+{{#htmxHono}}
 	@Produces(MediaType.APPLICATION_JSON)
-{{/honoInFront}}
+{{/htmxHono}}
 	public Response leave(@PathParam("number") int number) {
 {{/openapi}}
 {{#openapi}}
