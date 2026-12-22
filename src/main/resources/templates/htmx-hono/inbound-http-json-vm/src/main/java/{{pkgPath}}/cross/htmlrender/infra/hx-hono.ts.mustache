@@ -1,4 +1,5 @@
-import {catalogLoaded, t} from "./i18n";
+import {catalogLoaded, t, translate} from "./i18n";
+import {withText} from "./problem-text";
 import {render} from "./render";
 import {RouteDefinition} from "./route-types";
 
@@ -13,7 +14,8 @@ const ownVersion = /\/hx-hono-([A-Z0-9]+)\.js/.exec((document.currentScript as H
  *
  * `/uiroute/*` endpoints answer a JSON envelope `{route, vm}` instead of an HTML fragment. `htmx_after_request`
  * (htmx 4's place to rewrite the body before the swap) runs the template for `route` on `vm` and replaces `ctx.text`
- * with the HTML, so the normal htmx swap proceeds unchanged.
+ * with the HTML, so the normal htmx swap proceeds unchanged. Problem details get their texts in the User's language
+ * there too (`text`, see problem-text.ts), which the form-problems extension shows.
  *
  * Gotchas:
  * - htmx 4 extensions are global: these hooks run for every request, whatever `hx-ext` says. Hence the checks below.
@@ -97,6 +99,8 @@ export function registerHonoExtension(routes: Record<string, RouteDefinition>): 
 			if (contentType.includes("application/problem+json")) {
 				ctx.swap = "none";
 				if (elt instanceof HTMLFormElement) {
+					// Before form-problems' hook, which runs after this one; the catalog is there, as for rendering.
+					ctx.text = withText(ctx.text ?? "", translate);
 					succeeded(elt);
 				} else {
 					failed(elt, withStatus(t("common.error.request"), status));

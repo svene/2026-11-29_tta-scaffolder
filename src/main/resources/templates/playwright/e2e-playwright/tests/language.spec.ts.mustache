@@ -66,6 +66,39 @@ test("a booking is worded and formatted in German", async ({page}) => {
 	// The time of the request, as Germans write it: 24 hours, no AM or PM.
 	await expect(row.locator("td").first()).toHaveText(/^\d{1,2}:\d{2}:\d{2}$/);
 });
+{{#validation}}
+
+/** The message the browser shows for a field: its own, or the custom validity the form-problems extension set. */
+const validationMessage = (page: Page, label: string) =>
+	page.getByLabel(label, {exact: true}).evaluate((e: HTMLInputElement) => e.validationMessage);
+
+test("a violation reads in German, the browser's as the server's", async ({page}) => {
+	const posts: string[] = [];
+	page.on("request", (r) => { if (r.method() === "POST") posts.push(r.url()); });
+	await page.goto(restaurantURL);
+	const submit = page.getByRole("button", {name: "Tisch reservieren"});
+
+	// Blocked by the browser, with the texts of the server's validity states (`required` from @NotBlank, `min` from
+	// @Positive): the messages of tta-i18n's catalog, Hibernate Validator's German.
+	await page.getByLabel("Personen").fill("0");
+	await submit.click();
+	await expect.poll(() => validationMessage(page, "Name")).toBe("darf nicht leer sein");
+	await page.getByLabel("Name").fill("Bob");
+	await submit.click();
+	await expect.poll(() => validationMessage(page, "Personen")).toBe("muss größer als 0 sein");
+	expect(posts).toEqual([]);
+
+	// Rejected by the server: its violation's `text`, on the field.
+	await page.getByLabel("Name").fill("   "); // passes `required`; only the server knows it is blank
+	await page.getByLabel("Personen").fill("2");
+	await Promise.all([
+		page.waitForResponse((r) => r.request().method() === "POST" && r.status() === 400),
+		submit.click(),
+	]);
+	await expect.poll(() => validationMessage(page, "Name")).toBe("darf nicht leer sein");
+	await expect(page.locator("#reservation-name:user-invalid")).toHaveCount(1);
+});
+{{/validation}}
 {{#htmxHono}}
 
 const catalog = /\/i18n\/de-[A-Z0-9]+\.json$/;

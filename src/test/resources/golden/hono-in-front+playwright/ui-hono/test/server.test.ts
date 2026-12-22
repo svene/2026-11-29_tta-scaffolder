@@ -16,6 +16,19 @@ import {catalogs} from "./catalogs";
  * Front server does, not what a template draws. A request header `x-stub-status` makes the stub answer that status.
  */
 
+/** A Business rule's problem: its type is a code of en.json, its violations have one code that is and one that isn't. */
+const problemWithCodes = {
+	type: "https://example.org/problems/table-not-occupied",
+	title: "Table not occupied",
+	status: 409,
+	table: 3,
+	errors: [
+		{detail: "known", pointer: "#/name", code: "app.name", params: {}},
+		{detail: "the server's English", pointer: "#/persons", code: "no.such.code", params: {}},
+		{detail: "no code", pointer: "#"},
+	],
+};
+
 type Seen = {method: string; url: string; headers: IncomingMessage["headers"]; body: string};
 
 const seen: Seen[] = [];
@@ -53,6 +66,8 @@ function stub(req: IncomingMessage, res: ServerResponse): void {
 			res.writeHead(204, {"HX-Trigger": "changed"}).end();
 		} else if (url.pathname === "/problem") {
 			res.writeHead(400, {"Content-Type": "application/problem+json"}).end(`{"title":"Bad"}`);
+		} else if (url.pathname === "/problem-with-codes") {
+			res.writeHead(409, {"Content-Type": "application/problem+json", "X-Stub": "yes"}).end(JSON.stringify(problemWithCodes));
 		} else {
 			res.writeHead(201, [
 				["Content-Type", "application/json"],
@@ -202,11 +217,32 @@ describe("pass-through", () => {
 		assert.equal(res.headers.get("hx-trigger"), "changed");
 	});
 
-	test("problem details pass unchanged", async () => {
+	test("problem details without codes pass unchanged", async () => {
 		const res = await fetch(`${base}/problem`, {method: "POST", body: ""});
 		assert.equal(res.status, 400);
 		assert.equal(res.headers.get("content-type"), "application/problem+json");
 		assert.equal(await res.text(), `{"title":"Bad"}`);
+	});
+
+	test("problem details get `text` in the request's language, next to each code; nothing else changes", async () => {
+		const res = await fetch(`${base}/problem-with-codes`, {method: "POST", body: "", headers: {"Accept-Language": "de"}});
+		assert.equal(res.status, 409);
+		assert.equal(res.headers.get("content-type"), "application/problem+json");
+		assert.equal(res.headers.get("x-stub"), "yes");
+		const body = await res.text();
+		// Not the upstream's Content-Length, which would cut the longer body short.
+		assert.ok([null, String(Buffer.byteLength(body))].includes(res.headers.get("content-length")));
+		const [known, unknown, withoutCode] = problemWithCodes.errors;
+		assert.deepEqual(JSON.parse(body), {
+			...problemWithCodes,
+			text: `de ${problemWithCodes.type}`,
+			errors: [
+				{...known, text: "de app.name"},
+				// An unknown code: the server's English.
+				{...unknown, text: "the server's English"},
+				withoutCode,
+			],
+		});
 	});
 
 	test("a redirect is passed on, not followed", async () => {

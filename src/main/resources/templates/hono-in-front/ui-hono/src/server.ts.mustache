@@ -6,7 +6,7 @@ import {serve, type ServerType} from "@hono/node-server";
 import {serveStatic} from "@hono/node-server/serve-static";
 import {getConnInfo} from "@hono/node-server/conninfo";
 import type {Catalogs} from "./catalogs";
-import {render, routes, t, useCatalogs} from "./inbound";
+import {render, routes, t, translate, useCatalogs, withText} from "./inbound";
 import {findLanguage, requestLanguage, type Env} from "./language";
 {{^openapi}}
 import {defaultPage, pageList} from "./pages";
@@ -59,7 +59,10 @@ const CONDITIONAL_HEADERS = ["if-none-match", "if-modified-since", "if-match", "
  * 3. `GET <Page URL>` (one per row of the Page table): fetches the page's routes in parallel and answers the fragment
  *    (an htmx request) or the full shell (anything else).
  * 4. `GET /`: a 302 to the default page, the first entry of the Page table.
- * 5. Everything else (Actions, SSE, /q/*): passed to Quarkus verbatim, method, body, status and headers.
+ * 5. Everything else (Actions, SSE, /q/*): passed to Quarkus verbatim, method, body, status and headers. Problem details
+ *    (`application/problem+json`, the answer of an Action to invalid input or a Business rule) get one change: their
+ *    texts in the User's language, `text` next to each violation's code and next to the type (see problem-text.ts),
+ *    without the upstream's `Content-Length`. The browser's form-problems extension shows them; it has no Message catalog.
  *
  * Rendered answers are in the User's language, the one of the `lang` cookie or of Accept-Language, and name in `Vary`
  * what they depend on. A page is `private` too: a cache shared by several users must not keep it.
@@ -127,7 +130,7 @@ export function createApp(options: FrontOptions): Hono<Env> {
 			body: ["GET", "HEAD"].includes(c.req.method) ? undefined : c.req.raw.body,
 		});
 		if (!(response instanceof Response)) return c.html(errorHtml(response.message), response.status as any);
-		return passOn(c, response);
+		return passOn(c, await withProblemText(response));
 	});
 
 	return app;
@@ -293,6 +296,13 @@ function trustedProxies(setting: string): BlockList {
 		trusted.addSubnet(address, Number(prefix ?? bits), bits === 128 ? "ipv6" : "ipv4");
 	}
 	return trusted;
+}
+
+/** Problem details with their texts in the request's language; any other answer as it is, still streaming. */
+async function withProblemText(response: Response): Promise<Response> {
+	if (!(response.headers.get("content-type") ?? "").includes("application/problem+json")) return response;
+	// passOn drops the upstream's Content-Length, which the longer body no longer matches.
+	return new Response(withText(await response.text(), translate), response);
 }
 
 /** Quarkus's answer, unchanged but for the hop headers. Each Set-Cookie stays a header of its own. */

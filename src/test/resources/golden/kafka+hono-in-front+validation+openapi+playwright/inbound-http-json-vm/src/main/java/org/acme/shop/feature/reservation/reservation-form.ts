@@ -12,6 +12,8 @@ import {action, eventName, field, nameUrl, VmOf} from "../../cross/htmlrender/in
  *   form. Not `from:body`: the event is pushed there too, and another page's request must not clear what is typed here.
  * - 400 problem details: the form-problems extension shows each violation on its field, any other text in
  *   `[data-form-problems]`. The input stays as typed.
+ * The inputs carry the text of each validity state too (`vm.messages`, in the User's language), which the extension
+ * makes the browser's message: a constraint the browser blocks reads as the server's violation would.
  */
 export const ReservationForm = (vm: VmOf<"ReservationForm">): HtmlResult => html`
 	<div
@@ -25,13 +27,13 @@ export const ReservationForm = (vm: VmOf<"ReservationForm">): HtmlResult => html
 			<div class="field">
 				<label class="label" for="reservation-name">${t("reservation.form.name")}</label>
 				<div class="control">
-					<input id="reservation-name" class="input" name="${field("post", "/reservations", "name")}" ${attrs(vm.constraints.name)}>
+					<input id="reservation-name" class="input" name="${field("post", "/reservations", "name")}" ${attrs(vm.constraints.name, vm.messages.name)}>
 				</div>
 			</div>
 			<div class="field">
 				<label class="label" for="reservation-persons">${t("reservation.form.persons")}</label>
 				<div class="control">
-					<input id="reservation-persons" class="input" name="${field("post", "/reservations", "persons")}" ${attrs(vm.constraints.persons)}>
+					<input id="reservation-persons" class="input" name="${field("post", "/reservations", "persons")}" ${attrs(vm.constraints.persons, vm.messages.persons)}>
 				</div>
 			</div>
 			<p class="help is-danger" data-form-problems></p>
