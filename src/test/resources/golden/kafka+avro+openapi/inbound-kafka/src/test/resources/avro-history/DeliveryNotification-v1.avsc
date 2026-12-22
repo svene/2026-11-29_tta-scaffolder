@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "DeliveryNotification",
+  "namespace": "org.acme.shop.feature.delivery",
+  "doc": "Version 1 of the supplier's schema for topic deliveries, as released. Never edited; a new release adds a file.",
+  "fields": [
+    {"name": "productName", "type": "string"},
+    {"name": "quantity", "type": "int"}
+  ]
+}

@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Layer 5 of the Contract test: every operation x documented status was exercised, and nothing undocumented was seen.
- * Runs after every other test class ({@code junit-platform.properties}); alone it fails, because nothing was seen.
+ * Runs after every other test class without a test profile ({@code META-INF/microprofile-config.properties}); alone it fails, because nothing was seen.
  */
 @QuarkusTest
 @Order(Integer.MAX_VALUE)
