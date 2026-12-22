@@ -26,6 +26,10 @@ import {action, eventName, field, nameUrl, VmOf} from "../../cross/htmlrender/in
  *   bubbles to this wrapper only; the other tables' forms keep what is typed in them.
  * - 400 or 409 problem details: the form-problems extension shows each violation on its field, any other text in
  *   `[data-form-problems]`. The input stays as typed.
+{{#validation}}
+ * The inputs carry the text of each validity state too (`vm.messages`, in the User's language), which the extension
+ * makes the browser's message: a constraint the browser blocks reads as the server's violation would.
+{{/validation}}
  */
 {{^openapi}}
 export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
@@ -54,19 +58,19 @@ export const OrderForm = (vm: VmOf<"OrderForm">): HtmlResult => html`
 				<div class="control is-expanded">
 					<label class="label" for="order-item-${vm.table}">${t("order.form.item")}</label>
 {{^openapi}}
-					<input id="order-item-${vm.table}" class="input" name="item" ${attrs(vm.constraints.item)}>
+					<input id="order-item-${vm.table}" class="input" name="item" ${attrs(vm.constraints.item{{#validation}}, vm.messages.item{{/validation}})}>
 {{/openapi}}
 {{#openapi}}
-					<input id="order-item-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "item")}" ${attrs(vm.constraints.item)}>
+					<input id="order-item-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "item")}" ${attrs(vm.constraints.item{{#validation}}, vm.messages.item{{/validation}})}>
 {{/openapi}}
 				</div>
 				<div class="control">
 					<label class="label" for="order-quantity-${vm.table}">${t("order.form.quantity")}</label>
 {{^openapi}}
-					<input id="order-quantity-${vm.table}" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
+					<input id="order-quantity-${vm.table}" class="input" name="quantity" ${attrs(vm.constraints.quantity{{#validation}}, vm.messages.quantity{{/validation}})}>
 {{/openapi}}
 {{#openapi}}
-					<input id="order-quantity-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "quantity")}" ${attrs(vm.constraints.quantity)}>
+					<input id="order-quantity-${vm.table}" class="input" name="${field("post", "/tables/{number}/orders", "quantity")}" ${attrs(vm.constraints.quantity{{#validation}}, vm.messages.quantity{{/validation}})}>
 {{/openapi}}
 				</div>
 			</div>

@@ -7,6 +7,8 @@
 -			if (contentType.includes("application/problem+json")) {
 -				ctx.swap = "none";
 -				if (elt instanceof HTMLFormElement) {
+-					// Before form-problems' hook, which runs after this one; the catalog is there, as for rendering.
+-					ctx.text = withText(ctx.text ?? "", translate);
 -					succeeded(elt);
 -				} else {
 -					failed(elt, withStatus(t("common.error.request"), status));

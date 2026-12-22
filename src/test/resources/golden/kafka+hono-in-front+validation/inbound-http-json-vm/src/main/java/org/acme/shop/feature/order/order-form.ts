@@ -13,6 +13,8 @@ import {eventName, nameIdUrl, orderApi} from "../../cross/htmlrender/app/api";
  *   bubbles to this wrapper only; the other tables' forms keep what is typed in them.
  * - 400 or 409 problem details: the form-problems extension shows each violation on its field, any other text in
  *   `[data-form-problems]`. The input stays as typed.
+ * The inputs carry the text of each validity state too (`vm.messages`, in the User's language), which the extension
+ * makes the browser's message: a constraint the browser blocks reads as the server's violation would.
  */
 export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
 	<div
@@ -25,11 +27,11 @@ export const OrderForm = (vm: OrderFormVM): HtmlResult => html`
 			<div class="field is-grouped">
 				<div class="control is-expanded">
 					<label class="label" for="order-item-${vm.table}">${t("order.form.item")}</label>
-					<input id="order-item-${vm.table}" class="input" name="item" ${attrs(vm.constraints.item)}>
+					<input id="order-item-${vm.table}" class="input" name="item" ${attrs(vm.constraints.item, vm.messages.item)}>
 				</div>
 				<div class="control">
 					<label class="label" for="order-quantity-${vm.table}">${t("order.form.quantity")}</label>
-					<input id="order-quantity-${vm.table}" class="input" name="quantity" ${attrs(vm.constraints.quantity)}>
+					<input id="order-quantity-${vm.table}" class="input" name="quantity" ${attrs(vm.constraints.quantity, vm.messages.quantity)}>
 				</div>
 			</div>
 			<p class="help is-danger" data-form-problems></p>

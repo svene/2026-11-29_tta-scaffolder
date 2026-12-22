@@ -7,6 +7,7 @@
 	"common.error.server": "Serverfehler. Bitte versuchen Sie es noch einmal.",
 	"common.error.unavailable": "Diese Seite ist nicht verfügbar. Bitte neu laden.",
 	"common.error.unexpected": "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.",
+	"https://example.org/problems/table-not-occupied": "Tisch {$table :integer} ist nicht besetzt.",
 	"order.form.item": "Speise oder Getränk",
 	"order.form.quantity": "Menge",
 	"order.form.submit": "An die Küche senden",

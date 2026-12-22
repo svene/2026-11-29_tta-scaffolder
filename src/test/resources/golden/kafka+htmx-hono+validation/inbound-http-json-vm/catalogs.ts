@@ -139,7 +139,10 @@ function isCatalog(value: unknown): value is Catalog {
 		&& Object.values(value).every((message) => typeof message === "string");
 }
 
-/** The codes that no TypeScript or Java source of the project has as a quoted string. */
+/**
+ * The codes that no TypeScript or Java source of the project has as a quoted string. A Problem type is a code too, an
+ * absolute URI the server builds from a base and a slug: it is used if a source has its last path segment, the slug.
+ */
 function codesWithoutUse(codes: string[]): string[] {
 	const sources: string[] = [];
 	const collect = (folder: string): void => {
@@ -153,8 +156,9 @@ function codesWithoutUse(codes: string[]): string[] {
 		}
 	};
 	collect(projectDir);
-	return codes.filter((code) =>
-		!sources.some((source) => ['"', "'", "`"].some((quote) => source.includes(quote + code + quote))));
+	const quoted = (text: string) =>
+		sources.some((source) => ['"', "'", "`"].some((quote) => source.includes(quote + text + quote)));
+	return codes.filter((code) => !quoted(/^[a-z][a-z0-9+.-]*:/i.test(code) ? code.slice(code.lastIndexOf("/") + 1) : code));
 }
 
 function fileOf(tag: string): string {
