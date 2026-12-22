@@ -114,11 +114,11 @@ class ChoicesTest {
     }
 
     @Test
-    void hono_in_front_renders_the_shared_module_and_its_own_layer() {
+    void hono_in_front_renders_the_shared_directories_and_its_own_layer() {
         Choices c = States.shop(false, false, true, true, false, true);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.HONO_IN_FRONT, Step.VALIDATION, Step.PLAYWRIGHT);
         Map<String, Object> m = Model.model(c, Step.PLAYWRIGHT, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "hono-in-front", "validation", "playwright"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "ui-hono", "hono-in-front", "validation", "playwright"));
         assertThat(m).containsEntry("honoInFront", true).containsEntry("htmxHono", false).containsEntry("httpJsonVm", true);
     }
 

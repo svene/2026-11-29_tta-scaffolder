@@ -58,17 +58,21 @@ public enum Step {
     /**
      * The template directories this step renders, in order. Usually just {@link #layer}; the two HTML UIs share
      * {@code http-json-vm} (the inbound-http-json-vm module: View models, Envelopes, templates, route table) and add
-     * their own directory on top.
+     * their own directory on top. Hono in front takes the part of its Node module that does not depend on where Hono
+     * runs from {@code ui-hono}.
      */
     public List<String> templateDirs() {
         return switch (this) {
-            case HTMX_HONO, HONO_IN_FRONT -> List.of(SHARED_JSON_VM, layer);
+            case HTMX_HONO -> List.of(SHARED_JSON_VM, layer);
+            case HONO_IN_FRONT -> List.of(SHARED_JSON_VM, SHARED_UI_HONO, layer);
             default -> List.of(layer);
         };
     }
 
     /** The template directory both HTML UIs render: the inbound-http-json-vm module. Not a step of its own. */
     static final String SHARED_JSON_VM = "http-json-vm";
+    /** The template directory of a UI rendered by Hono on Node: ui-hono without its server. Not a step of its own. */
+    static final String SHARED_UI_HONO = "ui-hono";
 
     /** The steps a run makes, one commit each. */
     public static List<Step> chosen(Choices c) {
