@@ -154,6 +154,8 @@ jobs:
           - kafka+htmx-hono+validation+openapi+playwright
           - kafka+avro
           - kafka+avro+validation
+          - kafka+avro+openapi
+          - kafka+avro+validation+openapi
     name: matrix (${{ matrix.state }})
     steps:
       - uses: actions/checkout@v7

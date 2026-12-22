@@ -144,9 +144,9 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_43_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(43);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(43);
-        assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation");
+    void there_are_45_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(45);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(45);
+        assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation", "kafka+avro+openapi", "kafka+avro+validation+openapi");
     }
 }
