@@ -14,6 +14,8 @@ declare const htmx: any;
  * - The first connect is retried until the channel opens (hx-sse reconnects only a stream that has been open once),
  *   with the delays of hx-sse: the retries happen inside the one pending htmx request, so there is never a second
  *   stream, and htmx shows no error banner for it.
+ * - Its requests bypass the HTTP cache. Firefox lets a second request for a URL wait until the answer to the first is
+ *   complete, which a stream never is: without this, only one tab of a browser would have a channel.
  * - `DevReload` (sent in development only) carries the build id: the page reloads when it differs from the one it
  *   first saw. Production never sends it.
  *
@@ -53,6 +55,7 @@ export function registerUiEventsExtension(): void {
 			if (!on(elt)) return;
 			if (api.htmxProp(elt).sse) return false; // open, or hx-sse is reconnecting it: never a second stream
 			clearTimeout(ctx.requestTimeout); // it would end the retries; connect() times each attempt instead
+			ctx.request.cache = "no-store"; // hx-sse reconnects with the same request
 			ctx.fetch = (url: string, request: RequestInit) => connect(elt, url, request);
 		},
 

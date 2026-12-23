@@ -1,6 +1,6 @@
 # Glossary
 
-The Triptych architecture, its Technologies and its Techniques are defined in the [tta repo's glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md); its terms apply here unchanged: Triptych architecture, TTA, Technology, Technique, Technology module, Technique skill, tta Scaffolder. Kafka is a Technology; htmx + Hono, Jablona, validation and end-to-end testing with Playwright are Techniques. Terms of the skills repo (`svene/2026-11-17_ai-skills`, its GLOSSARY.md) apply too: Bare project, Setup guide. This file adds the scaffolder's own terms.
+The Triptych architecture, its Technologies and its Techniques are defined in the [tta repo's glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md); its terms apply here unchanged: Triptych architecture, TTA, Technology, Technique, Technology module, Technique skill, tta Scaffolder. Kafka is a Technology; htmx + Hono, Hono in front, Hono behind, Jablona, validation, OpenAPI and end-to-end testing with Playwright are Techniques. Terms of the skills repo (`svene/2026-11-17_ai-skills`, its GLOSSARY.md) apply too: Bare project, Setup guide. This file adds the scaffolder's own terms.
 
 **TTA**: Short for Triptych architecture.
 
