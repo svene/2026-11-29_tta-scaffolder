@@ -16,8 +16,7 @@ public record Choices(String groupId, String artifactId, String pkg,
 
     /** The HTML UIs exclude each other. */
     static final String ONE_HTML_UI = "htmx-hono, hono-in-front and hono-behind are HTML UIs that exclude each other";
-    /** Hono behind is being added in steps (issue #98): not yet with Playwright. */
-    static final String HONO_BEHIND_NOT_YET = "hono-behind does not work with playwright yet";
+    static final String PLAYWRIGHT_NEEDS_UI = "playwright needs htmx-hono, hono-in-front or hono-behind";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -25,8 +24,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
         if (htmlUis(htmxHono, honoInFront, honoBehind) > 1) throw new IllegalArgumentException(ONE_HTML_UI);
-        if (honoBehind && playwright) throw new IllegalArgumentException(HONO_BEHIND_NOT_YET);
-        if (playwright && !htmxHono && !honoInFront) throw new IllegalArgumentException("playwright needs htmx-hono or hono-in-front");
+        if (playwright && htmlUis(htmxHono, honoInFront, honoBehind) == 0) throw new IllegalArgumentException(PLAYWRIGHT_NEEDS_UI);
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
     }
 
@@ -106,12 +104,9 @@ public record Choices(String groupId, String artifactId, String pkg,
             return honoInFrontNeeded() && !Boolean.TRUE.equals(honoInFront);
         }
 
-        /**
-         * Playwright tests an HTML UI: only a question unless htmx + Hono and Hono in front got a no; otherwise it is
-         * simply off. It does not work with Hono behind yet.
-         */
+        /** Playwright tests an HTML UI: only a question unless all three got a no; otherwise it is simply off. */
         boolean playwrightNeeded() {
-            return !Boolean.TRUE.equals(honoBehind) && !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront));
+            return !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront) && Boolean.FALSE.equals(honoBehind));
         }
 
         /** The given values that are invalid together or on their own, as usage-error messages. */
@@ -128,10 +123,8 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (Boolean.TRUE.equals(honoBehind)) uis.add("--hono-behind");
             if (uis.size() > 1)
                 l.add(String.join(" and ", uis) + " are HTML UIs that exclude each other; choose one, and pass --no-... for the others");
-            if (Boolean.TRUE.equals(honoBehind) && Boolean.TRUE.equals(playwright))
-                l.add("--hono-behind does not work with --playwright yet; pass --no-playwright");
-            if (Boolean.TRUE.equals(playwright) && !Boolean.TRUE.equals(honoBehind) && Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront))
-                l.add("--playwright needs --htmx-hono or --hono-in-front: Playwright tests the HTML UI");
+            if (Boolean.TRUE.equals(playwright) && !playwrightNeeded())
+                l.add("--playwright needs --htmx-hono, --hono-in-front or --hono-behind: Playwright tests the HTML UI");
             return l;
         }
 

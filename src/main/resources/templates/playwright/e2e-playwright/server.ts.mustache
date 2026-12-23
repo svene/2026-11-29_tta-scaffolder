@@ -24,7 +24,7 @@ if (!(modes as readonly string[]).includes(requested)) {
 }
 export const mode = requested as Mode;
 
-// E2E_PORT{{^honoInFront}} moves{{/honoInFront}}{{#honoInFront}} and E2E_QUARKUS_PORT move{{/honoInFront}} the app under test off its usual port{{#honoInFront}}s{{/honoInFront}}, for example to run the suites of two
+// E2E_PORT{{#htmxHono}} moves{{/htmxHono}}{{#honoInFront}} and E2E_QUARKUS_PORT move{{/honoInFront}}{{#honoBehind}} and E2E_RENDER_PORT move{{/honoBehind}} the app under test off its usual port{{#uiHono}}s{{/uiHono}}, for example to run the suites of two
 // projects side by side. The config starts the app on the port read here, so the two always match.
 function portFrom(name: string, usual: number): number {
 	const value = process.env[name];
@@ -38,7 +38,7 @@ function portFrom(name: string, usual: number): number {
 	return port;
 }
 
-{{^honoInFront}}
+{{#htmxHono}}
 export const JAR_PORT = 8089;
 export const DEV_PORT = 8080; // quarkus.http.port of the dev profile
 export const port = portFrom("E2E_PORT", mode === "jar" ? JAR_PORT : DEV_PORT);
@@ -46,7 +46,7 @@ export const port = portFrom("E2E_PORT", mode === "jar" ? JAR_PORT : DEV_PORT);
 export const baseURL = `http://localhost:${port}`;
 // Answers 2xx once the app is up: the webServer and the dev warm-up wait for it.
 export const readyURL = `${baseURL}/uiroute/RestaurantPage`;
-{{/honoInFront}}
+{{/htmxHono}}
 {{#honoInFront}}
 // The browser talks to the Front server (ui-hono) only; Quarkus runs behind it.
 export const JAR_PORT = 8089; // the Front server, node ui-hono/dist/server.mjs
@@ -65,3 +65,19 @@ export const upstreamReadyURL = `${upstreamURL}/uiroute/RestaurantPage`;
 // for it.
 export const readyURL = `${baseURL}/restaurant`;
 {{/honoInFront}}
+{{#honoBehind}}
+// The browser talks to Quarkus only, which calls the Render server (ui-hono).
+export const JAR_PORT = 8089; // the packaged app
+export const RENDER_JAR_PORT = 8090; // the Render server behind it, node ui-hono/dist/server.mjs
+export const DEV_PORT = 8080; // quarkus.http.port of the dev profile
+export const RENDER_DEV_PORT = 3000; // the Render server, npm run dev in ui-hono
+export const port = portFrom("E2E_PORT", mode === "jar" ? JAR_PORT : DEV_PORT);
+export const renderPort = portFrom("E2E_RENDER_PORT", mode === "jar" ? RENDER_JAR_PORT : RENDER_DEV_PORT);
+
+export const baseURL = `http://localhost:${port}`;
+export const renderURL = `http://127.0.0.1:${renderPort}`;
+// Answers 2xx once the Render server is up: Quarkus is started after it.
+export const renderReadyURL = `${renderURL}/health`;
+// A Page URL: answers 2xx once Quarkus is up. The webServer and the dev warm-up wait for it.
+export const readyURL = `${baseURL}/restaurant`;
+{{/honoBehind}}

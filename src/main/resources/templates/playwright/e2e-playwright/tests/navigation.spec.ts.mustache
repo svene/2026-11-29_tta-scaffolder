@@ -1,16 +1,16 @@
 import {expect, Page, Request, test} from "@playwright/test";
 import {freeAllTables, heading, openRestaurant, PageName, requestTable, restaurantURL, seatGuests} from "./restaurant";
-{{#honoInFront}}
+{{#uiHono}}
 import {mode} from "../server";
-{{/honoInFront}}
+{{/uiHono}}
 
 // Navigation between Page URLs: / redirects to the default page, the first of the Menu; a Menu click is a boosted link:
 // it swaps the whole body without a document load and pushes its Page URL, and the push channel stays open across it; a
 // component swap pushes nothing; a deep link, a reload, back and forward show the page of the URL; a page that fails to
 // load shows the banner and keeps the page and its URL.
-{{#honoInFront}}
+{{#uiHono}}
 // A 401 loads the requested Page URL as a full page, a 403 shows its own text in the banner.
-{{/honoInFront}}
+{{/uiHono}}
 // Uses the pages of the Page table: adapt it when they change.
 
 {{^openapi}}
@@ -223,7 +223,7 @@ test("a page that fails to load shows the banner and keeps the page and its URL"
 	await expectPage(page, "Tables");
 	await expect(page.locator("#error-banner")).toBeHidden();
 });
-{{#honoInFront}}
+{{#uiHono}}
 
 test("a 401 loads the requested Page URL as a full page", async ({page}) => {
 	await gotoRestaurant(page);
@@ -260,4 +260,4 @@ test("a page is served under the host name the browser asked for", async ({reque
 	const response = await request.get(restaurant, {headers: {Host: "shop.example"}});
 	expect(response.status()).toBe(200);
 });
-{{/honoInFront}}
+{{/uiHono}}

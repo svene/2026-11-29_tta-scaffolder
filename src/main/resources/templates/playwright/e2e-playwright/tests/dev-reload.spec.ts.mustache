@@ -44,7 +44,7 @@ test("production sends no DevReload event", async ({page}) => {
 	expect(events).not.toContain("DevReload");
 });
 
-{{^honoInFront}}
+{{#htmxHono}}
 // The built shell, which names the bundle and which the JsBundleWatcher polls: a newer modification time is a rebuild
 // (npm run watch is not running here).
 const shell = path.join(root, "inbound-http-json-vm/target/classes/shell/index.html");
@@ -56,8 +56,8 @@ function rebuild(_page: Page): () => Promise<void> {
 	utimesSync(shell, later, later);
 	return async () => {};
 }
-{{/honoInFront}}
-{{#honoInFront}}
+{{/htmxHono}}
+{{#uiHono}}
 // The browser bundle's entry: esbuild watches it (npm run dev), and a changed file is a rebuild.
 const entry = path.join(root, "ui-hono/browser/main.ts");
 
@@ -71,7 +71,7 @@ function rebuild(page: Page): () => Promise<void> {
 		await expect.poll(() => reloaded(page), {timeout: 30_000}).toBe(true);
 	};
 }
-{{/honoInFront}}
+{{/uiHono}}
 
 /** The mark of mark() is gone: the page was reloaded. A page that is navigating right now has no context to ask: it is reloading. */
 const reloaded = async (page: Page) =>

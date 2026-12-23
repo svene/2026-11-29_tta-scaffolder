@@ -28,7 +28,7 @@ final class Diff {
     static final List<String> TECHNIQUES = List.of("kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "validation", "openapi", "playwright");
 
     @Option(names = "--add", required = true, split = ",", paramLabel = "<technique>",
-            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind (HTML UIs, one per project; hono-behind not with playwright yet), validation, openapi, playwright (needs htmx-hono or hono-in-front, present or added).")
+            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind (HTML UIs, one per project), validation, openapi, playwright (needs an HTML UI, present or added).")
     List<String> add;
 
     @Option(names = "--choices", paramLabel = "<file>", description = "The project's Choices. Default: ./.tta-scaffolder.properties")
@@ -100,10 +100,8 @@ final class Diff {
             return Main.error(env, "avro needs kafka", "Add both: --add kafka,avro", Main.USAGE);
         if (Choices.htmlUis(p.htmxHono, p.honoInFront, p.honoBehind) > 1)
             return Main.error(env, Choices.ONE_HTML_UI, "The project would have more than one HTML UI; choose one of them.", Main.USAGE);
-        if (p.honoBehind && p.playwright)
-            return Main.error(env, Choices.HONO_BEHIND_NOT_YET, "Add hono-behind only to a project without it.", Main.USAGE);
-        if (p.playwright && !p.htmxHono && !p.honoInFront)
-            return Main.error(env, "playwright needs htmx-hono or hono-in-front", "Add both: --add htmx-hono,playwright or --add hono-in-front,playwright", Main.USAGE);
+        if (p.playwright && Choices.htmlUis(p.htmxHono, p.honoInFront, p.honoBehind) == 0)
+            return Main.error(env, Choices.PLAYWRIGHT_NEEDS_UI, "Add both, for example: --add htmx-hono,playwright", Main.USAGE);
         Choices goal = p.complete();
 
         Path dir = target != null ? env.cwd().resolve(target).toAbsolutePath().normalize() : null;

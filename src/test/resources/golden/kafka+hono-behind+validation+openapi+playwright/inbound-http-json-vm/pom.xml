@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.acme</groupId>
+    <artifactId>shop</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>inbound-http-json-vm</artifactId>
+  <packaging>jar</packaging>
+
+  <name>inbound-http-json-vm</name>
+  <description>Inbound adapter: {route, vm} JSON envelopes, also one per Page URL, which the Render server (ui-hono) renders with the Hono templates kept here.</description>
+
+  <properties>
+    <!-- The spec (src/main/openapi) is the source of truth for the routes, view models, event names and Action URLs:
+         the Contracts are generated from it for Java, api.d.ts (openapi-typescript) for the browser, which is
+         type-checked (tsc noEmit) here and bundled by ui-hono, so a mismatch breaks mvn verify. -->
+    <!-- -DskipTests overrides it -->
+    <skipTests>false</skipTests>
+    <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+    <node.version>v26.13.1</node.version>
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest-jackson</artifactId>
+    </dependency>
+    <!-- UiEventsSSE (/ui-events) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-reactive-routes</artifactId>
+    </dependency>
+    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest and PageUrlsTest read the spec. Receivers (*ActionReceivers included) are
+         tested by @QuarkusTests in app-server. -->
+    <dependency>
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-json-vm.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
+             its Contracts are generated into its own feature slice: <X>UiContract (the Component routes) and
+             <X>ActionContract (the Actions), one per tag. -->
+        <configuration>
+          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
+          <generatorName>jaxrs-spec</generatorName>
+          <library>quarkus</library>
+          <apiNameSuffix>Contract</apiNameSuffix>
+          <generateModels>false</generateModels>
+          <generateSupportingFiles>false</generateSupportingFiles>
+          <generateApiTests>false</generateApiTests>
+          <generateApiDocumentation>false</generateApiDocumentation>
+          <!-- One entry per Envelope; the view models are nested in them -->
+          <schemaMappings>
+            RestaurantUiPage=org.acme.shop.feature.reservation.RestaurantUiPage,
+            TablesUiPage=org.acme.shop.feature.reservation.TablesUiPage,
+            KitchenUiPage=org.acme.shop.feature.order.KitchenUiPage,
+            RestaurantPageEnvelope=org.acme.shop.feature.reservation.RestaurantPageEnvelope,
+            ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
+            PendingBookingsEnvelope=org.acme.shop.feature.reservation.PendingBookingsEnvelope,
+            PendingBookingEnvelope=org.acme.shop.feature.reservation.PendingBookingEnvelope,
+            OccupiedTablesEnvelope=org.acme.shop.feature.reservation.OccupiedTablesEnvelope,
+            TablesPageEnvelope=org.acme.shop.feature.reservation.TablesPageEnvelope,
+            TableOrdersEnvelope=org.acme.shop.feature.order.TableOrdersEnvelope,
+            OrderFormEnvelope=org.acme.shop.feature.order.OrderFormEnvelope,
+            TableOrderListEnvelope=org.acme.shop.feature.order.TableOrderListEnvelope,
+            KitchenPageEnvelope=org.acme.shop.feature.order.KitchenPageEnvelope,
+            KitchenOrdersEnvelope=org.acme.shop.feature.order.KitchenOrdersEnvelope,
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
+          </schemaMappings>
+          <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
+          <configOptions>
+            <interfaceOnly>true</interfaceOnly>
+            <returnResponse>true</returnResponse>
+            <useTags>true</useTags>
+            <useJakartaEe>true</useJakartaEe>
+            <useBeanValidation>false</useBeanValidation>
+            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+            <sourceFolder>src/gen/java</sourceFolder>
+          </configOptions>
+        </configuration>
+        <executions>
+          <execution>
+            <id>contracts-reservation</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.order</apiPackage>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <!-- The Message codes of en.json, each with its message's parameters -> message-codes.ts. In generate-sources
+               and declared before the frontend plugin, so it runs before typecheck. -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${project.basedir}/src/main/java/org/acme/shop/cross/htmlrender/generated/types/message-codes.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>${frontend-maven-plugin.version}</version>
+        <configuration>
+          <nodeVersion>${node.version}</nodeVersion>
+          <installDirectory>${project.basedir}/node</installDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>install-node-and-npm</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>install-node-and-npm</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <!-- No install scripts: esbuild ships its binary as an optional dependency and needs none --><arguments>ci --no-audit --no-fund --ignore-scripts</arguments>
+            </configuration>
+          </execution>
+          <!-- openapi-typescript reads the spec, not compiled classes: the type check fails the build before Java
+               compiles -->
+          <execution>
+            <id>typecheck</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run typecheck</arguments>
+            </configuration>
+          </execution>
+          <!-- The TypeScript unit tests (test/*.test.ts); -DskipTests skips them -->
+          <execution>
+            <id>test</id>
+            <phase>test</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>test</arguments>
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

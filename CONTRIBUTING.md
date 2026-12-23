@@ -48,7 +48,7 @@ fail the build, so it cannot check that.
 
 ```sh
 bin/matrix                          # the default set
-bin/matrix --all                    # all 53 states, whole
+bin/matrix --all                    # all 61 states, whole
 bin/matrix kafka+validation triptych
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
@@ -57,10 +57,10 @@ bin/matrix htmx-hono.1of3           # the first of three parts of htmx-hono
 
 With `-j N` above 1, each state writes its output to `<work>/<state>.out`, and the
 Playwright steps of the states run side by side. Each state gets ports of its own (`E2E_PORT`,
-and `E2E_QUARKUS_PORT` for the Quarkus behind a Front server; the generated `server.ts` reads
-them), and a local Maven repo of its own under `<work>/m2/` that reads what it lacks from
-`~/.m2`, since dev mode's `mvnw install` writes `org.acme:shop` for every state. Each test run
-gets a Kafka broker of its own (`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have
+`E2E_QUARKUS_PORT` for the Quarkus behind a Front server, `E2E_RENDER_PORT` for a Render server; the
+generated `server.ts` reads them), and a local Maven repo of its own under `<work>/m2/` that reads
+what it lacks from `~/.m2`, since dev mode's `mvnw install` writes `org.acme:shop` for every state.
+Each test run gets a Kafka broker of its own (`QUARKUS_KAFKA_DEVSERVICES_SHARED=false`), since all states have
 the same app name and topics. A Playwright run that fails with Chromium's `ERR_NETWORK_CHANGED`
 (another state's Testcontainers adding or removing a Docker network) runs once more; any other
 failure stands. The longest states start first (many planted cases, Playwright, Kafka), so that
@@ -72,14 +72,14 @@ which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright`,
-`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi`: 22 states that
-take about 60% of the time of all 53, and every planted case runs. A new planted case for another state adds that state to it.
+`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi+playwright`: 22 states that
+take about 60% of the time of all 61, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
-every PR and on `main`: 47 jobs, on JDK 25. Two things make it fewer than 53:
+every PR and on `main`: 49 jobs, on JDK 25. Two things make it fewer than 61:
 
 - A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
   Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.

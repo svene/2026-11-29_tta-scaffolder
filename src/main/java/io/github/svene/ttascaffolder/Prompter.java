@@ -62,7 +62,7 @@ public final class Prompter {
         if (c.honoBehind == null) c.honoBehind = !c.htmxHono && !c.honoInFront && yesNo("HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ");
         if (c.validation == null) c.validation = yesNo("Input validation (parse, don't validate)? (y/n) ");
         if (c.openapi == null) c.openapi = yesNo("OpenAPI spec first for the JSON API" + (c.htmxHono || c.honoInFront || c.honoBehind ? " and the view-model routes" : "") + "? (y/n) ");
-        if (c.playwright == null) c.playwright = c.htmxHono || c.honoInFront ? yesNo("Playwright browser tests? (y/n) ") : false;
+        if (c.playwright == null) c.playwright = c.htmxHono || c.honoInFront || c.honoBehind ? yesNo("Playwright browser tests? (y/n) ") : false;
         return c;
     }
 

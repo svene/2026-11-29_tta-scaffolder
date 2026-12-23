@@ -139,18 +139,16 @@ jobs:
           - kafka+validation+openapi
           - hono-in-front
           - hono-behind
-          - kafka+hono-behind
-          - hono-behind+validation
-          - kafka+hono-behind+validation
           - hono-in-front+playwright
           - kafka+hono-in-front+playwright
           - hono-in-front+validation+playwright
           - kafka+hono-in-front+validation+playwright
+          - hono-behind+playwright
+          - kafka+hono-behind+playwright
+          - hono-behind+validation+playwright
+          - kafka+hono-behind+validation+playwright
           - hono-in-front+openapi
           - hono-behind+openapi
-          - kafka+hono-behind+openapi
-          - hono-behind+validation+openapi
-          - kafka+hono-behind+validation+openapi
           - htmx-hono+openapi
           - hono-in-front+openapi+playwright
           - htmx-hono+openapi+playwright
@@ -159,6 +157,10 @@ jobs:
           - kafka+hono-in-front+openapi+playwright
           - kafka+htmx-hono+openapi+playwright
           - kafka+hono-in-front+validation+openapi+playwright
+          - hono-behind+openapi+playwright
+          - kafka+hono-behind+openapi+playwright
+          - hono-behind+validation+openapi+playwright
+          - kafka+hono-behind+validation+openapi+playwright
           - kafka+htmx-hono+validation+openapi+playwright
           - kafka+avro
           - kafka+avro+validation

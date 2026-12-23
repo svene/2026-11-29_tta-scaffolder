@@ -1,11 +1,14 @@
 import path from "node:path";
 import {defineConfig, devices} from "@playwright/test";
-{{^honoInFront}}
+{{#htmxHono}}
 import {baseURL, mode, port, readyURL} from "./server";
-{{/honoInFront}}
+{{/htmxHono}}
 {{#honoInFront}}
 import {baseURL, mode, port, quarkusPort, readyURL, upstreamReadyURL, upstreamURL} from "./server";
 {{/honoInFront}}
+{{#honoBehind}}
+import {baseURL, mode, port, readyURL, renderPort, renderReadyURL, renderURL} from "./server";
+{{/honoBehind}}
 
 // -D flags for the app under test, e.g. to switch off scheduled jobs that would change data mid-test. The restaurant
 // decides a request after this delay (3 s by default): short, so the suite does not wait for it.
@@ -13,7 +16,7 @@ const appFlags = "-Drestaurant.confirm-delay=1s";
 
 const root = path.join(__dirname, "..");
 
-{{^honoInFront}}
+{{#htmxHono}}
 const webServer =
 	mode === "jar"
 		? {
@@ -29,7 +32,7 @@ const webServer =
 					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,
 				reuseExistingServer: !process.env.CI,
 			};
-{{/honoInFront}}
+{{/htmxHono}}
 {{#honoInFront}}
 // Quarkus first, then the Front server in front of it: Playwright starts them in this order, each once the one before
 // answers its url, and stops both at the end.
@@ -68,6 +71,43 @@ const webServer =
 				},
 			];
 {{/honoInFront}}
+{{#honoBehind}}
+// The Render server first, then Quarkus, which calls it: Playwright starts them in this order, each once the one before
+// answers its url, and stops both at the end. The first command builds both, since the build empties ui-hono/dist, which
+// the Render server runs from.
+const webServer =
+	mode === "jar"
+		? [
+				{
+					command: `./mvnw -B -q package -DskipTests && node ui-hono/dist/server.mjs`,
+					env: {PORT: String(renderPort)},
+					url: renderReadyURL,
+					reuseExistingServer: false,
+				},
+				{
+					command:
+						`java -Dquarkus.http.port=${port} -Drender-server.url=${renderURL} ${appFlags} ` +
+						`-jar app-server/target/quarkus-app/quarkus-run.jar`,
+					url: readyURL,
+					reuseExistingServer: false,
+				},
+			]
+		: [
+				{
+					command: `./mvnw -B -q package -DskipTests && npm --prefix ui-hono run dev`,
+					env: {PORT: String(renderPort)},
+					url: renderReadyURL,
+					reuseExistingServer: !process.env.CI,
+				},
+				{
+					command:
+						`./mvnw -B quarkus:dev -pl app-server -am -Ddebug=false -Dquarkus.console.enabled=false ` +
+						`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} -Drender-server.url=${renderURL} ${appFlags}`,
+					url: readyURL,
+					reuseExistingServer: !process.env.CI,
+				},
+			];
+{{/honoBehind}}
 
 export default defineConfig({
 	testDir: "tests",
@@ -88,7 +128,7 @@ export default defineConfig({
 		trace: "retain-on-failure",
 	},
 	projects: [{name: "chromium", use: {...devices["Desktop Chrome"]}}],
-{{^honoInFront}}
+{{#htmxHono}}
 	webServer: {
 		...webServer,
 		url: readyURL,
@@ -96,13 +136,13 @@ export default defineConfig({
 		timeout: 240_000,
 		stderr: "pipe",
 	},
-{{/honoInFront}}
-{{#honoInFront}}
+{{/htmxHono}}
+{{#uiHono}}
 	webServer: webServer.map((server) => ({
 		cwd: root,
 		timeout: 240_000,
 		stderr: "pipe" as const,
 		...server,
 	})),
-{{/honoInFront}}
+{{/uiHono}}
 });
