@@ -14,22 +14,69 @@ class MainTest {
     Path tmp;
 
     @Test
-    void missing_choices_without_a_terminal_exit_2_and_list_the_flags() {
+    void missing_ids_without_a_terminal_exit_2_and_list_the_flags() {
         TestEnv env = new TestEnv(tmp);
-        assertThat(env.run("shop", "--kafka", "--no-htmx-hono")).isEqualTo(2);
-        assertThat(env.err()).contains("missing choices", "  --group-id <group-id>",
-                "  --avro | --no-avro", "  --hono-in-front | --no-hono-in-front", "  --validation | --no-validation",
-                "--kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]hono-behind --[no-]jablona --[no-]validation")
-                .doesNotContain("--kafka | --no-kafka", "  --htmx-hono | --no-htmx-hono");
+        assertThat(env.run("shop", "--kafka", "--ui", "hono-behind")).isEqualTo(2);
+        assertThat(env.err()).contains("missing choices", "  --group-id <group-id>\n", "  --package <package>\n",
+                "--artifact-id shop --group-id <group-id> --package <package> --kafka --ui hono-behind\n")
+                .doesNotContain("  --artifact-id", "avro", "validation");
         assertThat(env.cwd.resolve("shop")).doesNotExist();
     }
 
     @Test
-    void avro_without_kafka_exits_2() {
+    void non_interactively_what_is_not_named_is_off_and_said_so() throws Exception {
         TestEnv env = new TestEnv(tmp);
-        assertThat(env.run("shop", "--avro", "--no-kafka")).isEqualTo(2);
-        assertThat(env.err()).contains("--avro needs --kafka");
-        assertThat(env.cwd.resolve("shop")).doesNotExist();
+        assertThat(env.run("shop", "--group-id", "org.acme", "--package", "org.acme.shop", "--ui", "hono-behind", "--no-openapi")).as(env.err()).isEqualTo(0);
+        assertThat(env.out()).contains("Off, since not named: kafka, avro, validation, playwright.", "./ttaw diff --add");
+        assertThat(Files.readString(env.cwd.resolve("shop/.tta-scaffolder.properties"))).endsWith("""
+                artifact-id=shop
+                package=org.acme.shop
+                kafka=false
+                avro=false
+                ui=hono-behind
+                validation=false
+                openapi=false
+                playwright=false
+                """);
+    }
+
+    @Test
+    void a_directory_name_that_is_no_artifact_id_leaves_it_missing() {
+        TestEnv env = new TestEnv(tmp);
+        assertThat(env.run("my shop", "--group-id", "org.acme", "--package", "org.acme.shop")).isEqualTo(2);
+        assertThat(env.err()).contains("  --artifact-id <artifact-id>\n");
+    }
+
+    @Test
+    void avro_turns_kafka_on_but_not_against_no_kafka() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        assertThat(env.run("shop", "--group-id", "org.acme", "--package", "org.acme.shop", "--avro")).as(env.err()).isEqualTo(0);
+        assertThat(Files.readString(env.cwd.resolve("shop/.tta-scaffolder.properties"))).contains("kafka=true\navro=true\n");
+        assertThat(env.run("shop2", "--avro", "--no-kafka")).isEqualTo(2);
+        assertThat(env.err()).contains("--avro needs Kafka");
+        assertThat(env.cwd.resolve("shop2")).doesNotExist();
+    }
+
+    @Test
+    void an_unknown_ui_exits_2_and_lists_the_values() {
+        TestEnv env = new TestEnv(tmp);
+        assertThat(env.run("shop", "--ui", "react")).isEqualTo(2);
+        assertThat(env.err()).contains("--ui", "unknown HTML UI react; choose one of none, htmx-hono, hono-in-front, hono-behind, jablona");
+    }
+
+    @Test
+    void the_removed_ui_flags_name_their_replacement() {
+        for (Ui ui : Ui.real()) {
+            TestEnv env = new TestEnv(tmp);
+            assertThat(env.run("shop", "--no-kafka", "--" + ui.value)).isEqualTo(2);
+            assertThat(env.err()).contains("--" + ui.value + " is no flag any more", "use --ui " + ui.value + "\n");
+        }
+        TestEnv no = new TestEnv(tmp);
+        assertThat(no.run("shop", "--no-htmx-hono")).isEqualTo(2);
+        assertThat(no.err()).contains("use --ui none\n");
+        TestEnv both = new TestEnv(tmp);
+        assertThat(both.run("shop", "--no-htmx-hono", "--hono-in-front")).isEqualTo(2);
+        assertThat(both.err()).contains("use --ui hono-in-front\n");
     }
 
     @Test
@@ -45,18 +92,13 @@ class MainTest {
         TestEnv env = new TestEnv(tmp);
         assertThat(env.run("--bogus")).isEqualTo(2);
         assertThat(env.run("--java", "25")).isEqualTo(2);
-        assertThat(env.run("--no-htmx-hono", "--no-hono-in-front", "--no-hono-behind", "--playwright")).isEqualTo(2);
-        assertThat(env.run("--htmx-hono", "--hono-in-front")).isEqualTo(2);
-        assertThat(env.run("--hono-in-front", "--hono-behind")).isEqualTo(2);
-        assertThat(env.run("--hono-behind", "--jablona")).isEqualTo(2);
-        assertThat(env.run("--jablona", "--openapi")).isEqualTo(2);
-        assertThat(env.run("--jablona", "--playwright")).isEqualTo(2);
+        assertThat(env.run("--ui", "none", "--playwright")).isEqualTo(2);
+        assertThat(env.run("--playwright")).isEqualTo(2);
+        assertThat(env.run("--ui", "jablona", "--openapi")).isEqualTo(2);
+        assertThat(env.run("--ui", "jablona", "--playwright")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
-        assertThat(env.err()).contains("tta: --playwright needs --htmx-hono, --hono-in-front or --hono-behind",
-                "tta: --htmx-hono and --hono-in-front are HTML UIs that exclude each other",
-                "tta: --hono-in-front and --hono-behind are HTML UIs that exclude each other",
-                "tta: --hono-behind and --jablona are HTML UIs that exclude each other",
-                "tta: --openapi does not go with --jablona yet", "tta: --playwright does not go with --jablona yet",
+        assertThat(env.err().lines().filter(l -> l.startsWith("tta: --playwright needs an HTML UI"))).hasSize(2);
+        assertThat(env.err()).contains("tta: --openapi does not go with --ui jablona yet", "tta: --playwright does not go with --ui jablona yet",
                 "tta: --group-id");
     }
 
@@ -78,14 +120,44 @@ class MainTest {
                 artifact-id=shop
                 package=org.acme.shop
                 kafka=true
-                htmx-hono=false
+                ui=hono-behind
                 validation=true
                 playwright=false
                 """);
         assertThat(env.run("p", "--choices", "c.properties", "--no-kafka")).as(env.err()).isEqualTo(0);
         assertThat(env.err()).contains("warning", "9.9.9");
         assertThat(Files.readString(env.cwd.resolve("p/.tta-scaffolder.properties")))
-                .contains("kafka=false", "hono-behind=false", "jablona=false", "validation=true", "scaffolder-version=0.0.0");
+                .contains("kafka=false", "ui=hono-behind", "validation=true", "scaffolder-version=0.0.0");
+    }
+
+    @Test
+    void flags_win_over_a_choices_file_unless_the_result_makes_no_sense() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        Files.writeString(env.cwd.resolve("c.properties"), """
+                group-id=org.acme
+                artifact-id=shop
+                package=org.acme.shop
+                kafka=false
+                avro=false
+                ui=htmx-hono
+                playwright=true
+                """);
+        assertThat(env.run("p", "--choices", "c.properties", "--ui", "none")).isEqualTo(2);
+        assertThat(env.err()).contains("--playwright needs an HTML UI");
+        assertThat(env.run("p", "--choices", "c.properties", "--avro", "--ui", "hono-behind")).as(env.err()).isEqualTo(0);
+        assertThat(Files.readString(env.cwd.resolve("p/.tta-scaffolder.properties")))
+                .contains("kafka=true\navro=true\nui=hono-behind\n", "playwright=true");
+    }
+
+    @Test
+    void a_choices_file_with_the_old_ui_keys_exits_2_and_names_the_new_one() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        Files.writeString(env.cwd.resolve("on.properties"), "htmx-hono=false\nhono-in-front=false\nhono-behind=true\n");
+        Files.writeString(env.cwd.resolve("off.properties"), "htmx-hono=false\n");
+        assertThat(env.run("p", "--choices", "on.properties")).isEqualTo(2);
+        assertThat(env.run("p", "--choices", "off.properties")).isEqualTo(2);
+        assertThat(env.err()).contains("old keys htmx-hono, hono-in-front, hono-behind in", "Write ui=hono-behind instead.",
+                "old key htmx-hono in", "Write ui=none instead.");
     }
 
     @Test
@@ -97,16 +169,18 @@ class MainTest {
         assertThat(env.run("p", "--choices", "u.properties")).isEqualTo(2);
         assertThat(env.run("p", "--choices", "v.properties")).isEqualTo(2);
         assertThat(env.run("p", "--choices", "m.properties")).isEqualTo(2);
+        Files.writeString(env.cwd.resolve("w.properties"), "ui=react\n");
+        assertThat(env.run("p", "--choices", "w.properties")).isEqualTo(2);
         assertThat(env.run("p", "--choices", "nope.properties")).isEqualTo(2);
-        assertThat(env.err()).contains("unknown key colour", "invalid value for kafka", "--artifact-id <artifact-id>",
-                "not found");
+        assertThat(env.err()).contains("unknown key colour", "invalid value for kafka", "--package <package>",
+                "invalid value for ui", "The values are none, htmx-hono", "not found");
     }
 
     @Test
     void interactive_run_asks_shows_the_confirm_screen_and_n_writes_nothing() {
         TestEnv env = new TestEnv(tmp);
         env.terminal = true;
-        env.stdin = "\norg.acme\n\ny\nn\nn\nn\nn\nn\nn\nn\nn\n";
+        env.stdin = "\norg.acme\n\ny\nn\n1\nn\nn\nn\n";
         assertThat(env.run("shop", "--verify")).isEqualTo(1);
         Path dir = env.cwd.resolve("shop");
         assertThat(env.out()).contains(
@@ -118,7 +192,7 @@ class MainTest {
                         + "Each step gets its own commit. ./mvnw verify runs once at the end.\n"
                         + "Same run, non-interactive:\n"
                         + "  tta " + dir + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --kafka --no-avro --no-htmx-hono --no-hono-in-front --no-hono-behind --no-jablona --no-validation --no-openapi --verify\n"
+                        + " --kafka --no-avro --ui none --no-validation --no-openapi --verify\n"
                         + "Create this project? (y/n) Nothing written.");
         assertThat(dir).doesNotExist();
     }
@@ -129,7 +203,7 @@ class MainTest {
         env.terminal = true;
         env.stdin = "n\nn\n";
         assertThat(env.run("shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-                "--no-kafka", "--no-htmx-hono", "--no-hono-in-front", "--no-hono-behind", "--no-jablona", "--yes")).as(env.err()).isEqualTo(0);
+                "--no-kafka", "--ui", "none", "--yes")).as(env.err()).isEqualTo(0);
         assertThat(env.out()).contains("Input validation").doesNotContain("Artifact ID", "Create this project");
     }
 
@@ -178,8 +252,7 @@ class MainTest {
                 java=%s
                 kafka=false
                 avro=false
-                htmx-hono=false
-                hono-in-front=false
+                ui=none
                 validation=false
                 openapi=false
                 playwright=false

@@ -35,6 +35,8 @@ public final class Model {
         m.put("triptych", layers.contains(Step.TRIPTYCH));
         m.put("kafka", layers.contains(Step.KAFKA));
         m.put("avro", layers.contains(Step.AVRO));
+        // the Choices file's key; the templates use the booleans that follow
+        m.put("ui", layers.stream().flatMap(l -> Ui.of(l.layer).stream()).findFirst().orElse(Ui.NONE).value);
         m.put("htmxHono", layers.contains(Step.HTMX_HONO));
         m.put("honoInFront", layers.contains(Step.HONO_IN_FRONT));
         boolean honoBehind = layers.contains(Step.HONO_BEHIND);

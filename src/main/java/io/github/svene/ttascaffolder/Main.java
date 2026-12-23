@@ -12,6 +12,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,18 +42,24 @@ public final class Main {
     @Option(names = "--artifact-id", paramLabel = "<artifact-id>", description = "Default: the target directory's name.") String artifactId;
     @Option(names = "--package", paramLabel = "<package>") String pkg;
     @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
-    @Option(names = "--avro", negatable = true, description = "An Avro channel in and out with a schema registry (Apicurio): a supplier's deliveries in, this app's delivery confirmations out, and a supplier surrogate (external-inbound-kafka); needs --kafka.") Boolean avro;
-    @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
-    @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus, with a Kubernetes example (not with another HTML UI).") Boolean honoInFront;
-    @Option(names = "--hono-behind", negatable = true, description = "HTML UI rendered by a Hono Render server (ui-hono) behind Quarkus, with a Kubernetes example (not with another HTML UI).") Boolean honoBehind;
-    @Option(names = "--jablona", negatable = true, description = "HTML UI with Java templates (Jablona) that render in Quarkus, no second server (not with another HTML UI; not with --openapi or --playwright yet).") Boolean jablona;
+    @Option(names = "--avro", negatable = true, description = "An Avro channel in and out with a schema registry (Apicurio): a supplier's deliveries in, this app's delivery confirmations out, and a supplier surrogate (external-inbound-kafka); turns Kafka on.") Boolean avro;
+    @Option(names = "--ui", paramLabel = "<ui>", converter = UiConverter.class, description = "The HTML UI: none, htmx-hono (htmx + Hono, rendered in the browser), hono-in-front (a Hono Front server in front of Quarkus renders), hono-behind (a Hono Render server behind Quarkus renders) or jablona (Java templates that render in Quarkus, no second server; not with --openapi or --playwright yet). The two with a second server bring a Kubernetes example.") Ui ui;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
     @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API, and with an HTML UI for its view-model routes too.") Boolean openapi;
-    @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono, --hono-in-front or --hono-behind).") Boolean playwright;
+    @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --ui htmx-hono, hono-in-front or hono-behind).") Boolean playwright;
     @Option(names = "--choices", paramLabel = "<file>", description = "Load the Choices from a .tta-scaffolder.properties file; flags override it.") Path choicesFile;
     @Option(names = "--verify", description = "Run ./mvnw verify (and the Playwright tests) at the end.") boolean verify;
     @Option(names = "--yes", description = "Skip the confirm screen.") boolean yes;
-    @Option(names = "--non-interactive", description = "Never ask; fail on missing Choices.") boolean nonInteractive;
+    @Option(names = "--non-interactive", description = "Never ask: a Technology or Technique not named is off, and a missing group ID or package is an error.") boolean nonInteractive;
+
+    /** Reads {@code --ui}. */
+    static final class UiConverter implements CommandLine.ITypeConverter<Ui> {
+        @Override
+        public Ui convert(String value) {
+            return Ui.of(value).orElseThrow(() -> new CommandLine.TypeConversionException(
+                    "unknown HTML UI " + value + "; choose one of " + Ui.values(", ")));
+        }
+    }
 
     /** Everything a run touches outside its arguments, so tests can replace it. */
     public record Env(BufferedReader in, PrintStream out, PrintStream err, boolean terminal, Path cwd,
@@ -77,6 +84,12 @@ public final class Main {
         CommandLine cl = new CommandLine(m);
         try {
             cl.parseArgs(args);
+        } catch (CommandLine.UnmatchedArgumentException e) {
+            // a chosen UI says more than the --no-… of the others
+            String removed = e.getUnmatched().stream().filter(a -> uiOfRemovedFlag(a) != null)
+                    .min(Comparator.comparing(a -> uiOfRemovedFlag(a) == Ui.NONE)).orElse(null);
+            if (removed == null) return error(env, e.getMessage(), "See tta --help.", USAGE);
+            return error(env, removed + " is no flag any more: --ui chooses the HTML UI", "use --ui " + uiOfRemovedFlag(removed).value, USAGE);
         } catch (CommandLine.ParameterException e) {
             return error(env, e.getMessage(), "See tta --help.", USAGE);
         }
@@ -89,6 +102,15 @@ public final class Main {
             return OK;
         }
         return m.execute(env);
+    }
+
+    /** Before 2.0 each HTML UI had a flag of its own, {@code --[no-]hono-behind}: what to pass to {@code --ui} instead, else null. */
+    private static Ui uiOfRemovedFlag(String arg) {
+        for (Ui u : Ui.real()) {
+            if (arg.equals("--" + u.value)) return u;
+            if (arg.equals("--no-" + u.value)) return Ui.NONE;
+        }
+        return null;
     }
 
     private int execute(Env env) {
@@ -113,6 +135,17 @@ public final class Main {
         }
         c.override(flags());
 
+        boolean interactive = env.terminal() && !nonInteractive;
+        String dirName = dir.getFileName() != null ? dir.getFileName().toString() : null;
+        List<String> off = List.of();
+        String example = null;
+        if (!interactive) {
+            if (c.artifactId == null && Choices.validId(dirName) == null) c.artifactId = dirName;
+            example = Choices.command(dir.toString(), c);
+            off = c.unnamed();
+            c.turnOffUnnamed();
+        }
+
         List<String> problems = c.problems();
         if (!problems.isEmpty()) {
             for (String p : problems.subList(0, problems.size() - 1)) env.err().println("tta: " + p);
@@ -127,21 +160,22 @@ public final class Main {
             return error(env, gitProblem, "Install git and set git config --global user.name / user.email; every step is a commit.", FAILED);
         }
 
-        boolean interactive = env.terminal() && !nonInteractive;
         Prompter prompter = new Prompter(Prompter.lines(env.in(), out), out);
         try {
-            if (!c.missingFlags().isEmpty()) {
-                if (!interactive) {
-                    env.err().println("tta: missing choices (stdin is not a terminal, or --non-interactive):");
-                    for (String f : c.missingFlags()) env.err().println("  " + f);
-                    env.err().println("Pass them as flags or in --choices <file>. Example:");
-                    env.err().println("  " + Choices.command(dir.toString(), c));
-                    return USAGE;
-                }
+            if (!interactive && !c.missingIds().isEmpty()) {
+                env.err().println("tta: missing choices (stdin is not a terminal, or --non-interactive):");
+                for (String f : c.missingIds()) env.err().println("  " + f);
+                env.err().println("Pass them as flags or in --choices <file>. Example:");
+                env.err().println("  " + example);
+                return USAGE;
+            }
+            if (interactive && !(c.missingIds().isEmpty() && c.unnamed().isEmpty())) {
                 out.println("New TTA project in " + dir);
                 out.println();
-                prompter.askMissing(c, dir.getFileName() != null ? dir.getFileName().toString() : null);
+                prompter.askMissing(c, dirName);
             }
+            if (!off.isEmpty())
+                out.println("Off, since not named: " + String.join(", ", off) + ". To add one later: ./ttaw diff --add, see docs/tta.md in the project.");
             Choices choices = c.complete();
 
             if (interactive && !yes) {
@@ -193,10 +227,7 @@ public final class Main {
         p.pkg = pkg;
         p.kafka = kafka;
         p.avro = avro;
-        p.htmxHono = htmxHono;
-        p.honoInFront = honoInFront;
-        p.honoBehind = honoBehind;
-        p.jablona = jablona;
+        p.ui = ui;
         p.validation = validation;
         p.openapi = openapi;
         p.playwright = playwright;

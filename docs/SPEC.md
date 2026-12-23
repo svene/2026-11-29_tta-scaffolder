@@ -14,7 +14,7 @@ Out of scope: upgrading already-generated projects to a newer tta version (an op
 - **Rendering:** JMustache (`com.samskivert:jmustache`), with HTML escaping **off** and strict missing variables **on**.
 - **Templates:** spec-only Mustache: variables, sections, inverted sections and partials. No JMustache extras (`-first`, `-last`, `-index`, `this`, lambdas); a lint test enforces this.
 - **Logic:** all logic lives in one function, `model(choices)`, which builds the render context: derived names, the package path, the layer list and the flags. The Scaffolder never patches its own output.
-- **CLI:** picocli for flags, `--help`, `--version` and negatable booleans. Prompts are plain lines on stdin; there is no TUI library.
+- **CLI:** picocli for flags, `--help`, `--version`, negatable booleans and the values of `--ui`. Prompts are plain lines on stdin; there is no TUI library.
 - **Build:** Maven, the Maven wrapper and maven-shade-plugin produce one self-contained runnable jar, with templates as classpath resources.
 - **Distribution:**
   - the jar is a GitHub Release asset;
@@ -28,7 +28,7 @@ Out of scope: upgrading already-generated projects to a newer tta version (an op
 
 ```
 tta [<target-dir>] --group-id … --artifact-id … --package …
-               --[no-]kafka --[no-]avro --[no-]htmx-hono --[no-]hono-in-front --[no-]hono-behind --[no-]jablona
+               --[no-]kafka --[no-]avro --ui <none|htmx-hono|hono-in-front|hono-behind|jablona>
                --[no-]validation --[no-]openapi --[no-]playwright
                [--choices <file>] [--verify] [--yes] [--non-interactive]
 ```
@@ -50,17 +50,17 @@ The Choices match the Setup guide:
 - **Jablona:** the HTML UI with templates in Java ([Jablona](https://github.com/svene/jablona), `*.jablona`), rendered in Quarkus: no Node at run time and one server. The Receivers, Envelopes, Page table and Page URLs are those of Hono behind; `UiRouteSource` pairs a route's View model with its template (`UiComponent`), so a template of another View model does not compile, and `HtmlRenderFilter` renders in process. A mutation names the Java method, `actionUrl(OrderActionReceiver.class, "place", …)`, and `UiPage`, `UiRouteName` and `UiEventName` are used directly, so there is no typescript-generator. The Message catalogs are in `inbound-http-json-vm/src/main/resources/messages`; `JavaMessagesWriter` of tta-i18n checks them and writes `Msg.java`, one method per Message code with a type per parameter name, and `tta-i18n-runtime` translates per request. The npm module `ui-browser` builds the browser bundle, which renders nothing and has no texts. What `javac` cannot see is in `JablonaConventionsTest`. Not there yet: Playwright and the dev reload ([#116](https://github.com/svene/2026-11-29_tta-scaffolder/issues/116)), OpenAPI ([#117](https://github.com/svene/2026-11-29_tta-scaffolder/issues/117)); a native image is not tried ([#115](https://github.com/svene/2026-11-29_tta-scaffolder/issues/115)).
 - **Native image:** not a Choice, and not built by the Scaffolder's checks. A generated project builds as a native image with Quarkus's usual flags, and its HTTP answers match the JVM build's: every record of an HTTP module (`inbound-http-*`) is `@RegisterForReflection`, since Quarkus REST registers a resource method's return type but not a `Response`'s entity ([#72](https://github.com/svene/2026-11-29_tta-scaffolder/issues/72)). The generated `ArchitectureTest` checks the annotation. Kafka and Avro states are not tried natively.
 - **Kubernetes:** not a Choice, part of Hono in front and Hono behind, which have two servers to deploy: a `Dockerfile` for each and an example `kubernetes/deployment.yaml`, one pod with two containers and a Service. Under Hono in front the Service leads to the Front server, under Hono behind to Quarkus, with the Render server in no Service. Both containers have a readiness probe and a `preStop` of 5 s; the Render server also has a liveness probe, since one that hangs would otherwise keep the pod out of the Service for good. The settings for an Ingress are a comment, because the trusted addresses depend on the cluster. The checks here do not deploy it: it is run by hand on k3d when it changes. Not tried with Hono behind, and the generated README says so where it matters: a native image, more than one replica, an Ingress controller other than Traefik; nor `@RolesAllowed` per page with OpenAPI ([#103](https://github.com/svene/2026-11-29_tta-scaffolder/issues/103)).
-- **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): yes/no, no defaults, in chain order: Kafka, Avro, htmx + Hono, Hono in front, Hono behind, Jablona, validation, OpenAPI, Playwright. htmx + Hono, Hono in front, Hono behind and Jablona are four HTML UIs: Hono in front is only asked after a no to htmx + Hono, Hono behind only after a no to both, Jablona only after a no to all three (and not when OpenAPI or Playwright is already chosen by a flag), and two of them together are a usage error. Playwright is only asked after a yes to one of the first three; `--playwright` with no HTML UI is a usage error. `--jablona` with `--openapi` or `--playwright` is a usage error until #116 and #117, and neither is asked after a yes to Jablona. Avro (an Avro channel on Kafka in and out: inbound a supplier's Contract in an Avro schema and the supplier's External surrogate `external-inbound-kafka`; outbound this application's own Avro schema, auto-registered only in dev and test and checked offline for BACKWARD compatibility against the last released schema; both through Apicurio Registry) is asked right after a yes to Kafka; `--avro` without `--kafka` is a usage error, and after `--no-kafka` it is simply off. OpenAPI goes with each of the first three HTML UIs or none: with one it also makes the view-model routes spec first. Under Hono behind that includes the Page URLs, whose `GET` answers a page envelope ([#101](https://github.com/svene/2026-11-29_tta-scaffolder/issues/101)).
+- **Technologies and Techniques** (terms of the [tta glossary](https://github.com/svene/2026-12-06_tta/blob/main/GLOSSARY.md): Kafka is a Technology, the others are Techniques): in chain order Kafka, Avro, the HTML UI, validation, OpenAPI, Playwright. The HTML UI is one Choice with five values, `--ui none`, `htmx-hono`, `hono-in-front`, `hono-behind` or `jablona`, so no two can be combined ([#122](https://github.com/svene/2026-11-29_tta-scaffolder/issues/122)); the others are yes/no. Playwright is only asked with one of the first three UIs; `--playwright` without an HTML UI is a usage error, since it cannot guess which. `--ui jablona` with `--openapi` or `--playwright` is a usage error until #116 and #117, and neither is asked after choosing Jablona. Avro (an Avro channel on Kafka in and out: inbound a supplier's Contract in an Avro schema and the supplier's External surrogate `external-inbound-kafka`; outbound this application's own Avro schema, auto-registered only in dev and test and checked offline for BACKWARD compatibility against the last released schema; both through Apicurio Registry) is asked right after a yes to Kafka; `--avro` turns Kafka on, `--avro` with `--no-kafka` is a usage error, and after `--no-kafka` alone Avro is simply off. OpenAPI goes with each of the first three HTML UIs or none: with one it also makes the view-model routes spec first. Under Hono behind that includes the Page URLs, whose `GET` answers a page envelope ([#101](https://github.com/svene/2026-11-29_tta-scaffolder/issues/101)).
 - **Input validation:** group ID and artifact ID match `[A-Za-z0-9_.-]+` and are neither `.` nor `..`.
 
-**Interactive or not:** prompts appear only when stdin is a TTY and `--non-interactive` is absent. Otherwise every missing Choice is listed and the run exits 2; nothing is ever silently defaulted. `--yes` skips the confirm screen; non-interactive runs skip it automatically.
+**Interactive or not:** prompts appear only when stdin is a TTY and `--non-interactive` is absent. Otherwise a Technology or Technique that is not named is off (`ui` is `none`), and the run prints which ones are; `tta diff --add` can add them later. A missing group ID or package is listed and the run exits 2, and so is the artifact ID when the target directory's name is not a valid one. Interactively, everything not given is asked. `--yes` skips the confirm screen; non-interactive runs skip it automatically.
 
 ## 3. Prompts, confirm screen, errors
 
 ([How do the interactive prompts and confirm screen read?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/12), prototype branch `prototype/prompts`)
 
-- **Question order:** artifact ID, group ID, package, then the yes/no questions in chain order.
-- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Kafka (inbound-kafka, outbound-kafka)? (y/n) `.
+- **Question order:** artifact ID, group ID, package, then the Technologies and Techniques in chain order.
+- **Wording:** one plain line per question in Setup guide wording, with the default in brackets. No hints and no step counter. Examples: `Artifact ID [shop]: `, `Kafka (inbound-kafka, outbound-kafka)? (y/n) `. The HTML UI is one numbered list, answered with the number or the name, with no default.
 - **Given Choices:** Choices given by flags or `--choices` are neither asked nor echoed during the questions.
 - **Invalid input:** one indented reason line, then the same question again, with no retry limit. End of input exits 2.
 - **Confirm screen:**
@@ -71,11 +71,11 @@ The Choices match the Setup guide:
     …                         (only the chosen steps)
   Each step gets its own commit. Nothing is built; add --verify to run ./mvnw verify at the end.
   Same run, non-interactive:
-    tta /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --kafka --htmx-hono --no-validation --playwright
+    tta /abs/dir --artifact-id shop --group-id org.acme --package org.acme.shop --kafka --no-avro --ui htmx-hono --no-validation --no-openapi --playwright
   Create this project? (y/n)
   ```
   With `--verify`, the second-to-last line reads `./mvnw verify runs once at the end.` Answering `n` prints `Nothing written.` and exits 1.
-- **Errors:** on stderr as `tta: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--group-id <group-id>`, `--kafka | --no-kafka`), followed by an example command with placeholders (`--[no-]kafka`).
+- **Errors:** on stderr as `tta: <what>` plus an indented hint line. Missing Choices are listed one flag per line (`--group-id <group-id>`), followed by an example command with the given Choices and placeholders for these. A flag or Choices file key from before `--ui` (`--hono-behind`, `hono-behind=true`) is an error that names the replacement (`use --ui hono-behind`, `Write ui=hono-behind instead.`).
 - **Plain text only:** no ANSI colour or cursor control.
 
 ## 4. Generation, git and verify
@@ -153,7 +153,7 @@ A **state** is one valid combination of Choices: the 56 combinations of Technolo
    - the prefix sequence and commit messages;
    - layer selection;
    - flag validation;
-   - missing-Choice exit 2;
+   - missing-Choice exit 2, and what is off when not named;
    - `--choices` handling.
 
    Prompts run through an answer-source interface with a scripted implementation, and one test walks every prompt.
@@ -186,19 +186,17 @@ A **state** is one valid combination of Choices: the 56 combinations of Technolo
   package=org.acme.shop
   kafka=true
   avro=false
-  htmx-hono=true
-  hono-in-front=false
-  hono-behind=false
-  jablona=false
+  ui=htmx-hono
   validation=false
   openapi=false
   playwright=false
   ```
 - **Replay with `--choices <file>`:**
-  - it loads every Choice from the file, and explicit flags override it;
+  - it loads every Choice from the file, and explicit flags override it: `--avro` over `kafka=false` turns Kafka on. What then contradicts itself is a usage error, e.g. `--ui none` over `playwright=true`;
   - an unknown key or invalid value exits 2 and names the key;
-  - a missing key counts as a missing Choice, except `jablona`: a file with a `scaffolder-version` and without the key is older than the Choice and reads as no;
-  - the key `java`, which tta wrote up to 0.18.0, is no Choice any more: `java=25` is ignored, and `java=21` exits 2 with the hint that 0.18.0 is the last version that supports Java 21. `tta diff` does the same;
+  - a missing key counts as a Choice not given (`tta diff` needs every key);
+  - a file from before 2.0 has a key per HTML UI (`htmx-hono`, `hono-in-front`, `hono-behind`) instead of `ui`. It is not read: exit 2, with the `ui=` line to write instead. A project's `./ttaw` runs the version that wrote its file, so it is not affected;
+  - the key `java`, which tta wrote up to 0.18.0, is no Choice any more: `java=25` is ignored, and `java=21` exits 2, before the check of the old UI keys, with the hint that 0.18.0 is the last version that supports Java 21. `tta diff` does the same;
   - a different `scaffolder-version` only warns;
   - the target directory still comes from the argument or the current directory.
 - **The reproduction line** stays a flags command.

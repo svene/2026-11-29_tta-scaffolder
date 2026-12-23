@@ -4,11 +4,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * Asks for the Choices not yet given, one plain line each, in Setup guide order and wording. Given
+ * Asks for the Choices not yet given, one plain line each and a numbered list for the HTML UI, in Setup guide order. Given
  * Choices are neither asked nor echoed. An invalid answer gets one indented reason line and the same
  * question again.
  */
@@ -57,14 +58,31 @@ public final class Prompter {
         }
         if (c.kafka == null) c.kafka = yesNo("Kafka (inbound-kafka, outbound-kafka)? (y/n) ");
         if (c.avro == null) c.avro = c.kafka && yesNo("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
-        if (c.htmxHono == null) c.htmxHono = yesNo("HTML UI with htmx + Hono? (y/n) ");
-        if (c.honoInFront == null) c.honoInFront = !c.htmxHono && yesNo("HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ");
-        if (c.honoBehind == null) c.honoBehind = !c.htmxHono && !c.honoInFront && yesNo("HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ");
-        if (c.jablona == null) c.jablona = c.jablonaNeeded() && yesNo("HTML UI with Java templates (Jablona) that render in Quarkus? (y/n) ");
+        if (c.ui == null) c.ui = ui(c);
         if (c.validation == null) c.validation = yesNo("Input validation (parse, don't validate)? (y/n) ");
-        if (c.openapi == null) c.openapi = c.openapiNeeded() && yesNo("OpenAPI spec first for the JSON API" + (c.htmxHono || c.honoInFront || c.honoBehind ? " and the view-model routes" : "") + "? (y/n) ");
-        if (c.playwright == null) c.playwright = c.htmxHono || c.honoInFront || c.honoBehind ? yesNo("Playwright browser tests? (y/n) ") : false;
+        if (c.openapi == null) c.openapi = c.openapiNeeded() && yesNo("OpenAPI spec first for the JSON API" + (c.ui != Ui.NONE ? " and the view-model routes" : "") + "? (y/n) ");
+        if (c.playwright == null) c.playwright = c.playwrightNeeded() && yesNo("Playwright browser tests? (y/n) ");
         return c;
+    }
+
+    /** One numbered list, no default. An answer that does not go with a given Choice, e.g. none with {@code --playwright}, is invalid. */
+    private Ui ui(Choices.Partial c) {
+        Ui[] uis = Ui.values();
+        out.println("HTML UI:");
+        for (Ui u : uis) out.printf("  %d. %-14s %s%n", u.ordinal() + 1, u.value, u.description);
+        while (true) {
+            String a = next("HTML UI (1-" + uis.length + ")? ").trim();
+            Ui u = a.matches("[1-9]") && Integer.parseInt(a) <= uis.length ? uis[Integer.parseInt(a) - 1] : Ui.of(a).orElse(null);
+            if (u == null) {
+                again("answer a number from 1 to " + uis.length + " (there is no default)");
+                continue;
+            }
+            c.ui = u;
+            List<String> problems = c.problems();
+            if (problems.isEmpty()) return u;
+            c.ui = null;
+            again(problems.getFirst());
+        }
     }
 
     private String text(String label, String dflt, Function<String, String> problem) {

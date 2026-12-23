@@ -47,7 +47,8 @@ Prerequisites for the generated project:
 `tta shop` creates the project in `./shop`, which must be new or empty. On a terminal it asks for:
 - group ID and artifact ID;
 - Java package, suggested from the two IDs; a name without the group ID prefix is appended to the group ID;
-- yes or no for Kafka, Avro, the HTML UIs (htmx + Hono, Hono in front, Hono behind, Jablona), validation, OpenAPI and Playwright. Avro (an Avro channel on Kafka in and out with Apicurio Registry: a supplier's schema in, this application's own schema out) is asked only after a yes to Kafka; Hono in front only after a no to htmx + Hono, Hono behind only after a no to both, and Jablona (HTML templates in Java, rendered by Quarkus) only after a no to all three; Playwright only after a yes to one of the first three. Jablona does not go with OpenAPI or Playwright yet, so neither is asked after a yes to it.
+- the HTML UI, from a numbered list: none, htmx + Hono, Hono in front, Hono behind or Jablona (HTML templates in Java, rendered by Quarkus);
+- yes or no for Kafka, Avro, validation, OpenAPI and Playwright. Avro (an Avro channel on Kafka in and out with Apicurio Registry: a supplier's schema in, this application's own schema out) is asked only after a yes to Kafka, and Playwright only with an HTML UI. Jablona does not go with OpenAPI or Playwright yet, so neither is asked with it.
 
 It then shows the plan and the equivalent non-interactive command, and writes nothing until you answer `y`. The chain, with one commit per step:
 
@@ -60,22 +61,23 @@ At the end it prints the commits and the commands to build and run the project.
 
 ### Non-interactive
 
-Pass every Choice as a flag. A missing Choice is an error that lists the missing flags:
+Name what you want; when stdin is not a terminal, or with `--non-interactive`, nothing is asked. A Technology or Technique you do not name is off, and the run prints which ones are; you can [add one later](#adding-a-technology-or-technique-to-an-existing-project). Group ID and package are required:
 
 ```sh
-tta shop --group-id org.acme --artifact-id shop --package org.acme.shop \
-  --kafka --htmx-hono --validation --playwright --verify
+tta shop --non-interactive --group-id org.acme --package org.acme.shop \
+  --kafka --ui htmx-hono --validation --playwright --verify
 ```
 
 | Flag | Meaning |
 |------|---------|
 | `<target-dir>` | where to create the project (new or empty); default: the current directory |
 | `--group-id`, `--artifact-id`, `--package` | Maven coordinates and Java package; the artifact ID defaults to the directory name |
-| `--[no-]kafka`, `--[no-]avro`, `--[no-]htmx-hono`, `--[no-]hono-in-front`, `--[no-]hono-behind`, `--[no-]jablona`, `--[no-]validation`, `--[no-]openapi`, `--[no-]playwright` | the Technologies and Techniques; `--avro` needs `--kafka`; `--htmx-hono`, `--hono-in-front`, `--hono-behind` and `--jablona` are HTML UIs (choose one at most); `--playwright` needs one of the first three; `--openapi` goes with each of the first three or no HTML UI (`--jablona` with either is a usage error for now), and with one it also makes the view-model routes spec first |
-| `--choices <file>` | load the Choices from a `.tta-scaffolder.properties` file; flags override it. A file from tta 0.18.0 or older may say `java=25`, which is ignored; `java=21` stops the run, since 0.18.0 is the last version that supports Java 21 |
+| `--ui <ui>` | the HTML UI: `none`, `htmx-hono`, `hono-in-front`, `hono-behind` or `jablona` |
+| `--[no-]kafka`, `--[no-]avro`, `--[no-]validation`, `--[no-]openapi`, `--[no-]playwright` | the other Technologies and Techniques; `--avro` turns Kafka on; `--playwright` needs an HTML UI; `--openapi` goes with or without one, and with one it also makes the view-model routes spec first; `--ui jablona` with `--openapi` or `--playwright` is a usage error for now |
+| `--choices <file>` | load the Choices from a `.tta-scaffolder.properties` file; flags override it. A file from before 2.0 has a key per HTML UI, such as `hono-behind=true`; the run stops and names the line to write instead, `ui=hono-behind`. A file from tta 0.18.0 or older may also say `java=25`, which is ignored; `java=21` stops the run, since 0.18.0 is the last version that supports Java 21 |
 | `--verify` | run `./mvnw verify` (and the Playwright tests) once at the end |
 | `--yes` | skip the confirm screen |
-| `--non-interactive` | never ask, even on a terminal |
+| `--non-interactive` | never ask, even on a terminal; what is not named is off |
 
 Exit codes: `0` success; `1` any other failure (`n` at the confirm screen, git setup, a failing step, `--verify` failure); `2` a usage error or a missing Choice. If a step fails, the commits made so far are kept, and the error names the step and a command to reproduce the run.
 
