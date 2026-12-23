@@ -113,7 +113,8 @@ class ChoicesTest {
         Choices c = States.shop(true, false, false, false, true, false, false, false);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.KAFKA, Step.HONO_BEHIND);
         Map<String, Object> m = Model.model(c, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "ui-hono", "hono-behind"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "hono-templates", "browser-code", "ui-hono",
+                "quarkus-pages", "hono-behind"));
         assertThat(m).containsEntry("honoBehind", true).containsEntry("honoInFront", false).containsEntry("uiHono", true)
                 .containsEntry("httpJsonVm", true).containsEntry("honoServer", "Render server");
     }
@@ -155,14 +156,15 @@ class ChoicesTest {
         Choices c = States.shop(false, false, true, true, false, true);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.HONO_IN_FRONT, Step.VALIDATION, Step.PLAYWRIGHT);
         Map<String, Object> m = Model.model(c, Step.PLAYWRIGHT, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "ui-hono", "hono-in-front", "validation", "playwright"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "hono-templates", "browser-code", "ui-hono",
+                "hono-in-front", "validation", "playwright"));
         assertThat(m).containsEntry("honoInFront", true).containsEntry("htmxHono", false).containsEntry("httpJsonVm", true);
     }
 
     @Test
     void model_selects_layers_and_flags_for_a_prefix() {
         Map<String, Object> m = Model.model(States.allYes(), Step.HTMX_HONO, "1.0.0");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "htmx-hono"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "hono-templates", "htmx-hono"));
         assertThat(m).containsEntry("triptych", true).containsEntry("kafka", true).containsEntry("htmxHono", true)
                 .containsEntry("validation", false).containsEntry("playwright", false)
                 .containsEntry("pkgPath", "org/acme/shop")

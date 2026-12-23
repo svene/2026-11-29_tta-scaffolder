@@ -45,6 +45,10 @@ public final class Model {
         // what ui-hono is called in texts, and the class with its conventions; both empty without it
         m.put("honoServer", !uiHono ? "" : honoBehind ? "Render server" : "Front server");
         m.put("honoConventionsTest", !uiHono ? "" : honoBehind ? "HonoBehindConventionsTest" : "HonoInFrontConventionsTest");
+        // folders of files that UIs share but keep in different places; browserModule is empty without a module for them
+        m.put("browserModule", uiHono ? "ui-hono" : "");
+        m.put("htmxExtensionsDir", "inbound-http-json-vm/src/main/java/" + m.get("pkgPath") + "/cross/htmlrender/infra");
+        m.put("messagesDir", "inbound-http-json-vm/src/main/messages");
         m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));
         m.put("validation", layers.contains(Step.VALIDATION));
         m.put("openapi", layers.contains(Step.OPENAPI));

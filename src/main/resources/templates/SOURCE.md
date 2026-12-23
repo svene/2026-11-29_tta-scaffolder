@@ -27,22 +27,33 @@ files that exist only with Kafka (`{{#kafka}}…{{/kafka}}`) or the `inbound-htt
 `DeliveryNotificationReceiver` in the validation layer exist only with Avro (`{{#avro}}…{{/avro}}`) and
 replace the avro layer's plain versions.
 
-`http-json-vm` is a template directory, not a step: the `inbound-http-json-vm` module the HTML
-UIs share (View models, Envelopes, templates, route table). `Step.templateDirs()` renders it
-before the UI's own directory, so the `htmx-hono` step renders `http-json-vm` then `htmx-hono`,
-and the `hono-in-front` step `http-json-vm`, `ui-hono`, then `hono-in-front` (`hono-behind` likewise). Files that only one UI needs
+Some template directories are not steps but shared by HTML UIs. `Step.templateDirs()` lists what a step renders, the
+shared directories first and the UI's own last:
+
+| Directory | Holds | `htmx-hono` | `hono-in-front` | `hono-behind` |
+|---|---|---|---|---|
+| `http-json-vm` | the Java side of the `inbound-http-json-vm` module (View models, Envelopes, Receivers, routes and pages), its tests, pom and spec; the Message catalogs; the htmx extensions `form-problems.ts` and `hx-ui-events.ts` | x | x | x |
+| `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, `routes.ts`, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; and `PageTableWriter`, which writes TypeScript | x | x | x |
+| `browser-code` | the browser bundle's sources (`browser/`) and htmx and Bulma (`static/`), for a UI whose HTML is rendered on a server | | x | x |
+| `ui-hono` | the rest of the Node module `ui-hono` without its server: shell, build, `infra/i18n.ts`, the Dockerfiles, the conventions test, and the two files in `browser/` that re-export the htmx extensions from `inbound-http-json-vm` | | x | x |
+| `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `error-4xx.html`, `error-5xx.html` | | | x |
+
+`http-json-vm` and `hono-templates` came from the `htmx-hono` skill like the rest of that layer.
+
+Three folders are model keys, since UIs may keep the same files in different places: `{{browserModule}}` (the module of
+`browser-code`), `{{htmxExtensionsDir}}` and `{{messagesDir}}` (both in `http-json-vm`). They are for Jablona
+(`svene/2026-11-29_tta-scaffolder` issue #109); today each has one value.
+
+Files that only one UI needs
 are gated with `{{#htmxHono}}`, `{{#honoInFront}}` or `{{#honoBehind}}`, files that both UIs with `ui-hono` need with
 `{{#uiHono}}`. Never `{{^honoInFront}}` for htmx + Hono: it holds for Hono behind too. `infra/i18n.ts` has the same exports for the
 templates in every UI, but two versions: one in `htmx-hono`, one in `ui-hono`.
-The htmx-hono files in `http-json-vm` came from the `htmx-hono` skill like the rest of that layer.
 
-`ui-hono` is a template directory too, not a step: the Node module `ui-hono` without its server, for every
-UI whose HTML is rendered by Hono on Node (browser code, static files, shell, build, `infra/i18n.ts`, the
-Dockerfiles, the conventions test). `{{honoServer}}` is what its texts call the server, "Front server" or
+`{{honoServer}}` is what the texts of `ui-hono` and `browser-code` call the server, "Front server" or
 "Render server", and `{{honoConventionsTest}}` the conventions test's class and file name. `hono-in-front` and
 `hono-behind` hold what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts` and `server.test.ts`; Hono in
-front also its `kubernetes/deployment.yaml`, Hono behind its own one, the filter pair and the Render server's client in `inbound-http-json-vm`, the
-error pages, `HtmlRenderTest` and the dev reload (`cross.devreload`).
+front also its `kubernetes/deployment.yaml`, Hono behind its own one, `HtmlRenderFilter` and the Render server's client in
+`inbound-http-json-vm`, `HtmlRenderTest` and the dev reload (`cross.devreload`).
 
 With OpenAPI and an HTML UI (`svene/2026-12-06_tta` issue #4 item 5, written by hand from the tta
 prototypes), the spec `inbound-http-json-vm.yaml` replaces the Java route and page enums and the
@@ -51,7 +62,7 @@ cannot delete, the files an OpenAPI run does not have (`UiRouteName`, `UiRouteRe
 `UiRouteSource`, `UiRouteCatalog`, `UiResponse`, `UiRoute`, `UiPage`, `PageTableWriter`,
 `PageTableCheck`, `UiPageCatalog`, `UiPageDefinition`, `PageRoute`, `api.ts`, `api-client.ts`,
 `route-helpers.ts` and their unit tests) are wrapped whole in `{{^openapi}}…{{/openapi}}` in the
-`http-json-vm` directory, and the files that change carry
+`http-json-vm` and `hono-templates` directories, and the files that change carry
 `{{^openapi}}`/`{{#openapi}}` sections where they differ. The new files (`spec.ts`, the
 Envelope records, `app/pages.ts`, the spec, `WireTypeStructureTest`) are wrapped whole in
 `{{#openapi}}`; `app/pages.ts` exists without OpenAPI too, for htmx-hono only, where it checks the
@@ -61,5 +72,5 @@ generated Page table and gives it to the browser (`infra/page-table.ts`). Files 
 `package-lock.json.mustache` holds two whole lock files, one per value of `openapi`.
 Hono behind has the Page URLs in the spec (`svene/2026-11-29_tta-scaffolder` issue #101, from the prototype's
 `openapi/changes.patch`): `PageUrls`, `UiPageUrls`, the `*UiPage` records, `PageUrlsTest` and `PageEnvelopeTest` are
-wrapped in `{{#openapi}}` in the `hono-behind` directory, `UiPageReceiver` and `UiPageResponse` in `{{^openapi}}`. The
+wrapped in `{{#openapi}}` in the `hono-behind` directory, `UiPageReceiver` and `UiPageResponse` in `quarkus-pages` in `{{^openapi}}`. The
 prototype's `/overview` page is not generated: it would exist with OpenAPI only.
