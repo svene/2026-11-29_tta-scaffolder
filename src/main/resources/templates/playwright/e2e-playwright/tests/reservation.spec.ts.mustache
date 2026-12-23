@@ -1,17 +1,22 @@
 import {expect, test} from "@playwright/test";
 import {DECIDED, freeAllTables, heading, occupiedRow, openPage, openRestaurant, requestTable, seatGuests, waiting} from "./restaurant";
 
-{{^honoInFront}}
+{{#htmxHono}}
 // The table reservation, from the reservation slice of the htmx-hono UI: the Restaurant and Tables pages rendered in
 // the browser from their envelopes, the browser-blocked and server-reported invalid input, a request that waits and is
 // then seated or declined, guests that leave, and the history on the Tables page. Delete this spec with
 // feature.reservation.
-{{/honoInFront}}
+{{/htmxHono}}
 {{#honoInFront}}
 // The table reservation, from the reservation slice behind the Front server: the Restaurant and Tables pages rendered
 // by the Front server, the browser-blocked and server-reported invalid input, a request that waits and is then seated
 // or declined, guests that leave, and the history on the Tables page. Delete this spec with feature.reservation.
 {{/honoInFront}}
+{{#honoBehind}}
+// The table reservation, from the reservation slice: the Restaurant and Tables pages rendered by the Render server, the
+// browser-blocked and server-reported invalid input, a request that waits and is then seated or declined, guests that
+// leave, and the history on the Tables page. Delete this spec with feature.reservation.
+{{/honoBehind}}
 
 // The tables are shared by every test: each starts with all of them free, on the Restaurant page.
 test.beforeEach(async ({page}) => {

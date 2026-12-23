@@ -89,17 +89,17 @@ class PrompterTest {
     }
 
     @Test
-    void hono_behind_is_asked_after_a_no_to_the_other_two_and_playwright_is_not() {
-        Script s = new Script("", "org.acme", "", "n", "n", "n", "y", "n", "y");
+    void hono_behind_is_asked_after_a_no_to_the_other_two_and_then_offers_playwright() {
+        Script s = new Script("", "org.acme", "", "n", "n", "n", "y", "n", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("HTML UI with htmx + Hono? (y/n) ",
                 "HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ",
                 "HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ",
                 "Input validation (parse, don't validate)? (y/n) ",
-                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ");
+                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ", "Playwright browser tests? (y/n) ");
         assertThat(c.honoBehind()).isTrue();
         assertThat(c.openapi()).isTrue();
-        assertThat(c.playwright()).isFalse();
+        assertThat(c.playwright()).isTrue();
     }
 
     @Test

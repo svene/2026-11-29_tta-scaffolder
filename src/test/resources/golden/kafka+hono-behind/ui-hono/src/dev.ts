@@ -6,7 +6,8 @@ import {browserBundle, copyStatic, messageCatalogs, root} from "../scripts/bundl
 /**
  * The dev loop's Render server (npm run dev), next to `./mvnw quarkus:dev`, which the browser talks to. tsx watch
  * restarts it on a change to ui-hono or to the templates or message files in inbound-http-json-vm; esbuild rebuilds the
- * browser bundle into dist/dev/assets on a change to browser/. Either way the id on /health changes.
+ * browser bundle into dist/dev/assets on a change to browser/. Either way the id on /health changes, and Quarkus, which
+ * polls it and serves those assets (RenderServerDevReload), tells the open pages to reload.
  */
 const port = Number(process.env.PORT ?? 3000);
 const assetsDir = join(root, "dist/dev/assets");

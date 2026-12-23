@@ -13,7 +13,7 @@
 # plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
-#   bin/matrix --all              all 49 states, whole
+#   bin/matrix --all              all 61 states, whole
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix -j 3               three states at a time
 #   bin/matrix htmx-hono.1of3     one part of a state: <state>.<N>of<M>
@@ -25,10 +25,10 @@
 # is not available (Dev Services need it). Set MATRIX_WORK to keep the
 # generated projects somewhere specific; by default a temp dir is used.
 # With -j N above 1, each state's output goes to <work>/<state>.out, and
-# each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT)
-# and a local Maven repo of their own, so that they run side by side.
+# each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT,
+# E2E_RENDER_PORT) and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
-# CI runs the three states with the most cases in parts (all 49 states are CI's, minus the
+# CI runs the three states with the most cases in parts (all 61 states are CI's, minus the
 # ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
 # generates the project and runs the clean steps like the whole state, then only its share
 # of the planted cases: with the cases in glob order and i counting from 0, those where
@@ -58,7 +58,7 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     ls "$root/src/test/resources/verify-fails"
     echo kafka+htmx-hono+validation+openapi+playwright
     echo kafka+hono-in-front+validation+openapi+playwright
-    echo kafka+hono-behind+validation+openapi
+    echo kafka+hono-behind+validation+openapi+playwright
   } | sort -u)
 fi
 # split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.
@@ -194,7 +194,7 @@ run_state() {
         avro) a=(--avro) ;;
         htmx-hono) h=--htmx-hono; [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         hono-in-front) f=(--hono-in-front); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
-        hono-behind) b=(--hono-behind) ;;
+        hono-behind) b=(--hono-behind); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         validation) v=--validation ;;
         openapi) o=(--openapi) ;;
         playwright) p=(--playwright) ;;
@@ -289,7 +289,7 @@ for state in "${order[@]}"; do
     while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do wait -n || true; done
     echo "== $state: started, output in $base.out"
     # Ports of its own for the state's Playwright servers, below Linux's ephemeral range.
-    { export E2E_PORT=$(( 20000 + 10 * slot )) E2E_QUARKUS_PORT=$(( 20001 + 10 * slot ))
+    { export E2E_PORT=$(( 20000 + 10 * slot )) E2E_QUARKUS_PORT=$(( 20001 + 10 * slot )) E2E_RENDER_PORT=$(( 20002 + 10 * slot ))
       run_state "$state" "$base.results" > "$base.out" 2>&1
       echo "== $state: done, $(grep -c '^failed' "$base.results") failed"; } &
   fi

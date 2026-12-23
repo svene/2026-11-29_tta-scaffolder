@@ -443,6 +443,20 @@ class HonoBehindConventionsTest {
 			+ problems);
 	}
 
+	/** Dev reload polls the Render server and serves files from the disk: it must not exist in a test or production build. */
+	@Test
+	void dev_reload_beans_are_dev_only() {
+		List<String> problems = importedClasses.stream()
+			.filter(javaClass -> javaClass.getPackageName().equals(PKG_ROOT + ".cross.devreload"))
+			.filter(javaClass -> javaClass.isTopLevelClass())
+			.filter(javaClass -> javaClass.getAnnotations().stream().noneMatch(annotation ->
+				annotation.getRawType().getName().equals("io.quarkus.arc.profile.IfBuildProfile")
+					&& "dev".equals(annotation.get("value").orElse(null))))
+			.map(javaClass -> javaClass.getName())
+			.toList();
+		assertTrue(problems.isEmpty(), "cross.devreload classes without @IfBuildProfile(\"dev\"): " + problems);
+	}
+
 	/** Only the type check turns a renamed view model field, page, route or Action into a build failure, in both modules. */
 	@Test
 	void typecheck_runs_in_verify() {
