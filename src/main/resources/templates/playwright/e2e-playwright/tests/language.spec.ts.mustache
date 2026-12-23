@@ -2,9 +2,9 @@ import {expect, Page, test} from "@playwright/test";
 {{#htmxHono}}
 import {heading, openPage, restaurantURL} from "./restaurant";
 {{/htmxHono}}
-{{#uiHono}}
+{{#serverHtml}}
 import {restaurantURL} from "./restaurant";
-{{/uiHono}}
+{{/serverHtml}}
 
 // The User's language: the browser's, until one is chosen in the switcher of the navbar. The other specs run in English
 // (playwright.config.ts); this browser prefers German.

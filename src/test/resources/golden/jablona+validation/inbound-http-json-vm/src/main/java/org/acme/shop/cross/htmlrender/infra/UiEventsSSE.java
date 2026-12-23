@@ -80,6 +80,11 @@ public class UiEventsSSE {
 		send("event: " + eventName + "\ndata: " + data.encode() + "\n\n");
 	}
 
+	/** For the dev reload, which looks for changes only while a page is open. */
+	public boolean hasOpenPages() {
+		return !clients.isEmpty();
+	}
+
 	private void send(String message) {
 		clients.forEach(response -> {
 			try {

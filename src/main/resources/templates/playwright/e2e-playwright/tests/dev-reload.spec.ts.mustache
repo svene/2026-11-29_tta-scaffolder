@@ -1,4 +1,10 @@
+{{#jablona}}
+import {type ChildProcess, spawn} from "node:child_process";
+import {readFileSync, writeFileSync} from "node:fs";
+{{/jablona}}
+{{^jablona}}
 import {existsSync, readFileSync, utimesSync, writeFileSync} from "node:fs";
+{{/jablona}}
 import path from "node:path";
 import {expect, type Page, test} from "@playwright/test";
 import {mode} from "../server";
@@ -77,6 +83,7 @@ function rebuild(page: Page): () => Promise<void> {
 const reloaded = async (page: Page) =>
 	page.evaluate(() => !((window as any).__marked ?? false)).catch((e: Error) => /context was destroyed|navigation/.test(e.message));
 
+{{^jablona}}
 test("the page reloads when the browser bundle is rebuilt", async ({page}) => {
 	test.skip(mode !== "dev", "only the dev profile sends DevReload");
 	test.setTimeout(60_000);
@@ -93,3 +100,62 @@ test("the page reloads when the browser bundle is rebuilt", async ({page}) => {
 		await undo();
 	}
 });
+{{/jablona}}
+{{#jablona}}
+/** Changes a file while the page is open, expects the page to reload and show it, and takes the change back. */
+async function reloadsOnChange(page: Page, file: string, change: (text: string) => string, shown: () => Promise<void>) {
+	const original = readFileSync(file, "utf8");
+	const changed = change(original);
+	expect(changed, `the change to ${file}`).not.toBe(original);
+	await record(page);
+	await openRestaurant(page);
+	await mark(page);
+	// The channel opened, so the page has heard the build id it is on.
+	await expect.poll(() => page.evaluate(() => (window as any).__devReloads.length), {timeout: 10_000}).toBeGreaterThan(0);
+
+	try {
+		writeFileSync(file, changed);
+		await expect.poll(() => reloaded(page), {timeout: 30_000}).toBe(true);
+		await shown();
+		await mark(page);
+	} finally {
+		writeFileSync(file, original);
+	}
+	await expect.poll(() => reloaded(page), {timeout: 30_000}).toBe(true);
+}
+
+test("the page reloads when a template changes", async ({page}) => {
+	test.skip(mode !== "dev", "only the dev profile sends DevReload");
+	test.setTimeout(90_000);
+	const shell = path.join(root, "inbound-http-json-vm/src/main/java/{{pkgPath}}/cross/htmlrender/infra/Shell.jablona");
+	await reloadsOnChange(page, shell, (text) => text.replace('<main id="app">', '<main id="app" data-dev-reload="changed">'),
+		() => expect(page.locator("main#app")).toHaveAttribute("data-dev-reload", "changed"));
+});
+
+/** Starts what npm run dev runs in ui-browser, and waits for its first build. */
+async function watchBundle(): Promise<ChildProcess> {
+	const watcher = spawn(process.execPath, ["scripts/build.ts", "--watch"], {cwd: path.join(root, "ui-browser")});
+	let output = "";
+	for (const stream of [watcher.stdout, watcher.stderr]) stream.on("data", (data) => (output += data));
+	try {
+		await expect.poll(() => output, {timeout: 20_000}).toContain("ui-browser built");
+	} catch (e) {
+		watcher.kill();
+		throw e;
+	}
+	return watcher;
+}
+
+test("the page reloads when the browser bundle is rebuilt", async ({page}) => {
+	test.skip(mode !== "dev", "only the dev profile sends DevReload");
+	test.setTimeout(90_000);
+	const watcher = await watchBundle();
+	try {
+		await reloadsOnChange(page, path.join(root, "ui-browser/browser/main.ts"),
+			(text) => `${text}\n(window as any).__rebuilt = true;\n`,
+			() => expect.poll(() => page.evaluate(() => (window as any).__rebuilt)).toBe(true));
+	} finally {
+		watcher.kill();
+	}
+});
+{{/jablona}}

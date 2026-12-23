@@ -1,0 +1,2 @@
+# the bean that pushes DevReload without @IfBuildProfile("dev"), so production would send it
+cross.devreload classes without @IfBuildProfile\("dev"\).*QuarkusDevReload

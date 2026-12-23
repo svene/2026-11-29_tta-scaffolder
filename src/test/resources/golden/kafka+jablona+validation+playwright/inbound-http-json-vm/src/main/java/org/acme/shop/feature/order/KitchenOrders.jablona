@@ -1,0 +1,45 @@
+package org.acme.shop.feature.order;
+
+import io.github.svene.jablona.Html;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.generated.Msg;
+
+import static io.github.svene.jablona.Html.each;
+import static org.acme.shop.cross.htmlrender.app.UiEventName.*;
+import static io.github.svene.tta.i18n.runtime.Texts.formatNumber;
+
+/**
+ * The KitchenOrders route: every order with its table and status. Re-fetches itself when an order was placed
+ * (HX-Trigger of the place action, pushed to the other pages), when guests left (their orders go), when the kitchen
+ * received one (OrderReceived, pushed over server-sent events) and when the channel opens (ChannelOpened, so a page
+ * catches up on what it missed). Several of these can come close together:
+ * {@code hx-sync="this:queue last"} keeps one waiting re-fetch, with the values of the latest event, instead of the first
+ * one's. The swap is {@code outerMorph}, not {@code outerHTML}: morphing keeps the element, and with it the re-fetch
+ * waiting in its {@code hx-sync} queue; {@code outerHTML} would remove both with the first answer.
+ */
+final class KitchenOrders {
+
+static Html render(KitchenOrdersVM vm) { return html`
+	<div
+		id="kitchen-orders"
+		class="box"
+		hx-get="${UiRouteName.KitchenOrders.url()}"
+		hx-trigger="${OrderPlaced} from:body, ${OrderReceived} from:body, ${GuestsLeft} from:body, ${ChannelOpened} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
+	>
+		${!vm.items().isEmpty()
+			? html`
+				<table class="table is-fullwidth is-striped">
+					<thead><tr><th>${Msg.orderKitchenTable()}</th><th>${Msg.orderKitchenItem()}</th><th>${Msg.orderKitchenStatus()}</th></tr></thead>
+					<tbody>
+						${each(vm.items(), line -> html`
+							<tr id="kitchen-order-${line.id()}"><td>${formatNumber(line.table())}</td><td>${Msg.orderKitchenLine(Msg.item(line.item()), Msg.quantity(line.quantity()))}</td><td>${OrderTexts.status(line)}</td></tr>
+						`)}
+					</tbody>
+				</table>
+			`
+			: html`<p class="has-text-grey">${Msg.orderKitchenEmpty()}</p>`}
+	</div>
+`; }
+}

@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-/** The 65 states for {@code org.acme:shop}, and helpers to compare trees with their golden copies. */
+/** The 69 states for {@code org.acme:shop}, and helpers to compare trees with their golden copies. */
 final class States {
 
     static final String VERSION = "0.0.0";

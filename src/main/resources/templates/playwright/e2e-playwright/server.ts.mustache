@@ -24,7 +24,7 @@ if (!(modes as readonly string[]).includes(requested)) {
 }
 export const mode = requested as Mode;
 
-// E2E_PORT{{#htmxHono}} moves{{/htmxHono}}{{#honoInFront}} and E2E_QUARKUS_PORT move{{/honoInFront}}{{#honoBehind}} and E2E_RENDER_PORT move{{/honoBehind}} the app under test off its usual port{{#uiHono}}s{{/uiHono}}, for example to run the suites of two
+// E2E_PORT{{#oneServer}} moves{{/oneServer}}{{#honoInFront}} and E2E_QUARKUS_PORT move{{/honoInFront}}{{#honoBehind}} and E2E_RENDER_PORT move{{/honoBehind}} the app under test off its usual port{{#uiHono}}s{{/uiHono}}, for example to run the suites of two
 // projects side by side. The config starts the app on the port read here, so the two always match.
 function portFrom(name: string, usual: number): number {
 	const value = process.env[name];
@@ -38,15 +38,21 @@ function portFrom(name: string, usual: number): number {
 	return port;
 }
 
-{{#htmxHono}}
+{{#oneServer}}
 export const JAR_PORT = 8089;
 export const DEV_PORT = 8080; // quarkus.http.port of the dev profile
 export const port = portFrom("E2E_PORT", mode === "jar" ? JAR_PORT : DEV_PORT);
 
 export const baseURL = `http://localhost:${port}`;
+{{#htmxHono}}
 // Answers 2xx once the app is up: the webServer and the dev warm-up wait for it.
 export const readyURL = `${baseURL}/uiroute/RestaurantPage`;
 {{/htmxHono}}
+{{#jablona}}
+// A Page URL: answers 2xx once the app is up. The webServer and the dev warm-up wait for it.
+export const readyURL = `${baseURL}/restaurant`;
+{{/jablona}}
+{{/oneServer}}
 {{#honoInFront}}
 // The browser talks to the Front server (ui-hono) only; Quarkus runs behind it.
 export const JAR_PORT = 8089; // the Front server, node ui-hono/dist/server.mjs

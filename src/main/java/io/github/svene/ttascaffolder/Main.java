@@ -43,10 +43,10 @@ public final class Main {
     @Option(names = "--package", paramLabel = "<package>") String pkg;
     @Option(names = "--kafka", negatable = true, description = "Kafka (inbound-kafka, outbound-kafka).") Boolean kafka;
     @Option(names = "--avro", negatable = true, description = "An Avro channel in and out with a schema registry (Apicurio): a supplier's deliveries in, this app's delivery confirmations out, and a supplier surrogate (external-inbound-kafka); turns Kafka on.") Boolean avro;
-    @Option(names = "--ui", paramLabel = "<ui>", converter = UiConverter.class, description = "The HTML UI: none, htmx-hono (htmx + Hono, rendered in the browser), hono-in-front (a Hono Front server in front of Quarkus renders), hono-behind (a Hono Render server behind Quarkus renders) or jablona (Java templates that render in Quarkus, no second server; not with --openapi or --playwright yet). The two with a second server bring a Kubernetes example.") Ui ui;
+    @Option(names = "--ui", paramLabel = "<ui>", converter = UiConverter.class, description = "The HTML UI: none, htmx-hono (htmx + Hono, rendered in the browser), hono-in-front (a Hono Front server in front of Quarkus renders), hono-behind (a Hono Render server behind Quarkus renders) or jablona (Java templates that render in Quarkus, no second server; not with --openapi yet). The two with a second server bring a Kubernetes example.") Ui ui;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
     @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API, and with an HTML UI for its view-model routes too.") Boolean openapi;
-    @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --ui htmx-hono, hono-in-front or hono-behind).") Boolean playwright;
+    @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs an HTML UI).") Boolean playwright;
     @Option(names = "--choices", paramLabel = "<file>", description = "Load the Choices from a .tta-scaffolder.properties file; flags override it.") Path choicesFile;
     @Option(names = "--verify", description = "Run ./mvnw verify (and the Playwright tests) at the end.") boolean verify;
     @Option(names = "--yes", description = "Skip the confirm screen.") boolean yes;

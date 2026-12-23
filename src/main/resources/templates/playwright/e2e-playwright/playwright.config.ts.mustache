@@ -1,8 +1,8 @@
 import path from "node:path";
 import {defineConfig, devices} from "@playwright/test";
-{{#htmxHono}}
+{{#oneServer}}
 import {baseURL, mode, port, readyURL} from "./server";
-{{/htmxHono}}
+{{/oneServer}}
 {{#honoInFront}}
 import {baseURL, mode, port, quarkusPort, readyURL, upstreamReadyURL, upstreamURL} from "./server";
 {{/honoInFront}}
@@ -16,7 +16,7 @@ const appFlags = "-Drestaurant.confirm-delay=1s";
 
 const root = path.join(__dirname, "..");
 
-{{#htmxHono}}
+{{#oneServer}}
 const webServer =
 	mode === "jar"
 		? {
@@ -26,13 +26,21 @@ const webServer =
 				reuseExistingServer: false,
 			}
 		: {
+{{#htmxHono}}
 				command:
 					`./mvnw -B -q install -DskipTests && ` +
 					`./mvnw -B quarkus:dev -pl app-server -Ddebug=false -Dquarkus.console.enabled=false ` +
 					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,
+{{/htmxHono}}
+{{#jablona}}
+				// compile: Maven generates the texts (Msg) and the templates' classes, and builds the browser bundle.
+				command:
+					`./mvnw -B compile quarkus:dev -pl app-server -am -Ddebug=false -Dquarkus.console.enabled=false ` +
+					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,
+{{/jablona}}
 				reuseExistingServer: !process.env.CI,
 			};
-{{/htmxHono}}
+{{/oneServer}}
 {{#honoInFront}}
 // Quarkus first, then the Front server in front of it: Playwright starts them in this order, each once the one before
 // answers its url, and stops both at the end.
@@ -128,7 +136,7 @@ export default defineConfig({
 		trace: "retain-on-failure",
 	},
 	projects: [{name: "chromium", use: {...devices["Desktop Chrome"]}}],
-{{#htmxHono}}
+{{#oneServer}}
 	webServer: {
 		...webServer,
 		url: readyURL,
@@ -136,7 +144,7 @@ export default defineConfig({
 		timeout: 240_000,
 		stderr: "pipe",
 	},
-{{/htmxHono}}
+{{/oneServer}}
 {{#uiHono}}
 	webServer: webServer.map((server) => ({
 		cwd: root,

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "node scripts/build.ts"
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/build.ts --watch"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
