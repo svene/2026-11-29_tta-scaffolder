@@ -1,0 +1,13 @@
+package {{package}}.feature.order;
+
+import io.github.svene.jablona.Html;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+/** The KitchenPage route: the orders the kitchen works on, under its heading. */
+final class KitchenPage {
+
+static Html render(KitchenPageVM vm) { return html`
+	<h1 class="title">${Msg.orderKitchenTitle()}</h1>
+	${KitchenOrders.render(vm.orders())}
+`; }
+}

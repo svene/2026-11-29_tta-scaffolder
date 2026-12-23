@@ -1,6 +1,9 @@
 {{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
+{{#jablona}}
+import io.github.svene.jablona.Html;
+{{/jablona}}
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.MultivaluedMap;
@@ -11,7 +14,9 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -62,8 +67,14 @@ class UiRouteReceiverUnitTest {
 
 	/** A source whose view model of each route is "<route>?id=<the id query parameter>". */
 	private static UiRouteSource serving(Set<Route> routes) {
+{{#honoTemplates}}
 		Map<Route, Function<MultivaluedMap<String, String>, Object>> table = new EnumMap<>(Route.class);
 		routes.forEach(route -> table.put(route, query -> route.name() + "?id=" + query.getFirst("id")));
+{{/honoTemplates}}
+{{#jablona}}
+		Map<Route, UiComponent<?>> table = new EnumMap<>(Route.class);
+		routes.forEach(route -> table.put(route, new UiComponent<>(query -> route.name() + "?id=" + query.getFirst("id"), Html::raw)));
+{{/jablona}}
 		return () -> table;
 	}
 }

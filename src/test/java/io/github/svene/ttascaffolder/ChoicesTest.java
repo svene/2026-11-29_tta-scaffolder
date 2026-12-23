@@ -32,11 +32,11 @@ class ChoicesTest {
         assertThat(Choices.validPackage("org.acme.shop")).isNull();
         assertThat(Choices.validPackage("org.acme.class")).isNotNull();
         assertThat(Choices.validPackage("org.1acme")).isNotNull();
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, false, false, false, false, false, true))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, false, false, false, false, false, false, true))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, true, true, false, false, false, false))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, true, true, false, false, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.ONE_HTML_UI);
-        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, true, false, false, false, false, false, false))
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, true, false, false, false, false, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("avro needs kafka");
     }
 
@@ -71,7 +71,7 @@ class ChoicesTest {
         Choices.Partial p = new Choices.Partial();
         assertThat(p.missingFlags()).containsExactly("--artifact-id <artifact-id>", "--group-id <group-id>",
                 "--package <package>", "--kafka | --no-kafka", "--avro | --no-avro",
-                "--htmx-hono | --no-htmx-hono", "--hono-in-front | --no-hono-in-front", "--hono-behind | --no-hono-behind", "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
+                "--htmx-hono | --no-htmx-hono", "--hono-in-front | --no-hono-in-front", "--hono-behind | --no-hono-behind", "--jablona | --no-jablona", "--validation | --no-validation", "--openapi | --no-openapi", "--playwright | --no-playwright");
         p.htmxHono = false;
         assertThat(p.missingFlags()).contains("--playwright | --no-playwright", "--openapi | --no-openapi");
         p.honoInFront = false;
@@ -120,21 +120,66 @@ class ChoicesTest {
     }
 
     @Test
+    void jablona_excludes_the_other_html_uis() {
+        for (Consumer<Choices.Partial> other : List.<Consumer<Choices.Partial>>of(p -> p.htmxHono = true, p -> p.honoInFront = true, p -> p.honoBehind = true)) {
+            Choices.Partial p = States.jablona(false, false).toPartial();
+            assertThat(p.problems()).isEmpty();
+            other.accept(p);
+            assertThat(p.problems()).singleElement().asString().contains("--jablona", "exclude each other");
+            assertThatThrownBy(p::complete).isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.ONE_HTML_UI);
+        }
+    }
+
+    @Test
+    void jablona_does_not_go_with_openapi_or_playwright_yet() {
+        Choices.Partial p = new Choices.Partial();
+        p.htmxHono = false;
+        p.honoInFront = false;
+        p.honoBehind = false;
+        assertThat(p.missingFlags()).contains("--jablona | --no-jablona");
+        p.jablona = true;
+        assertThat(p.missingFlags()).contains("--validation | --no-validation")
+                .doesNotContain("--openapi | --no-openapi", "--playwright | --no-playwright");
+        assertThat(Choices.command("/d", p)).endsWith("--no-hono-behind --jablona --[no-]validation");
+        p.openapi = true;
+        assertThat(p.problems()).containsExactly("--openapi does not go with --jablona yet");
+        p.playwright = true;
+        assertThat(p.problems()).containsExactly("--openapi does not go with --jablona yet", "--playwright does not go with --jablona yet");
+        p.jablona = null;
+        p.playwright = null;
+        // OpenAPI is given already, so there is nothing to ask about Jablona.
+        assertThat(p.missingFlags()).doesNotContain("--jablona | --no-jablona");
+        assertThatThrownBy(() -> new Choices("org.acme", "shop", "org.acme.shop", false, false, false, false, false, true, false, true, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.JABLONA_ALONE);
+    }
+
+    @Test
+    void jablona_renders_the_shared_directories_without_hono_and_its_own_layer() {
+        Choices c = States.jablona(false, true);
+        assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.JABLONA, Step.VALIDATION);
+        assertThat(Step.JABLONA.commitMessage(c)).isEqualTo("Add Jablona (Java templates, ui-browser)");
+        Map<String, Object> m = Model.model(c, "1");
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "browser-code", "quarkus-pages", "jablona", "validation"));
+        assertThat(m).containsEntry("jablona", true).containsEntry("httpJsonVm", true).containsEntry("honoTemplates", false)
+                .containsEntry("uiHono", false).containsEntry("browserModule", "ui-browser");
+    }
+
+    @Test
     void command_shows_given_values_and_placeholders() {
         Choices.Partial p = new Choices.Partial();
         p.artifactId = "shop";
         p.kafka = true;
         p.htmxHono = false;
         assertThat(Choices.command("/d", p)).isEqualTo("tta /d --artifact-id shop --group-id <group-id>"
-                + " --package <package> --kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]hono-behind --[no-]validation --[no-]openapi --[no-]playwright");
+                + " --package <package> --kafka --[no-]avro --no-htmx-hono --[no-]hono-in-front --[no-]hono-behind --[no-]jablona --[no-]validation --[no-]openapi --[no-]playwright");
         assertThat(Choices.command("/d", States.allYes().toPartial())).isEqualTo("tta /d --artifact-id shop"
                 + " --group-id org.acme --package org.acme.shop --kafka --no-avro --htmx-hono --validation --no-openapi --playwright");
     }
 
     @Test
     void openapi_goes_with_either_html_ui() {
-        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, true, false, false, false, true, false).openapi()).isTrue();
-        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, false, true, false, false, true, false).openapi()).isTrue();
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, true, false, false, false, false, true, false).openapi()).isTrue();
+        assertThat(new Choices("org.acme", "shop", "org.acme.shop", false, false, false, true, false, false, false, true, false).openapi()).isTrue();
         Choices.Partial p = States.shop(false, true, false, false).toPartial();
         p.openapi = true;
         assertThat(p.problems()).isEmpty();
@@ -183,9 +228,9 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_61_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(61);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(61);
+    void there_are_65_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(65);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(65);
         assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation", "kafka+avro+openapi", "kafka+avro+validation+openapi");
     }
 }

@@ -25,10 +25,10 @@ import picocli.CommandLine.Option;
                 "of its Choices to the render of its Choices plus them. Never touches the project."})
 final class Diff {
 
-    static final List<String> TECHNIQUES = List.of("kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "validation", "openapi", "playwright");
+    static final List<String> TECHNIQUES = List.of("kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "jablona", "validation", "openapi", "playwright");
 
     @Option(names = "--add", required = true, split = ",", paramLabel = "<technique>",
-            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind (HTML UIs, one per project), validation, openapi, playwright (needs an HTML UI, present or added).")
+            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind, jablona (HTML UIs, one per project), validation, openapi, playwright (needs an HTML UI, present or added); openapi and playwright do not go with jablona yet.")
     List<String> add;
 
     @Option(names = "--choices", paramLabel = "<file>", description = "The project's Choices. Default: ./.tta-scaffolder.properties")
@@ -93,13 +93,16 @@ final class Diff {
         if (adding.contains("htmx-hono")) p.htmxHono = true;
         if (adding.contains("hono-in-front")) p.honoInFront = true;
         if (adding.contains("hono-behind")) p.honoBehind = true;
+        if (adding.contains("jablona")) p.jablona = true;
         if (adding.contains("validation")) p.validation = true;
         if (adding.contains("openapi")) p.openapi = true;
         if (adding.contains("playwright")) p.playwright = true;
         if (p.avro && !p.kafka)
             return Main.error(env, "avro needs kafka", "Add both: --add kafka,avro", Main.USAGE);
-        if (Choices.htmlUis(p.htmxHono, p.honoInFront, p.honoBehind) > 1)
+        if (Choices.htmlUis(p.htmxHono, p.honoInFront, p.honoBehind, p.jablona) > 1)
             return Main.error(env, Choices.ONE_HTML_UI, "The project would have more than one HTML UI; choose one of them.", Main.USAGE);
+        if (p.jablona && (p.openapi || p.playwright))
+            return Main.error(env, Choices.JABLONA_ALONE, "Choose another HTML UI, or leave out openapi and playwright.", Main.USAGE);
         if (p.playwright && Choices.htmlUis(p.htmxHono, p.honoInFront, p.honoBehind) == 0)
             return Main.error(env, Choices.PLAYWRIGHT_NEEDS_UI, "Add both, for example: --add htmx-hono,playwright", Main.USAGE);
         Choices goal = p.complete();
@@ -136,6 +139,7 @@ final class Diff {
             case "htmx-hono" -> c.htmxHono();
             case "hono-in-front" -> c.honoInFront();
             case "hono-behind" -> c.honoBehind();
+            case "jablona" -> c.jablona();
             case "validation" -> c.validation();
             case "openapi" -> c.openapi();
             case "playwright" -> c.playwright();

@@ -51,7 +51,7 @@ class PrompterTest {
                 "Input validation (parse, don't validate)? (y/n) ",
                 "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ",
                 "Playwright browser tests? (y/n) ");
-        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", true, false, true, false, false, false, false, false));
+        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", true, false, true, false, false, false, false, false, false));
         assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
                 "  use letters, digits, '.', '-' and '_' only, try again.",
                 "  an answer is required, try again.",
@@ -60,7 +60,7 @@ class PrompterTest {
 
     @Test
     void package_answer_is_appended() {
-        Script s = new Script("", "org.acme", "web", "n", "n", "n", "n", "n", "n");
+        Script s = new Script("", "org.acme", "web", "n", "n", "n", "n", "n", "n", "n");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(c.pkg()).isEqualTo("org.acme.web");
         assertThat(s.prompts).doesNotContain("Playwright browser tests? (y/n) ");
@@ -68,7 +68,7 @@ class PrompterTest {
 
     @Test
     void openapi_is_asked_after_validation() {
-        Script s = new Script("", "org.acme", "", "n", "n", "n", "n", "y", "y");
+        Script s = new Script("", "org.acme", "", "n", "n", "n", "n", "n", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("Input validation (parse, don't validate)? (y/n) ",
                 "OpenAPI spec first for the JSON API? (y/n) ");
@@ -103,6 +103,16 @@ class PrompterTest {
     }
 
     @Test
+    void jablona_is_asked_after_a_no_to_the_other_three_and_then_neither_openapi_nor_playwright() {
+        Script s = new Script("", "org.acme", "", "n", "n", "n", "n", "y", "y");
+        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+        assertThat(s.prompts).endsWith("HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ",
+                "HTML UI with Java templates (Jablona) that render in Quarkus? (y/n) ",
+                "Input validation (parse, don't validate)? (y/n) ");
+        assertThat(c).isEqualTo(States.jablona(false, true));
+    }
+
+    @Test
     void given_choices_are_not_asked() {
         Choices.Partial p = States.shop(false, true, false, false).toPartial();
         p.playwright = null;
@@ -115,12 +125,12 @@ class PrompterTest {
 
     @Test
     void avro_is_asked_only_after_a_yes_to_kafka() {
-        Script yes = new Script("", "org.acme", "", "y", "y", "n", "n", "n", "n", "n");
+        Script yes = new Script("", "org.acme", "", "y", "y", "n", "n", "n", "n", "n", "n");
         Choices c = prompter(yes).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(yes.prompts).contains("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
         assertThat(c.avro()).isTrue();
 
-        Script no = new Script("", "org.acme", "", "n", "n", "n", "n", "n", "n");
+        Script no = new Script("", "org.acme", "", "n", "n", "n", "n", "n", "n", "n");
         assertThat(prompter(no).askMissing(new Choices.Partial(), "shop").complete().avro()).isFalse();
         assertThat(no.prompts).doesNotContain("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
     }

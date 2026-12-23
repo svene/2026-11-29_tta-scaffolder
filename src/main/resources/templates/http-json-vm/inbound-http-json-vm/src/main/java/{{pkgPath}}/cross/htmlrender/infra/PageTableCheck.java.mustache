@@ -26,6 +26,10 @@ import java.util.Set;
  * first is the default page, which {@link HtmlRenderFilter} redirects {@code /} to. A broken table fails the boot (and
  * AppServerBootTest); Quarkus would otherwise answer a page with an error page.
 {{/honoBehind}}
+{{#jablona}}
+ * first is the default page, which {@link HtmlRenderFilter} redirects {@code /} to. A broken table fails the boot (and
+ * AppServerBootTest); Quarkus would otherwise answer a page with an error page.
+{{/jablona}}
 {{#htmxHono}}
  * first is the default page, which {@link PageReceiver} redirects {@code /} to. A broken table fails the boot (and
  * AppServerBootTest); the browser would otherwise find a 404 in place of a component.
@@ -42,6 +46,10 @@ public class PageTableCheck {
     /** Quarkus's own paths (Component routes, push channel, assets, JSON API, the pages' Receiver): a page there would hide them. */
     private static final List<String> RESERVED = List.of("/uiroute/", "/ui-events", "/assets/", "/api/", UiPageReceiver.PATH);
 {{/honoBehind}}
+{{#jablona}}
+    /** Quarkus's own paths (Component routes, push channel, assets, JSON API, the pages' Receiver): a page there would hide them. */
+    private static final List<String> RESERVED = List.of("/uiroute/", "/ui-events", "/assets/", "/api/", UiPageReceiver.PATH);
+{{/jablona}}
 {{#htmxHono}}
     /** Quarkus's own paths (Component routes, push channel, assets, JSON API): a page there would hide them. */
     private static final List<String> RESERVED = List.of("/uiroute/", "/ui-events", "/js/", "/css/", "/api/");

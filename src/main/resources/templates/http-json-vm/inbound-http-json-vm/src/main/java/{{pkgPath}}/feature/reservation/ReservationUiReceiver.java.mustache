@@ -2,6 +2,9 @@ package {{package}}.feature.reservation;
 
 {{^openapi}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiComponent;
+{{/jablona}}
 import {{package}}.cross.htmlrender.infra.UiRouteSource;
 {{/openapi}}
 import {{package}}.cross.table.TableHandler;
@@ -14,7 +17,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 {{^openapi}}
+{{#honoTemplates}}
 import jakarta.ws.rs.core.MultivaluedMap;
+{{/honoTemplates}}
 {{/openapi}}
 {{#openapi}}
 import jakarta.ws.rs.core.Response;
@@ -23,10 +28,17 @@ import jakarta.ws.rs.core.Response;
 import java.time.Instant;
 {{^openapi}}
 import java.util.Map;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
 /**
+{{#honoTemplates}}
  * The reservation slice's component routes: each builds the view model its template renders. Read only. PendingBooking
+{{/honoTemplates}}
+{{#jablona}}
+ * The reservation slice's component routes: each with its view model and the template that renders it. Read only. PendingBooking
+{{/jablona}}
  * names its request with the query parameter {@code id}; an unknown or malformed id is a 404.
  */
 @ApplicationScoped
@@ -54,14 +66,30 @@ public class ReservationUiReceiver implements ReservationUiContract {
 
 	@Override
 {{^openapi}}
+{{#honoTemplates}}
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
+{{/honoTemplates}}
+{{#jablona}}
+	public Map<UiRouteName, UiComponent<?>> routes() {
+		return Map.of(
+{{/jablona}}
+{{#honoTemplates}}
 			UiRouteName.RestaurantPage, query -> restaurant(),
 			UiRouteName.ReservationForm, query -> ReservationFormVM.EMPTY,
 			UiRouteName.PendingBookings, query -> pending(),
 			UiRouteName.PendingBooking, query -> pending(id(query.getFirst("id"))),
 			UiRouteName.OccupiedTables, query -> occupied(),
 			UiRouteName.TablesPage, query -> tables());
+{{/honoTemplates}}
+{{#jablona}}
+			UiRouteName.RestaurantPage, new UiComponent<>(_ -> restaurant(), RestaurantPage::render),
+			UiRouteName.ReservationForm, new UiComponent<>(_ -> ReservationFormVM.EMPTY, ReservationForm::render),
+			UiRouteName.PendingBookings, new UiComponent<>(_ -> pending(), PendingBookings::render),
+			UiRouteName.PendingBooking, new UiComponent<>(query -> pending(id(query.getFirst("id"))), PendingBooking::render),
+			UiRouteName.OccupiedTables, new UiComponent<>(_ -> occupied(), OccupiedTables::render),
+			UiRouteName.TablesPage, new UiComponent<>(_ -> tables(), TablesPage::render));
+{{/jablona}}
 	}
 
 	/** The query parameter {@code id} as a number; anything else names no request, so it is a 404. */

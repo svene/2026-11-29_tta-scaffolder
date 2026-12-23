@@ -1,0 +1,3 @@
+# a field of a View model is renamed; the template that reads it does not compile, and the error names the template
+KitchenOrders\.jablona
+cannot find symbol

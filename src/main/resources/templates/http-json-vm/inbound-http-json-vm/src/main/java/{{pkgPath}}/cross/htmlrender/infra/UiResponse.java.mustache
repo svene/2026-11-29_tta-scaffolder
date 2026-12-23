@@ -15,6 +15,10 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
  * The route name travels with the data, so the {{honoServer}} (ui-hono) knows which template to run on {@code vm}
  * without an extra header. Quarkus renders no HTML itself.
 {{/uiHono}}
+{{#jablona}}
+ * The route name travels with the data, so {@link HtmlRenderFilter} knows which template to run on {@code vm}
+ * for a caller that wants HTML.
+{{/jablona}}
  */
 @RegisterForReflection
 public record UiResponse(UiRoute route, Object vm) {

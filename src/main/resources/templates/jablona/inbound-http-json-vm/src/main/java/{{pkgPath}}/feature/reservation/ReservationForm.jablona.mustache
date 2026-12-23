@@ -1,0 +1,58 @@
+package {{package}}.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+import static {{package}}.cross.htmlrender.app.UiEventName.ReservationAccepted;
+import static {{package}}.cross.htmlrender.infra.ActionUrl.actionUrl;
+import static {{package}}.cross.htmlrender.infra.FieldAttributes.attrs;
+
+/**
+ * The ReservationForm route. The inputs carry the Field constraints ({@code type} too), so the browser blocks a submit it
+ * can tell is invalid. Submitting POSTs to ReservationActionReceiver.request; nothing is swapped ({@code hx-swap="none"}):
+ * <ul>
+ *   <li>204 + HX-Trigger ReservationAccepted: the wrapper re-fetches an empty form on the event, which bubbles up from the
+ *   form. Not {@code from:body}: the event is pushed there too, and another page's request must not clear what is typed
+ *   here.
+ *   <li>400 problem details: the form-problems extension shows each violation on its field, any other text in
+ *   {@code [data-form-problems]}. The input stays as typed.
+ * </ul>
+{{#validation}}
+ * The inputs carry the text of each validity state too ({@code vm.messages()}, in the User's language), which the
+ * extension makes the browser's message: a constraint the browser blocks reads as the server's violation would.
+{{/validation}}
+ */
+final class ReservationForm {
+
+static Html render(ReservationFormVM vm) { return html`
+	<div
+		class="box"
+		hx-get="${UiRouteName.ReservationForm.url()}"
+		hx-trigger="${ReservationAccepted}"
+		hx-swap="outerHTML"
+		hx-sync="this:queue last"
+	>
+		<form hx-post="${actionUrl(ReservationActionReceiver.class, "request")}" hx-swap="none">
+			<div class="field">
+				<label class="label" for="reservation-name">${Msg.reservationFormName()}</label>
+				<div class="control">
+					<input id="reservation-name" class="input" name="name" ${attrs(vm.constraints().get("name"){{#validation}}, vm.messages().get("name"){{/validation}})}>
+				</div>
+			</div>
+			<div class="field">
+				<label class="label" for="reservation-persons">${Msg.reservationFormPersons()}</label>
+				<div class="control">
+					<input id="reservation-persons" class="input" name="persons" ${attrs(vm.constraints().get("persons"){{#validation}}, vm.messages().get("persons"){{/validation}})}>
+				</div>
+			</div>
+			<p class="help is-danger" data-form-problems></p>
+			<div class="field">
+				<div class="control">
+					<button type="submit" class="button is-primary">${Msg.reservationFormSubmit()}</button>
+				</div>
+			</div>
+		</form>
+	</div>
+`; }
+}

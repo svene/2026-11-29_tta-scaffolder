@@ -38,6 +38,14 @@ render-server.problem-text-timeout=500ms
 # The assets, /assets/<version>/...: a new version is a new URL.
 quarkus.http.static-resources.max-age=365D
 {{/honoBehind}}
+{{#jablona}}
+
+# The assets, /assets/<version>/...: a new version is a new URL.
+quarkus.http.static-resources.max-age=365D
+
+# Dev mode: a changed message shows at the next request. A new language or Message code needs a restart (Msg.java).
+quarkus.live-reload.watched-resources=messages/en.json,messages/de.json
+{{/jablona}}
 {{#openapi}}
 
 # OpenAPI: each inbound HTTP module serves its committed spec at /openapi/<module>.yaml. Nothing is scanned or

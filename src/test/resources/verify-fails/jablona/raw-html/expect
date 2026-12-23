@@ -1,0 +1,3 @@
+# raw() puts the name a guest typed into the page unescaped
+no_raw_html
+raw\(\) on data that may come from a view model

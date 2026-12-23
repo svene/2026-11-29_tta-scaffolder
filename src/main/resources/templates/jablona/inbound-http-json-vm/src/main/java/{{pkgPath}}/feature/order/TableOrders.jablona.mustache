@@ -1,0 +1,14 @@
+package {{package}}.feature.order;
+
+import io.github.svene.jablona.Html;
+
+/** The TableOrders route: one table's order form and its orders, composed of the two components. */
+final class TableOrders {
+
+static Html render(TableOrdersVM vm) { return html`
+	<div id="table-orders-${vm.table()}" class="columns">
+		<div class="column">${OrderForm.render(vm.form())}</div>
+		<div class="column">${TableOrderList.render(vm.list())}</div>
+	</div>
+`; }
+}

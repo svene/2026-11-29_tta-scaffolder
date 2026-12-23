@@ -11,26 +11,31 @@ import javax.lang.model.SourceVersion;
  * still being collected from flags, a Choices file and prompts.
  */
 public record Choices(String groupId, String artifactId, String pkg,
-                      boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean honoBehind, boolean validation, boolean openapi,
-                      boolean playwright) {
+                      boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean honoBehind, boolean jablona, boolean validation,
+                      boolean openapi, boolean playwright) {
 
     /** The HTML UIs exclude each other. */
-    static final String ONE_HTML_UI = "htmx-hono, hono-in-front and hono-behind are HTML UIs that exclude each other";
+    static final String ONE_HTML_UI = "htmx-hono, hono-in-front, hono-behind and jablona are HTML UIs that exclude each other";
     static final String PLAYWRIGHT_NEEDS_UI = "playwright needs htmx-hono, hono-in-front or hono-behind";
+    /** Until Jablona has them: svene/2026-11-29_tta-scaffolder#116 (Playwright) and #117 (OpenAPI). */
+    static final String JABLONA_ALONE = "jablona does not go with playwright or openapi yet";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
         requireValid(validId(groupId), "group-id");
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
-        if (htmlUis(htmxHono, honoInFront, honoBehind) > 1) throw new IllegalArgumentException(ONE_HTML_UI);
+        if (htmlUis(htmxHono, honoInFront, honoBehind, jablona) > 1) throw new IllegalArgumentException(ONE_HTML_UI);
+        if (jablona && (playwright || openapi)) throw new IllegalArgumentException(JABLONA_ALONE);
         if (playwright && htmlUis(htmxHono, honoInFront, honoBehind) == 0) throw new IllegalArgumentException(PLAYWRIGHT_NEEDS_UI);
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
     }
 
-    /** How many of the HTML UIs are chosen. */
-    static int htmlUis(boolean htmxHono, boolean honoInFront, boolean honoBehind) {
-        return (htmxHono ? 1 : 0) + (honoInFront ? 1 : 0) + (honoBehind ? 1 : 0);
+    /** How many of the given HTML UIs are chosen. */
+    static int htmlUis(boolean... uis) {
+        int chosen = 0;
+        for (boolean ui : uis) if (ui) chosen++;
+        return chosen;
     }
 
     private static void requireValid(String problem, String key) {
@@ -69,6 +74,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         public Boolean htmxHono;
         public Boolean honoInFront;
         public Boolean honoBehind;
+        public Boolean jablona;
         public Boolean validation;
         public Boolean openapi;
         public Boolean playwright;
@@ -83,6 +89,7 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (over.htmxHono != null) htmxHono = over.htmxHono;
             if (over.honoInFront != null) honoInFront = over.honoInFront;
             if (over.honoBehind != null) honoBehind = over.honoBehind;
+            if (over.jablona != null) jablona = over.jablona;
             if (over.validation != null) validation = over.validation;
             if (over.openapi != null) openapi = over.openapi;
             if (over.playwright != null) playwright = over.playwright;
@@ -104,9 +111,25 @@ public record Choices(String groupId, String artifactId, String pkg,
             return honoInFrontNeeded() && !Boolean.TRUE.equals(honoInFront);
         }
 
-        /** Playwright tests an HTML UI: only a question unless all three got a no; otherwise it is simply off. */
+        /**
+         * Jablona is the fourth HTML UI: only a question after a no to the other three, and not with Playwright or OpenAPI,
+         * which it does not go with yet; otherwise it is simply off.
+         */
+        boolean jablonaNeeded() {
+            return honoBehindNeeded() && !Boolean.TRUE.equals(honoBehind) && !Boolean.TRUE.equals(openapi) && !Boolean.TRUE.equals(playwright);
+        }
+
+        /** OpenAPI does not go with Jablona yet: only a question without it; otherwise it is simply off. */
+        boolean openapiNeeded() {
+            return !Boolean.TRUE.equals(jablona);
+        }
+
+        /**
+         * Playwright tests an HTML UI: only a question unless the three it goes with all got a no; otherwise it is simply
+         * off. It does not go with Jablona yet.
+         */
         boolean playwrightNeeded() {
-            return !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront) && Boolean.FALSE.equals(honoBehind));
+            return !Boolean.TRUE.equals(jablona) && !(Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront) && Boolean.FALSE.equals(honoBehind));
         }
 
         /** The given values that are invalid together or on their own, as usage-error messages. */
@@ -121,9 +144,14 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (Boolean.TRUE.equals(htmxHono)) uis.add("--htmx-hono");
             if (Boolean.TRUE.equals(honoInFront)) uis.add("--hono-in-front");
             if (Boolean.TRUE.equals(honoBehind)) uis.add("--hono-behind");
+            if (Boolean.TRUE.equals(jablona)) uis.add("--jablona");
             if (uis.size() > 1)
                 l.add(String.join(" and ", uis) + " are HTML UIs that exclude each other; choose one, and pass --no-... for the others");
-            if (Boolean.TRUE.equals(playwright) && !playwrightNeeded())
+            if (Boolean.TRUE.equals(jablona) && Boolean.TRUE.equals(openapi))
+                l.add("--openapi does not go with --jablona yet");
+            if (Boolean.TRUE.equals(jablona) && Boolean.TRUE.equals(playwright))
+                l.add("--playwright does not go with --jablona yet");
+            else if (Boolean.TRUE.equals(playwright) && !playwrightNeeded())
                 l.add("--playwright needs --htmx-hono, --hono-in-front or --hono-behind: Playwright tests the HTML UI");
             return l;
         }
@@ -143,15 +171,17 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (htmxHono == null) l.add("--htmx-hono | --no-htmx-hono");
             if (honoInFront == null && honoInFrontNeeded()) l.add("--hono-in-front | --no-hono-in-front");
             if (honoBehind == null && honoBehindNeeded()) l.add("--hono-behind | --no-hono-behind");
+            if (jablona == null && jablonaNeeded()) l.add("--jablona | --no-jablona");
             if (validation == null) l.add("--validation | --no-validation");
-            if (openapi == null) l.add("--openapi | --no-openapi");
+            if (openapi == null && openapiNeeded()) l.add("--openapi | --no-openapi");
             if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
             return l;
         }
 
         public Choices complete() {
             return new Choices(groupId, artifactId, pkg, kafka, avro != null ? avro : false, htmxHono,
-                    honoInFront != null ? honoInFront : false, honoBehind != null ? honoBehind : false, validation, openapi, playwright != null ? playwright : false);
+                    honoInFront != null ? honoInFront : false, honoBehind != null ? honoBehind : false, jablona != null ? jablona : false, validation,
+                    openapi != null ? openapi : false, playwright != null ? playwright : false);
         }
     }
 
@@ -169,8 +199,9 @@ public record Choices(String groupId, String artifactId, String pkg,
         flag(sb, "htmx-hono", c.htmxHono);
         if (c.honoInFrontNeeded()) flag(sb, "hono-in-front", c.honoInFront);
         if (c.honoBehindNeeded()) flag(sb, "hono-behind", c.honoBehind);
+        if (c.jablonaNeeded()) flag(sb, "jablona", c.jablona);
         flag(sb, "validation", c.validation);
-        flag(sb, "openapi", c.openapi);
+        if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
         return sb.toString();
     }
@@ -189,6 +220,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         p.htmxHono = htmxHono;
         p.honoInFront = honoInFront;
         p.honoBehind = honoBehind;
+        p.jablona = jablona;
         p.validation = validation;
         p.openapi = openapi;
         p.playwright = playwright;

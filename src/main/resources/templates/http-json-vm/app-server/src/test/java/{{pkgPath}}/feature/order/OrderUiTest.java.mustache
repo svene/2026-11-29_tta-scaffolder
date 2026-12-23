@@ -31,7 +31,12 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 
 /**
+{{#honoTemplates}}
  * The order slice as the htmx UI sees it: the {route, vm} envelopes the Hono templates in the browser receive, the
+{{/honoTemplates}}
+{{#jablona}}
+ * The order slice as the htmx UI sees it: the {route, vm} envelopes the Jablona templates make HTML of, the
+{{/jablona}}
  * Field constraints of a table's OrderForm, the order lines of a table and of the kitchen, and the answers of
  * OrderActionReceiver: 204 plus an event, problem details of type invalid-input that the form-problems extension shows
  * on the fields, or table-not-occupied. Guests are seated through ReservationHandler, without waiting for its delay;

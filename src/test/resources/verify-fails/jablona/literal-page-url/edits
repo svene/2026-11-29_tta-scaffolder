@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/reservation/RestaurantPage.jablona
+-	<h1 class="title">${Msg.reservationRestaurantTitle()}</h1>
++	<h1 class="title"><a href="/kitchen">${Msg.reservationRestaurantTitle()}</a></h1>

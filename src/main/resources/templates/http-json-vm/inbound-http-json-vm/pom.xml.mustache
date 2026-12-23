@@ -25,8 +25,12 @@
   <description>Inbound adapter: {route, vm} JSON envelopes{{#honoBehind}}, also one per Page URL{{/honoBehind}}, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
 {{/openapi}}
 {{/uiHono}}
+{{#jablona}}
+  <description>Inbound adapter: the Component routes, Actions and pages of the UI. The Receivers answer {route, vm} JSON envelopes; for a browser the Jablona templates kept here make HTML of them.</description>
+{{/jablona}}
 
   <properties>
+{{#honoTemplates}}
 {{^openapi}}
     <!-- Java is the source of truth for the view models, route and event names, and mutation URLs; the TS side is
          generated from it (process-classes), type-checked (tsc noEmit) and bundled (esbuild), so a mismatch
@@ -48,6 +52,7 @@
     <skipTests>false</skipTests>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
+{{/honoTemplates}}
     <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
   </properties>
 
@@ -68,6 +73,22 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
     </dependency>
+{{#jablona}}
+    <!-- The HTML templates (*.jablona), and their texts at run time -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>jablona</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-i18n-runtime</artifactId>
+    </dependency>
+    <!-- UiEventsSSE (/ui-events) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-reactive-routes</artifactId>
+    </dependency>
+{{/jablona}}
 {{#htmxHono}}
     <!-- Dev reload only (cross.devreload, @IfBuildProfile("dev")) -->
     <dependency>
@@ -118,6 +139,7 @@
   </dependencies>
 
 {{^openapi}}
+{{#honoTemplates}}
   <build>
     <plugins>
       <plugin>
@@ -250,6 +272,92 @@
         </executions>
       </plugin>
 
+{{/honoTemplates}}
+{{#jablona}}
+  <build>
+{{#validation}}
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- validation-messages/<tag>.json, from generate-validation-messages -->
+      <resource>
+        <directory>${project.build.directory}/generated-resources</directory>
+      </resource>
+    </resources>
+{{/validation}}
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+{{#validation}}
+          <!-- The validation messages, the project's ValidationMessages*.properties (core) over Hibernate Validator's, in
+               every language, as MessageFormat 2 -->
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/messages</argument>
+                <argument>${project.build.directory}/generated-resources/validation-messages</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{/validation}}
+          <!-- Checks the Message catalogs and writes Msg.java, a method per Message code of en.json. Its second argument,
+               the folder of the validation messages, {{#validation}}is written by the execution above{{/validation}}{{^validation}}need not exist: only the validation Technique has them{{/validation}} -->
+          <execution>
+            <id>generate-messages</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.JavaMessagesWriter</mainClass>
+              <sourceRoot>${project.build.directory}/generated-sources/messages</sourceRoot>
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/messages</argument>
+                <argument>${project.build.directory}/generated-resources/validation-messages</argument>
+                <argument>${project.basedir}/..</argument>
+                <argument>{{package}}.cross.htmlrender.generated</argument>
+                <argument>${project.build.directory}/generated-sources/messages</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- The .jablona templates, next to the Java classes -> target/generated-sources/jablona -->
+      <plugin>
+        <groupId>io.github.svene</groupId>
+        <artifactId>jablona-maven-plugin</artifactId>
+        <version>${jablona.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>translate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+{{/jablona}}
 {{/openapi}}
 {{#openapi}}
   <build>
@@ -407,6 +515,7 @@
       </plugin>
 
 {{/openapi}}
+{{#honoTemplates}}
       <plugin>
         <groupId>com.github.eirslett</groupId>
         <artifactId>frontend-maven-plugin</artifactId>
@@ -479,6 +588,7 @@
 {{/htmxHono}}
         </executions>
       </plugin>
+{{/honoTemplates}}
     </plugins>
   </build>
 </project>

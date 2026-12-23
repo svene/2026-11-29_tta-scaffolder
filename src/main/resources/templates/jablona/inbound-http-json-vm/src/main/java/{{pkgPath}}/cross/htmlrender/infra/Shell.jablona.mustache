@@ -1,0 +1,84 @@
+package {{package}}.cross.htmlrender.infra;
+
+import io.github.svene.jablona.Html;
+import io.github.svene.tta.i18n.runtime.Texts;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+import java.util.Collection;
+
+import static io.github.svene.jablona.Html.attr;
+import static io.github.svene.jablona.Html.each;
+
+/**
+ * The full HTML document of a Page URL: what a first load, a reload, a link opened in a new tab and htmx's history
+ * restore (HX-Request-Type: full) get. A Menu click is boosted (hx-boost:inherited on the nav): htmx fetches the same
+ * full document and swaps the whole body, so code that must run once belongs in the head or the bundle, and an element
+ * that must outlive navigation carries an id and hx-preserve (the push channel).
+ * <p>
+ * The texts are in the User's language. The bundle has none of its own: the error banner carries those it shows.
+ * <p>
+ * htmx, its hx-sse extension, then the bundle: in this order and not deferred, so the extensions are registered before
+ * htmx processes the page.
+ */
+final class Shell {
+
+static Html document(String assets, UiPageDefinition page, Collection<? extends UiPageDefinition> pages, Html parts) { return html`<!doctype html>
+<html lang="${Texts.shownLanguage()}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>${title(page)}</title>
+	<link rel="stylesheet" href="${assets}/css/bulma/1.0.4/bulma.min.css">
+	<style>.input:user-invalid { border-color: var(--bulma-danger); }</style>
+	<script src="${assets}/js/htmx/4.0.2/htmx.js"></script>
+	<script src="${assets}/js/htmx/4.0.2/ext/hx-sse.js"></script>
+	<script src="${assets}/js/front.js"></script>
+</head>
+<body hx-ext="front-errors, form-problems, sse, ui-events">
+	<!-- The push channel (GET /ui-events): one per document. A boosted click or a history
+	     restore swaps the whole body; id and hx-preserve keep this element, and so its stream, across the swap. The
+	     ui-events extension fires each message as a UI event on body and ChannelOpened on every opening. -->
+	<div id="ui-events-channel" hx-sse:connect="/ui-events" hx-ui-events hx-preserve hidden></div>
+	<nav class="navbar" hx-boost:inherited="true">
+		<div class="navbar-brand">
+			<div id="app-name" class="navbar-item has-text-weight-bold">${Msg.appName()}</div>
+		</div>
+		<div class="navbar-menu is-active">
+			<div class="navbar-start">
+				${each(pages, entry -> html`<a class="navbar-item" href="${entry.path()}">${entry.title()}</a>`)}
+			</div>
+			<div class="navbar-end">
+				<div id="language" class="navbar-item">${languageSwitcher()}</div>
+			</div>
+		</div>
+	</nav>
+	<section class="section">
+		<div class="container">
+			<div id="error-banner" class="notification is-danger" role="alert" hidden
+				data-forbidden="${Msg.commonErrorForbidden()}"
+				data-server="${Msg.commonErrorServer()}"
+				data-request="${Msg.commonErrorRequest()}"
+				data-unexpected="${Msg.commonErrorUnexpected()}"></div>
+			<main id="app">${parts}</main>
+		</div>
+	</section>
+</body>
+</html>
+`; }
+
+/**
+ * A page's fragment answer starts with its title element: htmx takes it out of the fragment and sets document.title, so
+ * the title follows navigation and history.
+ */
+static Html fragment(UiPageDefinition page, Html parts) { return html`<title>${title(page)}</title>${parts}`; }
+
+/**
+ * One entry per language, named in that language; the browser bundle acts on a choice. autocomplete="off": a browser
+ * would otherwise put an earlier choice back over the language the page is in.
+ */
+private static Html languageSwitcher() { return html`<div class="select"><select aria-label="${Msg.appLanguage()}" autocomplete="off">
+		${each(Msg.LANGUAGES.tags(), tag -> html`<option value="${tag}" ${attr("selected", tag.equals(Texts.shownLanguage()))}>${Texts.languageName(tag)}</option>`)}
+	</select></div>`; }
+
+private static String title(UiPageDefinition page) { return page.title() + " - " + Msg.appName(); }
+}

@@ -1,14 +1,22 @@
 {{^openapi}}
 package {{package}}.cross.htmlrender.app;
 
+{{#jablona}}
+import {{package}}.cross.htmlrender.generated.Msg;
+{{/jablona}}
 import {{package}}.cross.htmlrender.infra.PageRoute;
 import {{package}}.cross.htmlrender.infra.PageTableCheck;
+{{#honoTemplates}}
 import {{package}}.cross.htmlrender.infra.PageTableWriter;
+{{/honoTemplates}}
 import {{package}}.cross.htmlrender.infra.UiPageCatalog;
 import {{package}}.cross.htmlrender.infra.UiPageDefinition;
 import jakarta.inject.Singleton;
 
 import java.util.List;
+{{#jablona}}
+import java.util.function.Supplier;
+{{/jablona}}
 
 /**
 {{#honoInFront}}
@@ -46,6 +54,20 @@ import java.util.List;
  * unknown Message code breaks {@code tsc --noEmit}; {@link PageTableCheck} fails the boot when a page names a route no
  * source serves, or two pages share a path.
 {{/honoBehind}}
+{{#jablona}}
+ * The Page table: every Page URL, with the page's title and the component routes, with their queries, whose envelopes
+ * make up the page, in order. The title is a Message of {@code en.json}, translated per request. {@code UiPageReceiver}
+ * answers each Page URL with the page's envelopes, and {@code HtmlRenderFilter} makes HTML of them for a browser. A Page
+ * URL is a plain path, never {@code /uiroute/...}; it may share its path with an Action ({@code GET} page, {@code POST}
+ * Action); {@code /tables} and the Actions {@code /tables/{n}/leave} and {@code /tables/{n}/orders} differ in method and
+ * in depth, so the page never captures them.
+ * <p>
+ * The first constant is the default page: {@code /} answers a redirect to it. The constants are also the Menu, in this
+ * order.
+ * <p>
+ * A page naming an unknown route or Message does not compile; {@link PageTableCheck} fails the boot when a page names a
+ * route no source serves, or two pages share a path.
+{{/jablona}}
 {{#htmxHono}}
  * The Page table: every Page URL, with the page's title and the component routes, with their queries, whose envelopes
  * make up the page, in order. The title is a Message code of {@code en.json}, which the browser translates.
@@ -65,16 +87,33 @@ import java.util.List;
 {{/htmxHono}}
  */
 public enum UiPage implements UiPageDefinition {
+{{#honoTemplates}}
     Restaurant("/restaurant", "reservation.restaurant.title", PageRoute.of(UiRouteName.RestaurantPage)),
     Tables("/tables", "reservation.tables.title", PageRoute.of(UiRouteName.TablesPage)),
     Kitchen("/kitchen", "order.kitchen.title", PageRoute.of(UiRouteName.KitchenPage)),
+{{/honoTemplates}}
+{{#jablona}}
+    Restaurant("/restaurant", Msg::reservationRestaurantTitle, PageRoute.of(UiRouteName.RestaurantPage)),
+    Tables("/tables", Msg::reservationTablesTitle, PageRoute.of(UiRouteName.TablesPage)),
+    Kitchen("/kitchen", Msg::orderKitchenTitle, PageRoute.of(UiRouteName.KitchenPage)),
+{{/jablona}}
     ;
 
     private final String path;
+{{#honoTemplates}}
     private final String title;
+{{/honoTemplates}}
+{{#jablona}}
+    private final Supplier<String> title;
+{{/jablona}}
     private final List<PageRoute> routes;
 
+{{#honoTemplates}}
     UiPage(String path, String title, PageRoute... routes) {
+{{/honoTemplates}}
+{{#jablona}}
+    UiPage(String path, Supplier<String> title, PageRoute... routes) {
+{{/jablona}}
         this.path = path;
         this.title = title;
         this.routes = List.of(routes);
@@ -87,7 +126,12 @@ public enum UiPage implements UiPageDefinition {
 
     @Override
     public String title() {
+{{#honoTemplates}}
         return title;
+{{/honoTemplates}}
+{{#jablona}}
+        return title.get();
+{{/jablona}}
     }
 
     @Override

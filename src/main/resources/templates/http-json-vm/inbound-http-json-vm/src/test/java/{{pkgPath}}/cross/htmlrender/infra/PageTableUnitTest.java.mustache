@@ -1,7 +1,12 @@
 {{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
+{{#honoTemplates}}
 import jakarta.ws.rs.core.MultivaluedMap;
+{{/honoTemplates}}
+{{#jablona}}
+import io.github.svene.jablona.Html;
+{{/jablona}}
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -9,15 +14,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
+{{#honoTemplates}}
 import static org.assertj.core.api.Assertions.assertThat;
+{{/honoTemplates}}
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
+{{#honoTemplates}}
  * Unit test of the Page table's boot check and its TypeScript: no Quarkus and no app pages; the pages and routes are
  * this test's own, the sources are stubs. The app's real Page table is checked at boot (AppServerBootTest) and by
+{{/honoTemplates}}
+{{#jablona}}
+ * Unit test of the Page table's boot check: no Quarkus and no app pages; the pages and routes are this test's own, the
+ * sources are stubs. The app's real Page table is checked at boot (AppServerBootTest).
+{{/jablona}}
 {{#uiHono}}
  * {@code tsc --noEmit} in ui-hono.
 {{/uiHono}}
@@ -80,6 +95,7 @@ class PageTableUnitTest {
 			.hasMessageContaining("no page; the first is the default page");
 	}
 
+{{#honoTemplates}}
 	@Test
 	void theTypeScriptTable_isKeyedByPage_withRoutesAndQueries() {
 		var pages = List.of(
@@ -95,9 +111,16 @@ class PageTableUnitTest {
 			""".formatted(PageTableWriter.class.getName()));
 	}
 
+{{/honoTemplates}}
 	private static UiRouteSource serving(Set<Route> routes) {
+{{#honoTemplates}}
 		Map<Route, Function<MultivaluedMap<String, String>, Object>> table = new LinkedHashMap<>();
 		routes.forEach(route -> table.put(route, query -> route.name()));
+{{/honoTemplates}}
+{{#jablona}}
+		Map<Route, UiComponent<?>> table = new LinkedHashMap<>();
+		routes.forEach(route -> table.put(route, new UiComponent<>(_ -> route.name(), Html::raw)));
+{{/jablona}}
 		return () -> table;
 	}
 }

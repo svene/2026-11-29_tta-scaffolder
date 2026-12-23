@@ -1,0 +1,4 @@
+# JavaMessagesWriter names the file and the code of each broken message.
+de\.json: app\.langauge: unknown Message code
+de\.json: common\.error\.forbidden: 
+de\.json: common\.error\.server: the English message has no parameter status
