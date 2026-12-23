@@ -67,7 +67,7 @@ failure stands. The longest states start first (many planted cases, Playwright, 
 none of them starts last. Measured on 14 cores: six states took 638 s with `-j 1` and 396 s with
 `-j 3`, the default set 720 s with `-j 3`, and `--all` 1023 s with `-j 4`. One `./mvnw verify`
 keeps about four cores busy, so `-j 3` nearly fills such a machine, and a state's planted cases
-run one after another, so the longest state (`htmx-hono`, 24 cases, about 12 min) is the floor,
+run one after another, so the longest state (`htmx-hono`, 30 cases; about 12 min when it had 24) is the floor,
 which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
@@ -100,6 +100,17 @@ Maven wrapper changed; the matrix jobs only restore it.
 
 No check deploys `kubernetes/deployment.yaml` of `hono-in-front` or `hono-behind`. After changing one, or a Dockerfile,
 a port or a health path, generate a project and follow its README, "Run on Kubernetes", once on k3d.
+
+### A native image
+
+No check builds one. After changing how Jablona renders or what is registered for reflection, or after a bump of Quarkus,
+Jablona or tta-libs, generate `jablona+validation` and build it as its README, "Build and run", says. Compare pages,
+fragments, problem details and both languages with the JVM build.
+
+### Browsers other than Chromium
+
+The generated Playwright suite runs in Chromium only. After changing the htmx extensions or the push channel, run it once
+in Firefox: `npx playwright install firefox` and a copy of `playwright.config.ts` with `devices["Desktop Firefox"]`.
 
 ### Planted cases
 
@@ -152,13 +163,14 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      each from a project without and one with `--openapi`. The same goes for
      the `ui-hono/` of `hono-in-front` and `hono-behind` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
-     Jablona's `ui-browser/` has a package of its own (`src/main/resources/templates/jablona/ui-browser/`), a plain file.
+     Jablona's `ui-browser/` has a package of its own (`src/main/resources/templates/jablona/ui-browser/`),
+     plain files: run `npm install` there.
    - For a vendored file, rename the folder and update every reference to it. htmx and Bulma are vendored twice: in
      `htmx-hono` and, for the UIs rendered on a server, in `browser-code/{{browserModule}}/static/`.
    - Jablona's version is `jablona.version` in `bare/pom.xml.mustache`, for the library, its Quarkus extension and the
      Maven plugin alike.
-   - The Node version of `ui-hono` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in
-     `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
+   - The Node version is `node.version` in three poms, `inbound-http-json-vm/pom.xml` (in `http-json-vm`),
+     `ui-hono/pom.xml` and `ui-browser/pom.xml` (in `jablona`), and the base image in `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
 3. Get a green matrix in CI, on the PR.
 4. Release (below). A release with only version bumps is a patch release.

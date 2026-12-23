@@ -74,6 +74,16 @@ Then open http://localhost:8080. `curl localhost:8080/tables` shows the JSON env
 
 Then open http://localhost:8080. `curl localhost:8080/tables` shows the JSON envelope of a page, and
 `curl -H 'Accept: text/html' localhost:8080/tables` its HTML.
+
+Or build a native image, here in a container, so that only Docker is needed, and run it:
+
+```sh
+./mvnw package -DskipTests -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true
+./app-server/target/app-server-1.0.0-SNAPSHOT-runner
+```
+
+This is not part of the build's checks. It was tried once by hand, with validation, and answered like the JVM build;
+Kafka and OpenAPI were not tried in a native image.
 {{/jablona}}
 {{#avro}}
 

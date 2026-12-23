@@ -43,6 +43,16 @@ java -jar app-server/target/quarkus-app/quarkus-run.jar
 Then open http://localhost:8080. `curl localhost:8080/tables` shows the JSON envelope of a page, and
 `curl -H 'Accept: text/html' localhost:8080/tables` its HTML.
 
+Or build a native image, here in a container, so that only Docker is needed, and run it:
+
+```sh
+./mvnw package -DskipTests -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true
+./app-server/target/app-server-1.0.0-SNAPSHOT-runner
+```
+
+This is not part of the build's checks. It was tried once by hand, with validation, and answered like the JVM build;
+Kafka and OpenAPI were not tried in a native image.
+
 ## Messages and languages
 
 The texts of the user interface are in `inbound-http-json-vm/src/main/resources/messages/<tag>.json`, one flat file per language, named by its BCP 47 tag (`de.json`, `pt-BR.json`): Message code to message in [MessageFormat 2](https://messageformat.unicode.org). English is always offered; `en.json` defines the codes. Codes are `<slice>.<component>.<element>`, with `common.` for text several slices share and `app.` for the frame. `de.json` is the worked example of a further language: adding one is one JSON file, a copy of `de.json` translated; delete `de.json` to remove German. A project that deletes `de.json` deletes `e2e-playwright/tests/language.spec.ts` too, or changes it to a language of its own; no further language needs a spec.
