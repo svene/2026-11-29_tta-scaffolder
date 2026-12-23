@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-/** The 49 states for {@code org.acme:shop}, and helpers to compare trees with their golden copies. */
+/** The 53 states for {@code org.acme:shop}, and helpers to compare trees with their golden copies. */
 final class States {
 
     static final String VERSION = "0.0.0";
@@ -66,7 +66,7 @@ final class States {
             boolean k = (bits & 1) != 0, h = (bits & 2) != 0, v = (bits & 4) != 0, p = (bits & 8) != 0, o = (bits & 16) != 0,
                     f = (bits & 32) != 0, a = (bits & 64) != 0, b = (bits & 128) != 0;
             if (h && f) continue; // two HTML UIs
-            if (b && (h || f || o || p)) continue; // Hono behind: another HTML UI, not with OpenAPI or Playwright yet
+            if (b && (h || f || p)) continue; // Hono behind: another HTML UI, not with Playwright yet
             if (p && !h && !f) continue;
             // Avro touches Kafka, validation and, by its test profiles, OpenAPI's test order; not the UIs or Playwright.
             if (a && (!k || h || f || b || p)) continue;

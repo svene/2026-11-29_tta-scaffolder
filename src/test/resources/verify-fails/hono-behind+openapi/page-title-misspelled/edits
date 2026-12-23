@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages.ts
+-	Kitchen: {path: "/kitchen", title: "order.kitchen.title"},
++	Kitchen: {path: "/kitchen", title: "order.kitchen.titel"},

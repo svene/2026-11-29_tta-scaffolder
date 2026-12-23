@@ -47,6 +47,11 @@ public final class ContractFilter implements Filter {
             return response; // the browser bundle and the Message catalogs, static files
         }
 {{/htmxHono}}
+{{#honoBehind}}
+        if (response.contentType().startsWith("text/html")) {
+            return response; // what the Render server made of an answer, or an error page; the spec has the JSON of the same URL
+        }
+{{/honoBehind}}
         Optional<Map.Entry<Contract, String>> match = Contract.matching(path);
         boolean documented = match.isPresent()
             && match.get().getKey().operation(verb, match.get().getValue())

@@ -18,6 +18,14 @@ info:
     answer but loads itself again. The header is alike for every operation, so it is not repeated per operation.
 {{/htmxHono}}
 
+{{#honoBehind}}
+    Each Page URL answers its page envelope `{page, parts}`: the Envelopes of the page's Component routes, in order.
+    `HX-Redirect` names a Page URL, never a Component route.
+
+    This document describes the JSON only. A `GET` of a Page URL or a Component route with `Accept: text/html` gets the
+    same answer as HTML, made by the Render server, and `/` redirects to the default page.
+
+{{/honoBehind}}
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the
     operation cannot produce), `415` (a `Content-Type` it cannot read) and `500`. These come from global mappers, alike
     for every path, so they are not repeated per operation. Their body is problem details (`ProblemDetail`) with
@@ -28,11 +36,11 @@ tags:
     description: The Page URLs, which a user opens, bookmarks and reloads. Each has its entry in app/pages.ts.
 {{/htmxHono}}
   - name: ReservationUi
-    description: The reservation slice's Component routes.
+    description: The reservation slice's Component routes{{#honoBehind}} and Page URLs{{/honoBehind}}.
   - name: ReservationAction
     description: The reservation slice's Actions.
   - name: OrderUi
-    description: The order slice's Component routes.
+    description: The order slice's Component routes{{#honoBehind}} and Page URL{{/honoBehind}}.
   - name: OrderAction
     description: The order slice's Actions.
 paths:
@@ -83,6 +91,41 @@ paths:
             text/html:
               schema: {type: string}
 {{/htmxHono}}
+{{#honoBehind}}
+  /restaurant:
+    get:
+      tags: [ReservationUi]
+      operationId: restaurantUiPage
+      summary: The Restaurant page.
+      responses:
+        '200':
+          description: The page envelope.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RestaurantUiPage'}
+  /tables:
+    get:
+      tags: [ReservationUi]
+      operationId: tablesUiPage
+      summary: The Tables page.
+      responses:
+        '200':
+          description: The page envelope.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TablesUiPage'}
+  /kitchen:
+    get:
+      tags: [OrderUi]
+      operationId: kitchenUiPage
+      summary: The Kitchen page.
+      responses:
+        '200':
+          description: The page envelope.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KitchenUiPage'}
+{{/honoBehind}}
   /uiroute/RestaurantPage:
     get:
       tags: [ReservationUi]
@@ -354,6 +397,41 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/TableNotOccupiedProblem'}
   schemas:
+{{#honoBehind}}
+    RestaurantUiPage:
+      type: object
+      required: [page, parts]
+      properties:
+        page: {const: Restaurant}
+        parts:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/RestaurantPageEnvelope'
+          items: false
+          minItems: 1
+    TablesUiPage:
+      type: object
+      required: [page, parts]
+      properties:
+        page: {const: Tables}
+        parts:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/TablesPageEnvelope'
+          items: false
+          minItems: 1
+    KitchenUiPage:
+      type: object
+      required: [page, parts]
+      properties:
+        page: {const: Kitchen}
+        parts:
+          type: array
+          prefixItems:
+            - $ref: '#/components/schemas/KitchenPageEnvelope'
+          items: false
+          minItems: 1
+{{/honoBehind}}
     RestaurantPageEnvelope:
       type: object
       required: [route, vm]

@@ -1,5 +1,8 @@
 package {{package}}.cross.htmlrender;
 
+{{#openapi}}
+import {{package}}.cross.contract.InvalidInput;
+{{/openapi}}
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -32,8 +35,15 @@ import static org.hamcrest.Matchers.startsWith;
  * What Quarkus makes of a request for HTML: which one goes to the Render server and with what, and what the User gets
  * when a Receiver or the Render server fails. A stub ({@link RenderServerStub}) stands for the Render server; ui-hono's
  * own tests cover the HTML.
+{{#openapi}}
+ * <p>
+ * {@code @InvalidInput}: the spec describes the JSON the Receivers answer, not what becomes of it here.
+{{/openapi}}
  */
 @QuarkusTest
+{{#openapi}}
+@InvalidInput
+{{/openapi}}
 @WithTestResource(value = RenderServerStub.class, scope = TestResourceScope.GLOBAL)
 class HtmlRenderTest {
 
@@ -57,7 +67,13 @@ class HtmlRenderTest {
 	}
 
 	private static RequestSpecification invalidForm(String renderServer) {
+{{^openapi}}
 		return htmx(renderServer).contentType("application/x-www-form-urlencoded").formParam("name", "").formParam("persons", "0");
+{{/openapi}}
+{{#openapi}}
+		return htmx(renderServer).accept("text/html, application/problem+json")
+			.contentType("application/x-www-form-urlencoded").formParam("name", "").formParam("persons", "0");
+{{/openapi}}
 	}
 
 	@Test
@@ -102,11 +118,13 @@ class HtmlRenderTest {
 			.then().statusCode(302).header("Location", endsWith("/restaurant"));
 	}
 
+{{^openapi}}
 	@Test
 	void theInternalPathOfThePages_isNotFound() {
 		given().when().get("/uipage/Tables").then().statusCode(404);
 	}
 
+{{/openapi}}
 	@Test
 	void theAssets_areServedForGood() throws IOException {
 		Path assets = Path.of("target/classes/META-INF/resources/assets");
@@ -142,7 +160,13 @@ class HtmlRenderTest {
 
 	@Test
 	void problemDetails_getTheirTexts_forHtmxOnly() {
+{{^openapi}}
 		invalidForm(RenderServerStub.ECHO).when().post("/reservations")
+{{/openapi}}
+{{#openapi}}
+		// noFilters: the stub's echo is no problem details, which the Contract test would refuse
+		invalidForm(RenderServerStub.ECHO).noFilters().when().post("/reservations")
+{{/openapi}}
 			.then().statusCode(400).contentType(PROBLEM).body(startsWith("/problem-text\n"));
 		invalidForm(RenderServerStub.ECHO).header("HX-Request", "false").when().post("/reservations")
 			.then().statusCode(400).contentType(PROBLEM).body("status", is(400));

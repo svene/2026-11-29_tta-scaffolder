@@ -59,3 +59,7 @@ generated Page table and gives it to the browser (`infra/page-table.ts`). Files 
 `api-client.ts`, the reservation templates, `hx-hono.ts`, `ui-hono`'s `error-rules.ts`,
 `pages.ts` and `server.ts`, htmx-hono's `app/main.ts`) became `.mustache` files for that. `inbound-http-json-vm`'s
 `package-lock.json.mustache` holds two whole lock files, one per value of `openapi`.
+Hono behind has the Page URLs in the spec (`svene/2026-11-29_tta-scaffolder` issue #101, from the prototype's
+`openapi/changes.patch`): `PageUrls`, `UiPageUrls`, the `*UiPage` records, `PageUrlsTest` and `PageEnvelopeTest` are
+wrapped in `{{#openapi}}` in the `hono-behind` directory, `UiPageReceiver` and `UiPageResponse` in `{{^openapi}}`. The
+prototype's `/overview` page is not generated: it would exist with OpenAPI only.

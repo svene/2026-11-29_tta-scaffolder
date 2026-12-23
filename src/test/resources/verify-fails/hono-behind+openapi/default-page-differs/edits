@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/UiPageUrls.java
+-    public static final List<String> ALL = List.of("/restaurant", "/tables", "/kitchen");
++    public static final List<String> ALL = List.of("/tables", "/restaurant", "/kitchen");

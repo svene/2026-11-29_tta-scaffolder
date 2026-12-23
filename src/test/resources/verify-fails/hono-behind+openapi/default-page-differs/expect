@@ -1,0 +1,3 @@
+# UiPageUrls starts with another page than pages.ts: / would lead to another page than the first of the Menu.
+PageUrlsTest\.theDefaultPageIsTheFirstOfThePageTable
+!theListHasTheSpecsPages

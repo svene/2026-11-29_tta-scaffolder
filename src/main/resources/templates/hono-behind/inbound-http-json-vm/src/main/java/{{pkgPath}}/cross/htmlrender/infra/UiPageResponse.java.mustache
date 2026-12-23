@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
@@ -11,3 +12,4 @@ import java.util.List;
 @RegisterForReflection
 public record UiPageResponse(String page, List<UiResponse> parts) {
 }
+{{/openapi}}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {describe, test} from "node:test";
+import {routes} from "../src/inbound";
 import {createApp} from "../src/server";
 import {pageList, pages} from "../src/pages";
 import {catalogs} from "./catalogs";
@@ -89,7 +90,7 @@ test("problem details get `text` next to each code; nothing else changes", async
 });
 
 test("an unknown route, an unknown page, a failing template or a broken body is a 500 without details", async () => {
-	const route = page.routes[0]!.name;
+	const route = Object.keys(routes)[0]!;
 	const failures = [
 		await post("/render", {fragment: true, envelope: {route: "nope", vm: {}}}),
 		await post("/render", {fragment: true, envelope: {page: "nope", parts: []}}),
