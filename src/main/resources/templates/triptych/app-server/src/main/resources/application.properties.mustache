@@ -6,12 +6,6 @@ restaurant.confirm-delay=3s
 # Problem details (inbound-http-jsonapi): the base of the URIs of the application's own problem types, e.g.
 # <base>/invalid-input. A client switches on these URIs, so they never change once published.
 problem.base-uri=https://example.org/problems
-{{#validation}}
-
-# Dev mode: these libraries restart with the application. tta-validation keeps one Validator, and after a live reload the
-# one of the application before would find no constraints on the new classes: every input would be valid. tta-http uses it.
-quarkus.class-loading.reloadable-artifacts=io.github.svene:tta-validation,io.github.svene:tta-http
-{{/validation}}
 {{#httpJsonVm}}
 
 # UI events (UiEventsSSE, GET /ui-events): a comment line goes to every open stream this often, below the shortest idle

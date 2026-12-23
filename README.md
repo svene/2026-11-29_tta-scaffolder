@@ -39,6 +39,7 @@ Prerequisites for the Scaffolder:
 
 Prerequisites for the generated project:
 - Java 25.
+- tta-libs 0.7.0 in the local Maven repository, until it is on Maven Central ([planned for January 2027](https://github.com/svene/2026-12-18_tta-libs/issues/13)): clone [tta-libs](https://github.com/svene/2026-12-18_tta-libs) at `v0.7.0` and run `mvn install -DskipTests` there.
 - Docker, when it uses Kafka; the tests use a Dev Services broker.
 - A system Node with `npm`, for Playwright only.
 
