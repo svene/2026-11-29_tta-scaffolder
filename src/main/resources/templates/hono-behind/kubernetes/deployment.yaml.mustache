@@ -1,0 +1,98 @@
+# An example to adapt: one pod, two containers, both images from one Maven build and with one version. Quarkus takes
+# every request on port 8080 and has the Render server (ui-hono) make HTML of its envelopes, on the pod's localhost. The
+# app keeps its data in memory, so more than one replica shows different data per pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{dnsName}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{dnsName}}
+  template:
+    metadata:
+      labels:
+        app: {{dnsName}}
+    spec:
+      containers:
+        - name: app-server
+          image: {{dnsName}}-app-server:1.0.0-SNAPSHOT
+          ports:
+            - name: http
+              containerPort: 8080
+{{#kafka}}
+          env:
+            # Your broker: Dev Services start one in dev and test only. While it is down the pod is not ready; a host
+            # name that does not resolve stops the app.
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+{{/kafka}}
+{{#avro}}
+            # The Avro channels also need your schema registry, apicurio.registry.url: see docs/kafka-messaging.md
+{{/avro}}
+          # Behind an Ingress or Gateway that ends TLS, {{#kafka}}add these to env{{/kafka}}{{^kafka}}set these{{/kafka}}: Quarkus's proxy settings. Only from the trusted
+          # addresses, single ones or CIDR ranges separated by commas, does Quarkus believe X-Forwarded-Proto (https),
+          # X-Forwarded-Host and X-Forwarded-For (the client's address); without them the app sees http and the Ingress's
+          # address. An Ingress's address is a pod address that changes, so you may need a range: take the narrowest that
+          # holds it, not all pods (k3s, for example, gives its pods 10.42.0.0/16). A client whose address is in the range
+          # can forge what the app sees: another pod, or anyone outside if the cluster's NAT hides their address behind
+          # one in the range (externalTrafficPolicy: Local on the Ingress's Service keeps it). Always name the trusted
+          # addresses: without them Quarkus believes every client.
+{{^kafka}}
+          # env:
+{{/kafka}}
+          #   - name: QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING
+          #     value: "true"
+          #   - name: QUARKUS_HTTP_PROXY_ENABLE_FORWARDED_HOST
+          #     value: "true"
+          #   - name: QUARKUS_HTTP_PROXY_TRUSTED_PROXIES
+          #     value: <the Ingress's address>
+          # The Host header keeps the probe working when QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS is set (include
+          # localhost there).
+          readinessProbe:
+            httpGet:
+              port: http
+              path: /q/health/ready
+              httpHeaders:
+                - name: Host
+                  value: localhost
+          # Time for the Service to stop sending requests here, before SIGTERM
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+        # The Render server is in no Service: only Quarkus calls it, and the kubelet's probes at the pod's address. Any
+        # pod of the cluster can reach its port, too; a NetworkPolicy can forbid that. It gets no credentials.
+        - name: ui-hono
+          image: {{dnsName}}-ui-hono:1.0.0-SNAPSHOT
+          # While it is not ready, the whole pod gets no requests, JSON included.
+          readinessProbe:
+            httpGet:
+              port: 3000
+              path: /health
+          # A Render server that hangs keeps the pod out of the Service. Only this probe restarts it.
+          livenessProbe:
+            httpGet:
+              port: 3000
+              path: /health
+            periodSeconds: 5
+            failureThreshold: 3
+            terminationGracePeriodSeconds: 10
+          # As long as Quarkus, which still renders pages until its own SIGTERM
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{dnsName}}
+spec:
+  selector:
+    app: {{dnsName}}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

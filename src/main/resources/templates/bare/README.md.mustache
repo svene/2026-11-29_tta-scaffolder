@@ -17,6 +17,19 @@ Dev mode with live reload:
 ```sh
 ./mvnw quarkus:dev -pl app-server -am
 ```
+{{#honoBehind}}
+
+For the HTML pages the Render server must run too. Build once, then start it in a second terminal and open http://localhost:8080:
+
+```sh
+./mvnw package       # once: the build generates TypeScript that ui-hono imports
+cd ui-hono
+npm run dev
+```
+
+The open page reloads on a change to a template, a message file or the browser bundle, and to a Java class of
+`inbound-http-json-vm`. After a change to a Java class of another module, reload it by hand.
+{{/honoBehind}}
 
 After adding a **new** class to a module other than `app-server` (for example a Handler or a record in `core`), restart
 dev mode. Since Quarkus 3.34 the live reload does not see such a class: if anything loads it at startup, the reload
@@ -28,6 +41,17 @@ Run the packaged app:
 ```sh
 java -jar app-server/target/quarkus-app/quarkus-run.jar
 ```
+{{#honoBehind}}
+
+and next to it the Render server, on port 3000, which Quarkus calls:
+
+```sh
+node ui-hono/dist/server.mjs
+```
+
+Then open http://localhost:8080. `curl localhost:8080/tables` shows the JSON envelope of a page, and
+`curl -H 'Accept: text/html' localhost:8080/tables` its HTML.
+{{/honoBehind}}
 {{#avro}}
 
 ### Sending a delivery in dev mode
@@ -79,10 +103,10 @@ The build merges a complete Message catalog per language (`inbound-http-json-vm/
 In dev mode {{#htmxHono}}`npm run watch` in `inbound-http-json-vm`{{/htmxHono}}{{#uiHono}}`npm run dev` in `ui-hono`{{/uiHono}} picks up changed and new message files. After adding or renaming a code in `en.json`, run `./mvnw verify` once, which generates `message-codes.ts`.{{#validation}} The same goes for a changed `ValidationMessages*.properties`: Maven writes the validation messages to `{{#htmxHono}}inbound-http-json-vm{{/htmxHono}}{{#uiHono}}ui-hono{{/uiHono}}/target/i18n`, and Quarkus dev mode does not.{{/validation}}
 {{/httpJsonVm}}
 
-{{#honoInFront}}
+{{#uiHono}}
 ## Run on Kubernetes
 
-`kubernetes/deployment.yaml` is an example to adapt: one pod with two containers, the Front server (`ui-hono`) and Quarkus (`app-server`), and a Service. It needs Kubernetes 1.30 or later (`preStop.sleep`).
+`kubernetes/deployment.yaml` is an example to adapt: one pod with two containers, {{#honoInFront}}the Front server (`ui-hono`) and Quarkus (`app-server`){{/honoInFront}}{{#honoBehind}}Quarkus (`app-server`) and the Render server (`ui-hono`){{/honoBehind}}, and a Service{{#honoBehind}}, which sends every request to Quarkus{{/honoBehind}}. It needs Kubernetes 1.30 or later (`preStop.sleep`).
 
 To try it on your machine you need Docker, [k3d](https://k3d.io) and `kubectl`.{{#kafka}} Set `KAFKA_BOOTSTRAP_SERVERS` in the manifest first, to a broker the cluster can reach: without one the pod does not become ready.{{/kafka}} Build the two images, load them into a local cluster and deploy:
 
@@ -95,10 +119,10 @@ k3d cluster create tta-demo
 k3d image import {{dnsName}}-app-server:1.0.0-SNAPSHOT {{dnsName}}-ui-hono:1.0.0-SNAPSHOT -c tta-demo
 kubectl apply -f kubernetes/deployment.yaml
 kubectl rollout status deployment/{{dnsName}}      # waits until the pod is ready
-kubectl port-forward service/{{dnsName}} 3000:80   # keeps running
+kubectl port-forward service/{{dnsName}} {{#honoInFront}}3000{{/honoInFront}}{{#honoBehind}}8080{{/honoBehind}}:80   # keeps running
 ```
 
-Then open http://localhost:3000. `k3d cluster delete tta-demo` removes the cluster again.
+Then open http://localhost:{{#honoInFront}}3000{{/honoInFront}}{{#honoBehind}}8080{{/honoBehind}}. `k3d cluster delete tta-demo` removes the cluster again.
 
 If the pod does not become ready, `kubectl describe pod -l app={{dnsName}}` shows the failing probe, and `kubectl logs deployment/{{dnsName}} -c app-server` what Quarkus says.
 
@@ -109,11 +133,18 @@ Before you use it for real:
 - **Kafka:** set `KAFKA_BOOTSTRAP_SERVERS` to your broker.{{#avro}} The Avro channels also need your schema registry, `apicurio.registry.url`: see [Kafka messaging](docs/kafka-messaging.md).{{/avro}}
 {{/kafka}}
 - **Access from outside:** add an Ingress or a Gateway route to the Service. Leave `/q` out of it, or `/q/health` is public.
+{{#honoInFront}}
 - **TLS at the Ingress:** set `TRUSTED_PROXIES` on the `ui-hono` container to the Ingress's address, or to the narrowest range that holds it (`kubernetes/deployment.yaml` says what a wide one allows). Otherwise the app takes every request for `http`, so its redirects and cookies are wrong, and sees the Ingress's address as the client's. The Ingress must send `X-Forwarded-Proto` and `X-Forwarded-For`, and must not rewrite `Host`.
-- **Host names:** the app accepts every host name. To allow only your own, set `QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS` on the `app-server` container, with `localhost` in the list for the readiness probe: `shop.example,localhost`.
-- **Replicas:** keep one while the app holds its data in memory; each pod would show its own.
-
 {{/honoInFront}}
+{{#honoBehind}}
+- **TLS at the Ingress:** set Quarkus's three proxy settings on the `app-server` container, which `kubernetes/deployment.yaml` shows as a comment, with the Ingress's address or the narrowest range that holds it (the comment says what a wide one allows). Otherwise the app takes every request for `http`, so its redirects and cookies are wrong, and sees the Ingress's address as the client's. The Ingress must set `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For` itself, not pass on the client's. This was tried with Traefik only.
+- **The Render server:** keep its liveness probe. While it hangs, page loads get the static error page (`503`), then the pod gets no requests at all, and only that probe restarts it (after about 25 s when tried). When it crashes, Kubernetes restarts it within seconds; until then page loads get the error page, and JSON requests can fail for a moment too, since the pod is not ready. Its port 3000 is in no Service; leave it so.
+{{/honoBehind}}
+- **Host names:** the app accepts every host name. To allow only your own, set `QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS` on the `app-server` container, with `localhost` in the list for the readiness probe: `shop.example,localhost`.
+- **Replicas:** keep one while the app holds its data in memory; each pod would show its own.{{#honoBehind}} Several replicas were not tried with Hono behind.
+- **Native image:** not tried with Hono behind either; `app-server/src/main/docker/Dockerfile.jvm` runs on the JVM.{{/honoBehind}}
+
+{{/uiHono}}
 ## The tta Scaffolder
 
 This project was generated by the tta Scaffolder; `.tta-scaffolder.properties` records its version and Choices. `./ttaw` runs exactly that version (it needs [JBang](https://www.jbang.dev)). [docs/tta.md](docs/tta.md) shows how to add a Technology or Technique, such as Kafka or validation, to this project after you have changed it.
@@ -133,7 +164,7 @@ Hexagonal architecture in the Triptych variant: one Maven module per direction a
 - [Hono in front](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/hono-in-front/README.md) and [Hono in front of Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/technologies/hono-quarkus/README.md): the Front server `ui-hono` (Hono on Node) answers every browser request. It renders Page URLs and `/uiroute/` component routes with the templates of `inbound-http-json-vm`, from the `{route, vm}` envelopes Quarkus answers, serves the assets under `/assets/<version>/`, and passes everything else to Quarkus unchanged. {{^openapi}}The Java `UiPage` enum is the Page table; it, the view models and the route names are generated into TypeScript{{/openapi}}{{#openapi}}The Page table `app/pages.ts` of `inbound-http-json-vm` lists the pages; it, the templates and the Actions are typed against the OpenAPI spec `inbound-http-json-vm.yaml` (TypeScript types from openapi-typescript, Java Contracts from openapi-generator){{/openapi}}, so a mismatch breaks `mvn verify`. The Page table is also the menu, in its order: Restaurant (`/restaurant`), the default page, which `/` redirects to, Tables (`/tables`) and Kitchen (`/kitchen`). In development run `./mvnw quarkus:dev -pl app-server -am` and, in `ui-hono`, `npm run dev`, then open http://localhost:3000. `HonoInFrontConventionsTest` in `app-server` checks what the compiler cannot
 {{/honoInFront}}
 {{#honoBehind}}
-- [Hono behind](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/hono-behind/README.md) and [Hono behind with Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/hono-behind/quarkus.md): Quarkus answers every request. A Page URL and a `/uiroute/` component route answer `{route, vm}` envelopes as JSON; for a caller that asks for `text/html`, `HtmlRenderFilter` in `inbound-http-json-vm` sends the envelopes to the Render server `ui-hono` (Hono on Node), which makes HTML of them with the templates of `inbound-http-json-vm`. The Render server never calls Quarkus and gets no credentials, only the `lang` cookie and `Accept-Language`. When it does not answer, a page load gets a static error page (`503`), a form its problem details in English, and JSON answers go on. Quarkus also serves the assets `ui-hono` builds, under `/assets/<version>/`. {{^openapi}}The Java `UiPage` enum is the Page table; it, the view models and the route names are generated into TypeScript{{/openapi}}{{#openapi}}The spec `inbound-http-json-vm.yaml` has the pages: each Page URL is a path that answers a page envelope, from a method of its feature's `*UiReceiver`. The Page table `app/pages.ts` adds their titles and order, and `UiPageUrls` is the list the filter reads (`PageUrlsTest` compares the three). The templates and the Actions are typed against the spec too (TypeScript types from openapi-typescript, Java Contracts from openapi-generator){{/openapi}}, so a mismatch breaks `mvn verify`. The Page table is also the menu, in its order: Restaurant (`/restaurant`), the default page, which `/` redirects to, Tables (`/tables`) and Kitchen (`/kitchen`). In development run `./mvnw package` once, then `npm run dev` in `ui-hono` and `./mvnw quarkus:dev -pl app-server -am`, and open http://localhost:8080. The open page reloads on a change to a template, a message file or the browser bundle; after a change to a Java class of another module than `inbound-http-json-vm`, reload it by hand. To run the packaged app, start `node ui-hono/dist/server.mjs` (port 3000) next to Quarkus, then open http://localhost:8080. `HonoBehindConventionsTest` in `app-server` checks what the compiler cannot
+- [Hono behind](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/hono-behind/README.md) and [Hono behind with Quarkus](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/hono-behind/quarkus.md): Quarkus answers every request. A Page URL and a `/uiroute/` component route answer `{route, vm}` envelopes as JSON; for a caller that asks for `text/html`, `HtmlRenderFilter` in `inbound-http-json-vm` sends the envelopes to the Render server `ui-hono` (Hono on Node), which makes HTML of them with the templates of `inbound-http-json-vm`. The Render server never calls Quarkus and gets no credentials, only the `lang` cookie and `Accept-Language`. When it does not answer, a page load gets a static error page (`503`), a form its problem details in English, and JSON answers go on. Quarkus also serves the assets `ui-hono` builds, under `/assets/<version>/`. {{^openapi}}The Java `UiPage` enum is the Page table; it, the view models and the route names are generated into TypeScript{{/openapi}}{{#openapi}}The spec `inbound-http-json-vm.yaml` has the pages: each Page URL is a path that answers a page envelope, from a method of its feature's `*UiReceiver`. The Page table `app/pages.ts` adds their titles and order, and `UiPageUrls` is the list the filter reads (`PageUrlsTest` compares the three). The templates and the Actions are typed against the spec too (TypeScript types from openapi-typescript, Java Contracts from openapi-generator){{/openapi}}, so a mismatch breaks `mvn verify`. The Page table is also the menu, in its order: Restaurant (`/restaurant`), the default page, which `/` redirects to, Tables (`/tables`) and Kitchen (`/kitchen`). "Build and run" above says how to start both. `HonoBehindConventionsTest` in `app-server` checks what the compiler cannot
 {{/honoBehind}}
 {{#httpJsonVm}}
 - [Server push](https://github.com/svene/2026-12-06_tta/blob/main/docs/techniques/server-push/README.md): every page opens one channel, `GET /ui-events` (`UiEventsSSE` in `inbound-http-json-vm`), with `hx-sse` and the `hx-ui-events` extension. A push is a signal, a UI event with an optional id in its data (`event: OrderReceived`, `data: {"id":"4711"}`), never content; the extension fires it on `body`, and a component that shows the changed data lists it in `hx-trigger` (`X from:body`), together with `ChannelOpened from:body` (the catch-up after every opening of the channel) and `hx-sync="this:queue last"`. A request for a table shows the pending state: `ReservationAccepted` when it is stored, `ReservationConfirmed` with its id once it is decided; the waiting row also polls every 2 s, in case the signal is lost. A placed order (`OrderPlaced`) and guests leaving (`GuestsLeft`) are sent in `HX-Trigger` to the page that acted and pushed to every other page, so a second tab shows them too; the Kitchen page and the table's order list re-fetch on them. In development the same channel carries the dev reload: the UI event `DevReload` with the build id in its data, sent on connect and on each rebuild of the browser bundle ({{#htmxHono}}Quarkus, from `JsBundleWatcher`{{/htmxHono}}{{#honoInFront}}the Front server, added to the passing stream{{/honoInFront}}{{#honoBehind}}Quarkus, from `RenderServerDevReload`, also when `ui-hono` restarts after a change to a template or a message file{{/honoBehind}}); the page reloads when the id changes. Production never sends it. The audience is everyone. The server writes a comment line every 30 s (`ui-events.heartbeat`), below the shortest idle limit of an ingress (60 s at NGINX-based controllers). **Envoy Gateway** ends any response after its route's request timeout, 15 s by default, heartbeat or not: turn it off for the route (`HTTPRoute` `timeouts.request: 0s`, or `requestTimeout` in a `BackendTrafficPolicy`). {{^honoBehind}}`HtmxHonoConventionsTest` or `HonoInFrontConventionsTest`{{/honoBehind}}{{#honoBehind}}`HonoBehindConventionsTest`{{/honoBehind}} fails the build when a component refetches on a UI event without `hx-sync="this:queue last"`

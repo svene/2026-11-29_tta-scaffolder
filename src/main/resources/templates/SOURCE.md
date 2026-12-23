@@ -41,7 +41,7 @@ UI whose HTML is rendered by Hono on Node (browser code, static files, shell, bu
 Dockerfiles, the conventions test). `{{honoServer}}` is what its texts call the server, "Front server" or
 "Render server", and `{{honoConventionsTest}}` the conventions test's class and file name. `hono-in-front` and
 `hono-behind` hold what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts` and `server.test.ts`; Hono in
-front also `kubernetes/`, Hono behind the filter pair and the Render server's client in `inbound-http-json-vm`, the
+front also its `kubernetes/deployment.yaml`, Hono behind its own one, the filter pair and the Render server's client in `inbound-http-json-vm`, the
 error pages, `HtmlRenderTest` and the dev reload (`cross.devreload`).
 
 With OpenAPI and an HTML UI (`svene/2026-12-06_tta` issue #4 item 5, written by hand from the tta
