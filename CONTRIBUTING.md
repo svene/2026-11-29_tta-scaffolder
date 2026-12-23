@@ -43,12 +43,12 @@ states**, e.g. `bin/matrix kafka htmx-hono+validation`.
 project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` in
 `e2e-playwright` where Playwright is chosen.
 With an HTML UI it then checks the Message catalogs (`check_catalogs`): the shipped `de.json` has no
-gaps, and a gap and an unused code each give a warning while the build passes. A planted case must
+gaps, and a gap and an unused code each give a warning while the build passes. For Jablona, Maven checks the catalogs, not npm. A planted case must
 fail the build, so it cannot check that.
 
 ```sh
 bin/matrix                          # the default set
-bin/matrix --all                    # all 61 states, whole
+bin/matrix --all                    # all 65 states, whole
 bin/matrix kafka+validation triptych
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
@@ -72,20 +72,20 @@ which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright`,
-`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi+playwright`: 23 states that
-take about 60% of the time of all 61, and every planted case runs. A new planted case for another state adds that state to it.
+`kafka+hono-in-front+validation+openapi+playwright`, `kafka+hono-behind+validation+openapi+playwright` and
+`kafka+jablona+validation`: 25 states that take about 60% of the time of all 65, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
-every PR and on `main`: 49 jobs, on JDK 25. Two things make it fewer than 61:
+every PR and on `main`: 54 jobs, on JDK 25. Two things make it fewer than 65:
 
 - A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
   Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.
   `MatrixStatesTest` fails when `ci.yml` and this rule disagree, e.g. when a left-out state gets a
   planted case (then add the state to `ci.yml`).
-- `htmx-hono`, `htmx-hono+playwright` and `kafka` run in parts, named `<state>.<N>of<M>`, e.g.
+- `htmx-hono`, `htmx-hono+playwright`, `kafka` and `jablona` run in parts, named `<state>.<N>of<M>`, e.g.
   `htmx-hono.1of3`. A part generates the project and runs the clean steps, then only the cases
   whose index in glob order, counting from 0, is N-1 modulo M. A new case lands in one part by
   itself. List every part `1ofM` … `MofM` in `ci.yml`; the test checks it.
@@ -152,8 +152,11 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      each from a project without and one with `--openapi`. The same goes for
      the `ui-hono/` of `hono-in-front` and `hono-behind` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
+     Jablona's `ui-browser/` has a package of its own (`src/main/resources/templates/jablona/ui-browser/`), a plain file.
    - For a vendored file, rename the folder and update every reference to it. htmx and Bulma are vendored twice: in
      `htmx-hono` and, for the UIs rendered on a server, in `browser-code/{{browserModule}}/static/`.
+   - Jablona's version is `jablona.version` in `bare/pom.xml.mustache`, for the library, its Quarkus extension and the
+     Maven plugin alike.
    - The Node version of `ui-hono` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in
      `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.

@@ -1,0 +1,58 @@
+package {{package}}.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+import static io.github.svene.jablona.Html.each;
+import static {{package}}.cross.htmlrender.app.UiEventName.*;
+import static {{package}}.cross.htmlrender.infra.ActionUrl.actionUrl;
+
+/**
+ * The OccupiedTables route: each table somebody sits at, its guests on the left; on the right the table's orders (the
+ * order slice's TableOrders route, loaded by name) and "Guests leave". Re-fetches itself when guests left (HX-Trigger
+ * of the leave action) and when a request was decided (ReservationConfirmed, pushed).
+ * <p>
+ * A re-fetch leaves the orders alone ({@code hx-morph-skip-children}), so text typed into an order form stays; the order
+ * list re-fetches itself. The id names the booking, not the table: new guests at a table get a new form and their own
+ * list. "Guests leave" POSTs to ReservationActionReceiver.leave; nothing is swapped ({@code hx-swap="none"}):
+ * <ul>
+ *   <li>204 + HX-Trigger GuestsLeft: this list re-fetches without the table.
+ *   <li>409 problem details (nobody sits there any more): shown in {@code [data-form-problems]}.
+ * </ul>
+ * Fetches again on ChannelOpened too (catch-up) with {@code hx-sync="this:queue last"}; the swap is {@code outerMorph},
+ * which keeps the element and with it the re-fetch waiting in its queue.
+ */
+final class OccupiedTables {
+
+static Html render(OccupiedTablesVM vm) { return html`
+	<div
+		id="occupied-tables"
+		hx-get="${UiRouteName.OccupiedTables.url()}"
+		hx-trigger="${GuestsLeft} from:body, ${ReservationConfirmed} from:body, ${ChannelOpened} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
+	>
+		${!vm.items().isEmpty()
+			? each(vm.items(), table -> html`
+				<div id="table-${table.number()}" class="box">
+					<div class="columns">
+						<div class="column is-one-third">
+							<p class="has-text-weight-semibold">${ReservationTexts.occupied(table)}</p>
+						</div>
+						<div class="column">
+							<div id="orders-of-booking-${table.booking()}" hx-morph-skip-children>
+								<div hx-get="${UiRouteName.TableOrders.url(table.number())}" hx-trigger="load" hx-swap="outerHTML"></div>
+							</div>
+							<form hx-post="${actionUrl(ReservationActionReceiver.class, "leave", table.number())}" hx-swap="none">
+								<p class="help is-danger" data-form-problems></p>
+								<button type="submit" class="button is-light">${Msg.reservationOccupiedLeave()}</button>
+							</form>
+						</div>
+					</div>
+				</div>
+			`)
+			: html`<p class="has-text-grey">${Msg.reservationOccupiedEmpty()}</p>`}
+	</div>
+`; }
+}

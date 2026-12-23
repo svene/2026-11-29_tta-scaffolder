@@ -1,0 +1,49 @@
+package {{package}}.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+import static {{package}}.cross.htmlrender.app.UiEventName.ReservationConfirmed;
+
+/**
+ * The PendingBooking route: one request, by its state.
+ * <ul>
+ *   <li>waiting: re-fetches itself when the server pushes ReservationConfirmed with its id (the request was decided,
+ *   either way), and every 2 s, which shows how long it waits and catches a signal that got lost. Waiting is state on the
+ *   server, so a reload shows it too.
+ *   <li>confirmed: no text; it re-fetches the occupied tables once, where the guests now show, also after a lost signal.
+ *   <li>declined: says no table was free; the next re-fetch of the list drops it.
+ * </ul>
+ * Only the waiting row has an {@code hx-trigger} that repeats, so the swap of a decided one ends the polling.
+ */
+final class PendingBooking {
+
+static Html render(PendingBookingVM vm) { return switch (vm.state()) {
+	case "waiting" -> html`
+				<p
+					id="pending-booking-${vm.id()}"
+					class="block"
+					data-booking-state="waiting"
+					hx-get="${UiRouteName.PendingBooking.url(vm.id())}"
+					hx-trigger="every 2s, ${ReservationConfirmed}[detail.id=='${vm.id()}'] from:body"
+					hx-swap="outerMorph"
+					hx-sync="this:queue last"
+				>${Msg.reservationPendingWaiting(Msg.guests(ReservationTexts.guests(vm.name(), vm.persons())), Msg.seconds(vm.waitingSeconds()))}</p>
+			`;
+	case "confirmed" -> html`
+				<div
+					id="pending-booking-${vm.id()}"
+					hidden
+					data-booking-state="confirmed"
+					hx-get="${UiRouteName.OccupiedTables.url()}"
+					hx-trigger="load"
+					hx-target="#occupied-tables"
+					hx-swap="outerMorph"
+				></div>
+			`;
+	default -> html`
+				<p id="pending-booking-${vm.id()}" class="notification is-warning" data-booking-state="declined">${Msg.reservationPendingDeclined(Msg.persons(vm.persons()))}</p>
+			`;
+}; }
+}

@@ -25,8 +25,12 @@
     <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
 {{#triptych}}
     <archunit.version>1.4.2</archunit.version>
-    <!-- tta-libs (https://github.com/svene/2026-12-18_tta-libs): problem details{{#validation}}, Domain values and their annotation processor{{/validation}} -->
+    <!-- tta-libs (https://github.com/svene/2026-12-18_tta-libs): problem details{{#validation}}, Domain values and their annotation processor{{/validation}}{{#jablona}}, the texts of the Message catalogs{{/jablona}} -->
     <tta-libs.version>0.5.0</tta-libs.version>
+{{#jablona}}
+    <!-- Jablona (https://github.com/svene/jablona): the HTML templates in Java -->
+    <jablona.version>0.1.0</jablona.version>
+{{/jablona}}
 {{/triptych}}
 {{#openapi}}
     <openapi-generator.version>7.28.0</openapi-generator.version>
@@ -53,6 +57,9 @@
 {{#uiHono}}
     <module>ui-hono</module>
 {{/uiHono}}
+{{#jablona}}
+    <module>ui-browser</module>
+{{/jablona}}
     <module>app-server</module>
   </modules>
 
@@ -106,6 +113,23 @@
         <artifactId>tta-validation</artifactId>
         <version>${tta-libs.version}</version>
       </dependency>
+{{#jablona}}
+      <dependency>
+        <groupId>io.github.svene</groupId>
+        <artifactId>tta-i18n-runtime</artifactId>
+        <version>${tta-libs.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.svene</groupId>
+        <artifactId>jablona</artifactId>
+        <version>${jablona.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.svene</groupId>
+        <artifactId>jablona-quarkus</artifactId>
+        <version>${jablona.version}</version>
+      </dependency>
+{{/jablona}}
 
       <!-- Inter-module dependencies: every adapter and app-server depends on core -->
       <dependency>

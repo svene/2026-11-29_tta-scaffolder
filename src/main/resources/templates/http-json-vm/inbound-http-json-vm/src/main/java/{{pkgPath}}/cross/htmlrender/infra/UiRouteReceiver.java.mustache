@@ -21,7 +21,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
 /**
  * The one GET endpoint for components: {@code /uiroute/{name}} answers {@code {route, vm}} for every route of the
@@ -41,7 +43,12 @@ public class UiRouteReceiver {
     Instance<UiRouteSource> sources;
 
     private final Map<String, UiRoute> byName = new HashMap<>();
+{{#honoTemplates}}
     private final Map<UiRoute, Function<MultivaluedMap<String, String>, Object>> table = new HashMap<>();
+{{/honoTemplates}}
+{{#jablona}}
+    private final Map<UiRoute, UiComponent<?>> table = new HashMap<>();
+{{/jablona}}
 
     void buildTable(@Observes StartupEvent event) {
         buildTable(catalog.all(), sources);
@@ -52,8 +59,14 @@ public class UiRouteReceiver {
         byName.clear();
         table.clear();
         for (UiRouteSource source : sources) {
+{{#honoTemplates}}
             source.routes().forEach((route, vm) -> {
                 if (table.putIfAbsent(route, vm) != null) {
+{{/honoTemplates}}
+{{#jablona}}
+            source.routes().forEach((route, component) -> {
+                if (table.putIfAbsent(route, component) != null) {
+{{/jablona}}
                     throw new IllegalStateException("Route " + route.name() + " is served by more than one UiRouteSource");
                 }
             });
@@ -75,12 +88,24 @@ public class UiRouteReceiver {
         return respond(name, uriInfo.getQueryParameters());
     }
 
+{{#jablona}}
+    /** The two halves of a route: its view model and its template. */
+    UiComponent<?> component(UiRoute route) {
+        return table.get(route);
+    }
+
+{{/jablona}}
     UiResponse respond(String name, MultivaluedMap<String, String> query) {
         UiRoute route = byName.get(name);
         if (route == null) {
             throw new NotFoundException("Unknown uiroute: " + name);
         }
+{{#honoTemplates}}
         return new UiResponse(route, table.get(route).apply(query));
+{{/honoTemplates}}
+{{#jablona}}
+        return new UiResponse(route, table.get(route).viewModel().apply(query));
+{{/jablona}}
     }
 }
 {{/openapi}}

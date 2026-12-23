@@ -12,6 +12,7 @@ public enum Step {
     HTMX_HONO("htmx-hono", "htmx + Hono"),
     HONO_IN_FRONT("hono-in-front", "Hono in front"),
     HONO_BEHIND("hono-behind", "Hono behind"),
+    JABLONA("jablona", "Jablona"),
     VALIDATION("validation", "Validation"),
     OPENAPI("openapi", "OpenAPI"),
     PLAYWRIGHT("playwright", "Playwright");
@@ -38,6 +39,7 @@ public enum Step {
             case HTMX_HONO -> "Add htmx + Hono frontend";
             case HONO_IN_FRONT -> "Add Hono in front (ui-hono Front server)";
             case HONO_BEHIND -> "Add Hono behind (ui-hono Render server)";
+            case JABLONA -> "Add Jablona (Java templates, ui-browser)";
             case VALIDATION -> "Apply validation";
             case OPENAPI -> "Apply OpenAPI";
             case PLAYWRIGHT -> "Add Playwright browser tests";
@@ -52,6 +54,7 @@ public enum Step {
             case HTMX_HONO -> c.htmxHono();
             case HONO_IN_FRONT -> c.honoInFront();
             case HONO_BEHIND -> c.honoBehind();
+            case JABLONA -> c.jablona();
             case VALIDATION -> c.validation();
             case OPENAPI -> c.openapi();
             case PLAYWRIGHT -> c.playwright();
@@ -68,6 +71,7 @@ public enum Step {
             case HONO_IN_FRONT -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO, layer);
             case HONO_BEHIND -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO,
                     SHARED_QUARKUS_PAGES, layer);
+            case JABLONA -> List.of(SHARED_JSON_VM, SHARED_BROWSER_CODE, SHARED_QUARKUS_PAGES, layer);
             default -> List.of(layer);
         };
     }

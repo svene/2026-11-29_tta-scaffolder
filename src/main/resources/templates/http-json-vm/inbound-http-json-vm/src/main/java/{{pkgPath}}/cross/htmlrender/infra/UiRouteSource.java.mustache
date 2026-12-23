@@ -1,17 +1,32 @@
 {{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
+{{#honoTemplates}}
 import jakarta.ws.rs.core.MultivaluedMap;
 
+{{/honoTemplates}}
 import java.util.Map;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
 /**
+{{#honoTemplates}}
  * Implemented by each feature's {@code *UiReceiver}: the routes it serves, each with the function that builds the
  * view model from the request's query parameters. {@link UiRouteReceiver} collects them into one table.
+{{/honoTemplates}}
+{{#jablona}}
+ * Implemented by each feature's {@code *UiReceiver}: the routes it serves, each with its view model and
+ * its template. {@link UiRouteReceiver} collects them into one table.
+{{/jablona}}
  */
 public interface UiRouteSource {
 
+{{#honoTemplates}}
     Map<? extends UiRoute, Function<MultivaluedMap<String, String>, Object>> routes();
+{{/honoTemplates}}
+{{#jablona}}
+    Map<? extends UiRoute, UiComponent<?>> routes();
+{{/jablona}}
 }
 {{/openapi}}

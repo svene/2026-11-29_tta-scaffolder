@@ -1,0 +1,2 @@
+@@ ui-browser/browser/error-rules.ts
+-			htmx.config.noSwap = [...htmx.config.noSwap, "4xx", "5xx"];

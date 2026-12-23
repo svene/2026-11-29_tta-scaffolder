@@ -2,6 +2,9 @@ package {{package}}.feature.order;
 
 {{^openapi}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiComponent;
+{{/jablona}}
 import {{package}}.cross.htmlrender.infra.UiRouteSource;
 {{/openapi}}
 import {{package}}.cross.table.TableHandler;
@@ -15,7 +18,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 {{^openapi}}
+{{#honoTemplates}}
 import jakarta.ws.rs.core.MultivaluedMap;
+{{/honoTemplates}}
 {{/openapi}}
 {{#openapi}}
 import jakarta.ws.rs.core.Response;
@@ -23,10 +28,17 @@ import jakarta.ws.rs.core.Response;
 
 {{^openapi}}
 import java.util.Map;
+{{#honoTemplates}}
 import java.util.function.Function;
+{{/honoTemplates}}
 
 /**
+{{#honoTemplates}}
  * The order slice's component routes: each builds the view model its template renders. Read only. TableOrders,
+{{/honoTemplates}}
+{{#jablona}}
+ * The order slice's component routes: each with its view model and the template that renders it. Read only. TableOrders,
+{{/jablona}}
  * OrderForm and TableOrderList name their table with the query parameter {@code id}; an unknown or malformed table
  * number is a 404.
  */
@@ -55,13 +67,28 @@ public class OrderUiReceiver implements OrderUiContract {
 
 	@Override
 {{^openapi}}
+{{#honoTemplates}}
 	public Map<UiRouteName, Function<MultivaluedMap<String, String>, Object>> routes() {
 		return Map.of(
+{{/honoTemplates}}
+{{#jablona}}
+	public Map<UiRouteName, UiComponent<?>> routes() {
+		return Map.of(
+{{/jablona}}
+{{#honoTemplates}}
 			UiRouteName.TableOrders, query -> tableOrders(table(query.getFirst("id"))),
 			UiRouteName.OrderForm, query -> OrderFormVM.of(table(query.getFirst("id"))),
 			UiRouteName.TableOrderList, query -> list(table(query.getFirst("id"))),
 			UiRouteName.KitchenPage, query -> new KitchenPageVM(kitchen()),
 			UiRouteName.KitchenOrders, query -> kitchen());
+{{/honoTemplates}}
+{{#jablona}}
+			UiRouteName.TableOrders, new UiComponent<>(query -> tableOrders(table(query.getFirst("id"))), TableOrders::render),
+			UiRouteName.OrderForm, new UiComponent<>(query -> OrderFormVM.of(table(query.getFirst("id"))), OrderForm::render),
+			UiRouteName.TableOrderList, new UiComponent<>(query -> list(table(query.getFirst("id"))), TableOrderList::render),
+			UiRouteName.KitchenPage, new UiComponent<>(_ -> new KitchenPageVM(kitchen()), KitchenPage::render),
+			UiRouteName.KitchenOrders, new UiComponent<>(_ -> kitchen(), KitchenOrders::render));
+{{/jablona}}
 	}
 
 	/** The query parameter {@code id} as the number of an existing table; anything else is a 404. */

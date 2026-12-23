@@ -1,0 +1,34 @@
+package org.acme.shop.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.generated.Msg;
+
+import static io.github.svene.jablona.Html.each;
+import static org.acme.shop.cross.htmlrender.app.UiEventName.*;
+
+/**
+ * The PendingBookings route: the requests the restaurant has not decided yet, each waiting for its decision. Re-fetches
+ * itself when a reservation was accepted (HX-Trigger of the request action, and pushed, so the page that asked fetches
+ * twice and every other page once) and when the channel opens (ChannelOpened, so a page catches up on what it missed); a
+ * decided request is gone from it then. {@code hx-sync="this:queue last"} keeps one waiting re-fetch; the swap is
+ * {@code outerMorph}, which keeps the element and with it that re-fetch ({@code outerHTML} would remove both with the
+ * first answer).
+ */
+final class PendingBookings {
+
+static Html render(PendingBookingsVM vm) { return html`
+	<div
+		id="pending-bookings"
+		class="box"
+		hx-get="${UiRouteName.PendingBookings.url()}"
+		hx-trigger="${ReservationAccepted} from:body, ${ChannelOpened} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
+	>
+		${!vm.items().isEmpty()
+			? each(vm.items(), PendingBooking::render)
+			: html`<p class="has-text-grey">${Msg.reservationPendingEmpty()}</p>`}
+	</div>
+`; }
+}

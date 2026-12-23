@@ -1,0 +1,38 @@
+package {{package}}.feature.order;
+
+import io.github.svene.jablona.Html;
+import {{package}}.cross.htmlrender.app.UiRouteName;
+import {{package}}.cross.htmlrender.generated.Msg;
+
+import static io.github.svene.jablona.Html.each;
+import static {{package}}.cross.htmlrender.app.UiEventName.*;
+
+/**
+ * The TableOrderList route: one table's orders, "2× Pasta in the kitchen". Re-fetches itself when an order was placed
+{{^kafka}}
+ * (HX-Trigger of the place action, pushed to the other pages) and when the channel opens (ChannelOpened, so a page
+ * catches up on what it missed). For {@code hx-sync} and {@code outerMorph} see KitchenOrders.
+{{/kafka}}
+{{#kafka}}
+ * (HX-Trigger of the place action, pushed to the other pages), when the kitchen received one (OrderReceived, pushed over
+ * server-sent events) and when the channel opens (ChannelOpened, so a page catches up on what it missed). For
+ * {@code hx-sync} and {@code outerMorph} see KitchenOrders.
+{{/kafka}}
+ */
+final class TableOrderList {
+
+static Html render(TableOrderListVM vm) { return html`
+	<div
+		id="table-order-list-${vm.table()}"
+		class="block content"
+		hx-get="${UiRouteName.TableOrderList.url(vm.table())}"
+		hx-trigger="${OrderPlaced} from:body{{#kafka}}, ${OrderReceived} from:body{{/kafka}}, ${ChannelOpened} from:body"
+		hx-swap="outerMorph"
+		hx-sync="this:queue last"
+	>
+		${!vm.items().isEmpty()
+			? html`<ul>${each(vm.items(), line -> html`<li>${OrderTexts.line(line)}</li>`)}</ul>`
+			: html`<p class="has-text-grey">${Msg.orderListEmpty()}</p>`}
+	</div>
+`; }
+}

@@ -45,6 +45,7 @@ public final class Main {
     @Option(names = "--htmx-hono", negatable = true, description = "HTML UI with htmx + Hono.") Boolean htmxHono;
     @Option(names = "--hono-in-front", negatable = true, description = "HTML UI rendered by a Hono Front server (ui-hono) in front of Quarkus, with a Kubernetes example (not with another HTML UI).") Boolean honoInFront;
     @Option(names = "--hono-behind", negatable = true, description = "HTML UI rendered by a Hono Render server (ui-hono) behind Quarkus, with a Kubernetes example (not with another HTML UI).") Boolean honoBehind;
+    @Option(names = "--jablona", negatable = true, description = "HTML UI with Java templates (Jablona) that render in Quarkus, no second server (not with another HTML UI; not with --openapi or --playwright yet).") Boolean jablona;
     @Option(names = "--validation", negatable = true, description = "Input validation (parse, don't validate).") Boolean validation;
     @Option(names = "--openapi", negatable = true, description = "OpenAPI spec first for the JSON API, and with an HTML UI for its view-model routes too.") Boolean openapi;
     @Option(names = "--playwright", negatable = true, description = "Playwright browser tests (needs --htmx-hono, --hono-in-front or --hono-behind).") Boolean playwright;
@@ -195,6 +196,7 @@ public final class Main {
         p.htmxHono = htmxHono;
         p.honoInFront = honoInFront;
         p.honoBehind = honoBehind;
+        p.jablona = jablona;
         p.validation = validation;
         p.openapi = openapi;
         p.playwright = playwright;

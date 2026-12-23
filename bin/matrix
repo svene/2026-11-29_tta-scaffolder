@@ -13,7 +13,7 @@
 # plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
-#   bin/matrix --all              all 61 states, whole
+#   bin/matrix --all              all 65 states, whole
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix -j 3               three states at a time
 #   bin/matrix htmx-hono.1of3     one part of a state: <state>.<N>of<M>
@@ -28,7 +28,7 @@
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT,
 # E2E_RENDER_PORT) and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
-# CI runs the three states with the most cases in parts (all 61 states are CI's, minus the
+# CI runs the four states with the most cases in parts (all 65 states are CI's, minus the
 # ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
 # generates the project and runs the clean steps like the whole state, then only its share
 # of the planted cases: with the cases in glob order and i counting from 0, those where
@@ -59,6 +59,7 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     echo kafka+htmx-hono+validation+openapi+playwright
     echo kafka+hono-in-front+validation+openapi+playwright
     echo kafka+hono-behind+validation+openapi+playwright
+    echo kafka+jablona+validation
   } | sort -u)
 fi
 # split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.
@@ -163,8 +164,16 @@ check_catalogs() (
   set +e
   cd "$1" || exit 1
   ui=inbound-http-json-vm messages=$PWD/inbound-http-json-vm/src/main/messages
+  gap='messages/de\.json lacks (.*, )?app\.language(, .*)?: shown in English'
+  unused='messages/en\.json: no TypeScript or Java source names .*app\.no-source-names-this'
   [[ -d ui-hono ]] && ui=ui-hono
   build() { (cd "$ui" && PATH="$PWD/node:$PATH" npm run build 2>&1); }
+  if [[ -d ui-browser ]]; then # Jablona: Maven checks the catalogs, with JavaMessagesWriter of tta-i18n
+    messages=$PWD/inbound-http-json-vm/src/main/resources/messages
+    gap='de\.json lacks (.*, )?app\.language(, .*)?: shown in English'
+    unused='en\.json: no source uses .*app\.no-source-names-this'
+    build() { ./mvnw -B compile -pl inbound-http-json-vm -am 2>&1; }
+  fi
   want() { # <regex> <output>
     grep -Eq -- "$1" <<< "$2" || { echo "   Message catalogs: no \"$1\" in the build's output:"; echo "$2"; exit 1; }
   }
@@ -173,20 +182,20 @@ check_catalogs() (
   sed -i '/"app.language"/d' "$messages/de.json"
   sed -i 's/^{$/&\n\t"app.no-source-names-this": "Unused",/' "$messages/en.json"
   out=$(build) || { echo "   Message catalogs: a gap or an unused code must not fail the build:"; echo "$out"; exit 1; }
-  want 'messages/de\.json lacks (.*, )?app\.language(, .*)?: shown in English' "$out"
-  want 'messages/en\.json: no TypeScript or Java source names .*app\.no-source-names-this' "$out"
+  want "$gap" "$out"
+  want "$unused" "$out"
   git checkout -q -- "$messages"
 )
 
 # run_state <state or part> <results file>: generate, run the steps, then the planted cases
 # (a part's share of them); one "passed|failed|skipped <name>" line per result.
 run_state() {
-  local full=$1 results=$2 k a h f b v o p t dir case name log missing i=0
+  local full=$1 results=$2 k a h f b j v o p t dir case name log missing i=0
   local base part_n part_m
   split_part "$full"
   local state=$base
   : > "$results"
-  k=--no-kafka a=() h=--no-htmx-hono f=() b=() v=--no-validation o=() p=()
+  k=--no-kafka a=() h=--no-htmx-hono f=() b=() j=() v=--no-validation o=() p=()
   if [[ $state != bare && $state != triptych ]]; then
     for t in ${state//+/ }; do
       case $t in
@@ -195,6 +204,7 @@ run_state() {
         htmx-hono) h=--htmx-hono; [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         hono-in-front) f=(--hono-in-front); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
         hono-behind) b=(--hono-behind); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
+        jablona) j=(--jablona) ;;
         validation) v=--validation ;;
         openapi) o=(--openapi) ;;
         playwright) p=(--playwright) ;;
@@ -206,6 +216,8 @@ run_state() {
   [[ $h == --no-htmx-hono && ${#f[@]} -eq 0 ]] && f=(--no-hono-in-front)
   # hono-behind is asked only without the other two
   [[ $h == --no-htmx-hono && ${f[*]} == --no-hono-in-front && ${#b[@]} -eq 0 ]] && b=(--no-hono-behind)
+  # jablona is asked only without the other three, and without openapi
+  [[ ${b[*]-} == --no-hono-behind && ${#j[@]} -eq 0 && ${#o[@]} -eq 0 ]] && j=(--no-jablona)
   [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
   # avro is asked only with kafka
   [[ $k == --kafka && ${#a[@]} -eq 0 ]] && a=(--no-avro)
@@ -218,7 +230,7 @@ run_state() {
   rm -rf "$dir"
   echo "== $full in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
-      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "${b[@]}" "$v" "${o[@]}" "${p[@]}"; then
+      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "${b[@]}" "${j[@]}" "$v" "${o[@]}" "${p[@]}"; then
     echo "failed $full (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.

@@ -32,7 +32,12 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 /**
+{{#honoTemplates}}
  * The reservation slice as the htmx UI sees it: the {route, vm} envelopes the Hono templates in the browser receive, the
+{{/honoTemplates}}
+{{#jablona}}
+ * The reservation slice as the htmx UI sees it: the {route, vm} envelopes the Jablona templates make HTML of, the
+{{/jablona}}
  * Field constraints of the ReservationForm, the pending requests, the occupied tables and the Tables page,
  * and the answers of ReservationActionReceiver: 204 plus an event, problem details of type invalid-input that the
  * form-problems extension shows on the fields, or table-not-occupied. A request is decided after

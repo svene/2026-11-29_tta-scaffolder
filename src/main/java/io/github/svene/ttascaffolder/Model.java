@@ -39,16 +39,23 @@ public final class Model {
         m.put("honoInFront", layers.contains(Step.HONO_IN_FRONT));
         boolean honoBehind = layers.contains(Step.HONO_BEHIND);
         m.put("honoBehind", honoBehind);
+        boolean jablona = layers.contains(Step.JABLONA);
+        m.put("jablona", jablona);
+        // the templates are Hono's, in TypeScript: every HTML UI but Jablona
+        m.put("honoTemplates", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_HONO_TEMPLATES)));
         // Hono on Node renders, in the module ui-hono: Hono in front or Hono behind
         boolean uiHono = layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_UI_HONO));
         m.put("uiHono", uiHono);
         // what ui-hono is called in texts, and the class with its conventions; both empty without it
         m.put("honoServer", !uiHono ? "" : honoBehind ? "Render server" : "Front server");
         m.put("honoConventionsTest", !uiHono ? "" : honoBehind ? "HonoBehindConventionsTest" : "HonoInFrontConventionsTest");
+        // the server that renders the HTML, for texts that hold for each UI with one; empty for htmx + Hono
+        m.put("htmlServer", jablona ? "server" : m.get("honoServer"));
         // folders of files that UIs share but keep in different places; browserModule is empty without a module for them
-        m.put("browserModule", uiHono ? "ui-hono" : "");
-        m.put("htmxExtensionsDir", "inbound-http-json-vm/src/main/java/" + m.get("pkgPath") + "/cross/htmlrender/infra");
-        m.put("messagesDir", "inbound-http-json-vm/src/main/messages");
+        m.put("browserModule", uiHono ? "ui-hono" : jablona ? "ui-browser" : "");
+        m.put("htmxExtensionsDir", jablona ? "ui-browser/browser" : "inbound-http-json-vm/src/main/java/" + m.get("pkgPath") + "/cross/htmlrender/infra");
+        // Jablona reads the Message catalogs from the class path
+        m.put("messagesDir", jablona ? "inbound-http-json-vm/src/main/resources/messages" : "inbound-http-json-vm/src/main/messages");
         m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));
         m.put("validation", layers.contains(Step.VALIDATION));
         m.put("openapi", layers.contains(Step.OPENAPI));

@@ -10,12 +10,19 @@ import jakarta.inject.Singleton;
 import java.util.List;
 
 /**
+{{#honoTemplates}}
  * Every component route, i.e. every {@code /uiroute/{name}} the browser can fetch and every template app/routes.ts
  * maps.
  * <p>
  * The source of truth for both sides: typescript-generator turns it into the {@code UiRouteName} union, and
  * app/routes.ts declares {@code satisfies Record<UiRouteName, RouteDefinition>}, so a missing or misspelled template
  * breaks {@code tsc --noEmit}; {@link UiRouteReceiver} fails the boot when a value has no {@link UiRouteSource}.
+{{/honoTemplates}}
+{{#jablona}}
+ * Every component route, i.e. every {@code /uiroute/{name}} the browser can fetch. Templates take the URL from
+ * here, {@code UiRouteName.KitchenOrders.url()}. {@link UiRouteReceiver} fails the boot when a value has no
+ * {@link UiRouteSource}, which brings its view model and its template.
+{{/jablona}}
  */
 public enum UiRouteName implements UiRoute {
     RestaurantPage,

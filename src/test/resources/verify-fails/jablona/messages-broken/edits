@@ -1,0 +1,9 @@
+@@ inbound-http-json-vm/src/main/resources/messages/de.json
+-	"app.language": "Sprache",
++	"app.langauge": "Sprache",
+@@ inbound-http-json-vm/src/main/resources/messages/de.json
+-	"common.error.forbidden": "Das dürfen Sie nicht.",
++	"common.error.forbidden": "Das dürfen Sie {nicht.",
+@@ inbound-http-json-vm/src/main/resources/messages/de.json
+-	"common.error.server": "Serverfehler. Bitte versuchen Sie es noch einmal.",
++	"common.error.server": "Serverfehler {$status}. Bitte versuchen Sie es noch einmal.",

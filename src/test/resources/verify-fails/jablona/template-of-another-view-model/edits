@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/OrderUiReceiver.java
+-			UiRouteName.KitchenOrders, new UiComponent<>(_ -> kitchen(), KitchenOrders::render));
++			UiRouteName.KitchenOrders, new UiComponent<>(_ -> kitchen(), KitchenPage::render));

@@ -11,7 +11,7 @@ import java.util.Properties;
 public final class ChoicesFile {
 
     public static final List<String> KEYS = List.of("scaffolder-version", "group-id", "artifact-id", "package",
-            "kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "validation", "openapi", "playwright");
+            "kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "jablona", "validation", "openapi", "playwright");
 
     /** Files written up to 0.18 have a {@code java} key, from when the Java version was a Choice. */
     private static final String JAVA = "java";
@@ -55,6 +55,7 @@ public final class ChoicesFile {
         c.htmxHono = bool(p, "htmx-hono", file);
         c.honoInFront = bool(p, "hono-in-front", file);
         c.honoBehind = bool(p, "hono-behind", file);
+        c.jablona = bool(p, "jablona", file);
         c.validation = bool(p, "validation", file);
         c.openapi = bool(p, "openapi", file);
         c.playwright = bool(p, "playwright", file);
@@ -65,6 +66,8 @@ public final class ChoicesFile {
         if (c.honoInFront == null && version != null) c.honoInFront = false;
         // A file the Scaffolder wrote before 1.16 has no hono-behind key: Hono behind did not exist then.
         if (c.honoBehind == null && version != null) c.honoBehind = false;
+        // A file the Scaffolder wrote before 1.17 has no jablona key: Jablona did not exist then.
+        if (c.jablona == null && version != null) c.jablona = false;
         // A file the Scaffolder wrote before 0.17 has no avro key: Avro did not exist then.
         if (c.avro == null && version != null) c.avro = false;
         return new Loaded(c, version);

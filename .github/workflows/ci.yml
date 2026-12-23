@@ -96,7 +96,8 @@ jobs:
           # One retry per state: a container that fails to start here would skip the whole matrix.
           for state in kafka+htmx-hono+validation+openapi+playwright \
               hono-in-front+playwright \
-              kafka+avro+validation; do
+              kafka+avro+validation \
+              kafka+jablona+validation; do
             bin/matrix "$state" || bin/matrix "$state"
           done
           # The Playwright steps install the generated project itself, which must not reach the other states.
@@ -166,6 +167,11 @@ jobs:
           - kafka+avro+validation
           - kafka+avro+openapi
           - kafka+avro+validation+openapi
+          - jablona.1of2
+          - jablona.2of2
+          - jablona+validation
+          - kafka+jablona
+          - kafka+jablona+validation
     name: matrix (${{ matrix.state }})
     steps:
       - uses: actions/checkout@v7

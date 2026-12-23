@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.acme</groupId>
+    <artifactId>shop</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>app-server</artifactId>
+  <packaging>jar</packaging>
+
+  <name>app-server</name>
+  <description>The runnable deployable: assembles the other modules plus the Quarkus configuration.</description>
+
+  <dependencies>
+    <!-- The hexagon and every adapter module; app-server only assembles them -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>core</artifactId>
+    </dependency>
+    <!-- the global mappers answer problem details -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>inbound-http-jsonapi</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-arc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-junit</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Waits for what happens later: a reservation decided after its delay, an order back from Kafka -->
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit-junit5</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>inbound-http-json-vm</artifactId>
+    </dependency>
+    <!-- Live reload of the .jablona templates in dev mode -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>jablona-quarkus</artifactId>
+    </dependency>
+    <!-- Build order only: ui-browser builds the assets this module packages (see resources) -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>ui-browser</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- META-INF/resources/assets/<version>/: htmx, Bulma and the browser bundle, served by Quarkus; their version is in htmlrender/ -->
+      <resource>
+        <directory>${project.basedir}/../ui-browser/dist/web</directory>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>${quarkus.platform.group-id}</groupId>
+        <artifactId>quarkus-maven-plugin</artifactId>
+        <extensions>true</extensions>
+        <executions>
+          <execution>
+            <goals>
+              <goal>build</goal>
+              <goal>generate-code</goal>
+              <goal>generate-code-tests</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- tta-validation-processor generates ParsedXxx and XxxConstraints for each @DomainValue record. Here, because
+           quarkus:dev runs in this module and applies its processor paths to every module it compiles (quarkus#10833);
+           core names it for the Maven build. Never a dependency: JDK 23+ runs no processor found on the class path. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>io.github.svene</groupId>
+              <artifactId>tta-validation-processor</artifactId>
+              <version>${tta-libs.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
