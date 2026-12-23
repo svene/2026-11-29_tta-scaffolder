@@ -74,7 +74,13 @@ class {{honoConventionsTest}} {
 	private static final Path PAGE_TABLE = HTMLRENDER.resolve("app/pages.ts");
 	private static final Path SPEC = MODULE.resolve("src/main/openapi/inbound-http-json-vm.yaml");
 	private static final Pattern SPEC_ROUTE = Pattern.compile("(?m)^  /uiroute/(\\w+):");
+{{#honoInFront}}
 	private static final Pattern PAGE_KEY = Pattern.compile("(?m)^\\s*\"(/[^\"]*)\"\\s*:\\s*\\{");
+{{/honoInFront}}
+{{#honoBehind}}
+	/** An entry of the Page table: the page's name and its Page URL. */
+	private static final Pattern PAGE = Pattern.compile("(?m)^\\s*(\\w+)\\s*:\\s*\\{\\s*path\\s*:\\s*\"(/[^\"]*)\"");
+{{/honoBehind}}
 {{/openapi}}
 
 	/** An attribute value in a template: {@code ${...}} expressions (which may hold quotes) and plain text. */
@@ -170,10 +176,18 @@ class {{honoConventionsTest}} {
 	/** Checks the Page table against the Java UiPage enum: without it a missing page shows only at runtime. */
 {{/openapi}}
 {{#openapi}}
+{{#honoInFront}}
 	/**
 	 * Checks the Page table against the spec: without it a page naming an unknown route, or an Action redirecting to a
 	 * Page URL that has no page, shows only at runtime.
 	 */
+{{/honoInFront}}
+{{#honoBehind}}
+	/**
+	 * Checks the Page table against the spec: without it a page without its entry, or an Action redirecting to a Page URL
+	 * that has no page, shows only at runtime.
+	 */
+{{/honoBehind}}
 {{/openapi}}
 	@Test
 {{^openapi}}
@@ -186,11 +200,21 @@ class {{honoConventionsTest}} {
 {{/openapi}}
 {{#openapi}}
 	void pages_are_checked_against_the_spec() {
+{{#honoInFront}}
 		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*string\\s*,\\s*PageEntry\\s*>\\s*&\\s*Record<\\s*RedirectTarget\\s*,\\s*PageEntry\\s*>")
 				.matcher(withoutComments(read(PAGE_TABLE))).find(),
 			ROOT.relativize(PAGE_TABLE) + " lost `satisfies Record<string, PageEntry> & Record<RedirectTarget, PageEntry>`"
 				+ " after the Page table; restore it, so a route renamed in the spec or a missing redirect target breaks"
 				+ " the type check");
+{{/honoInFront}}
+{{#honoBehind}}
+		assertTrue(Pattern.compile("\\bsatisfies\\s+\\{\\s*\\[\\s*N\\s+in\\s+PageName\\s*\\]\\s*:\\s*PageEntry<\\s*N\\s*>\\s*;?\\s*\\}\\s*&"
+				+ "\\s*Record<\\s*Exclude<\\s*RedirectTarget\\s*,\\s*PagePath\\s*>\\s*,\\s*never\\s*>")
+				.matcher(withoutComments(read(PAGE_TABLE))).find(),
+			ROOT.relativize(PAGE_TABLE) + " lost `satisfies {[N in PageName]: PageEntry<N>} & Record<Exclude<RedirectTarget,"
+				+ " PagePath>, never>` after the Page table; restore it, so a page renamed in the spec or a missing redirect"
+				+ " target breaks the type check");
+{{/honoBehind}}
 {{/openapi}}
 	}
 
@@ -238,7 +262,15 @@ class {{honoConventionsTest}} {
 		}
 {{/openapi}}
 {{#openapi}}
+{{#honoInFront}}
 		PAGE_KEY.matcher(read(PAGE_TABLE)).results().forEach(page -> names.add(page.group(1)));
+{{/honoInFront}}
+{{#honoBehind}}
+		PAGE.matcher(read(PAGE_TABLE)).results().forEach(page -> {
+			names.add(page.group(1));
+			names.add(page.group(2));
+		});
+{{/honoBehind}}
 		SPEC_ROUTE.matcher(read(SPEC)).results().forEach(route -> {
 			names.add(route.group(1));
 			names.add("/uiroute/" + route.group(1));

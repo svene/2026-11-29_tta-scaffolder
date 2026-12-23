@@ -1,0 +1,3 @@
+# UiPageUrls lacks a page of the spec: Quarkus would never have it rendered.
+PageUrlsTest\.theListHasTheSpecsPages
+UiPageUrls against the pages of the spec

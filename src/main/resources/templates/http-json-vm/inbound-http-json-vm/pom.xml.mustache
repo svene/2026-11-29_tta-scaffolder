@@ -22,7 +22,7 @@
   <description>Inbound adapter: {route, vm} JSON envelopes and the Page table, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
 {{/openapi}}
 {{#openapi}}
-  <description>Inbound adapter: {route, vm} JSON envelopes, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
+  <description>Inbound adapter: {route, vm} JSON envelopes{{#honoBehind}}, also one per Page URL{{/honoBehind}}, which the {{honoServer}} (ui-hono) renders with the Hono templates kept here.</description>
 {{/openapi}}
 {{/uiHono}}
 
@@ -97,7 +97,7 @@
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
 {{/openapi}}
 {{#openapi}}
-    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest reads the spec. Receivers (*ActionReceivers included) are
+    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest{{#honoBehind}} and PageUrlsTest{{/honoBehind}} read{{^honoBehind}}s{{/honoBehind}} the spec. Receivers (*ActionReceivers included) are
          tested by @QuarkusTests in app-server. -->
     <dependency>
       <groupId>io.swagger.parser.v3</groupId>
@@ -281,6 +281,11 @@
           <generateApiDocumentation>false</generateApiDocumentation>
           <!-- One entry per Envelope; the view models are nested in them -->
           <schemaMappings>
+{{#honoBehind}}
+            RestaurantUiPage={{package}}.feature.reservation.RestaurantUiPage,
+            TablesUiPage={{package}}.feature.reservation.TablesUiPage,
+            KitchenUiPage={{package}}.feature.order.KitchenUiPage,
+{{/honoBehind}}
             RestaurantPageEnvelope={{package}}.feature.reservation.RestaurantPageEnvelope,
             ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
             PendingBookingsEnvelope={{package}}.feature.reservation.PendingBookingsEnvelope,

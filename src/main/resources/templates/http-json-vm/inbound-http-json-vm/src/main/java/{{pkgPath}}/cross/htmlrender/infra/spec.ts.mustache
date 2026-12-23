@@ -54,6 +54,19 @@ export type PagePath = { [P in keyof paths]:
   paths[P]["get"] extends { responses: { 200: { content: { "text/html": unknown } } } } ? P : never }[keyof paths];
 
 {{/htmxHono}}
+{{#honoBehind}}
+/** The pages, from the `page` consts of the page envelopes: a page's name, and the path whose GET answers it. */
+type PageAt<P extends keyof paths> =
+  paths[P]["get"] extends { responses: { 200: { content: { "application/json": { page: infer N extends string } } } } } ? N : never;
+export type PageName = { [P in keyof paths]: PageAt<P> }[keyof paths];
+type PathOfPage<N extends PageName> =
+  { [P in keyof paths]: [PageAt<P>] extends [never] ? never : PageAt<P> extends N ? P : never }[keyof paths];
+export type PagePath = PathOfPage<PageName>;
+
+/** One page: its Page URL, the spec's, and its title, a Message code of en.json; a misspelt one fails the type check. */
+export type PageEntry<N extends PageName = PageName> = { path: PathOfPage<N>; title: PlainCode };
+{{/honoBehind}}
+{{^honoBehind}}
 /** One Component route of a page; its query is required when the route has a required parameter. */
 export type PageRoute = { [R in UiRouteName]:
   [QueryOf<R>] extends [undefined] ? { name: R } :
@@ -61,6 +74,7 @@ export type PageRoute = { [R in UiRouteName]:
   { name: R; query: NonNullable<QueryOf<R>> } }[UiRouteName];
 /** One page; its title is a Message code of en.json, so a misspelt one fails the type check. */
 export type PageEntry = { title: PlainCode; routes: PageRoute[] };
+{{/honoBehind}}
 {{#htmxHono}}
 
 /** The URL of a page's Component route; PageRoute has checked its query against the spec. */

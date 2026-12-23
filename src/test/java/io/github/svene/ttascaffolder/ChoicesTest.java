@@ -86,9 +86,9 @@ class ChoicesTest {
     }
 
     @Test
-    void hono_behind_excludes_the_other_html_uis_and_for_now_openapi_and_playwright() {
+    void hono_behind_excludes_the_other_html_uis_and_for_now_playwright() {
         for (Consumer<Choices.Partial> other : List.<Consumer<Choices.Partial>>of(p -> p.htmxHono = true, p -> p.honoInFront = true,
-                p -> p.openapi = true, p -> p.playwright = true)) {
+                p -> p.playwright = true)) {
             Choices.Partial p = States.shop(false, false, false, false, true, false, false, false).toPartial();
             assertThat(p.problems()).isEmpty();
             other.accept(p);
@@ -99,8 +99,8 @@ class ChoicesTest {
         p.htmxHono = false;
         p.honoInFront = false;
         p.honoBehind = true;
-        assertThat(p.missingFlags()).doesNotContain("--openapi | --no-openapi", "--playwright | --no-playwright");
-        assertThat(Choices.command("/d", p)).endsWith("--no-htmx-hono --no-hono-in-front --hono-behind --[no-]validation");
+        assertThat(p.missingFlags()).contains("--openapi | --no-openapi").doesNotContain("--playwright | --no-playwright");
+        assertThat(Choices.command("/d", p)).endsWith("--no-htmx-hono --no-hono-in-front --hono-behind --[no-]validation --[no-]openapi");
     }
 
     @Test
@@ -176,9 +176,9 @@ class ChoicesTest {
     }
 
     @Test
-    void there_are_49_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(49);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(49);
+    void there_are_53_states_with_distinct_names() {
+        assertThat(States.all()).hasSize(53);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(53);
         assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation", "kafka+avro+openapi", "kafka+avro+validation+openapi");
     }
 }

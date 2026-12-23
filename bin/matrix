@@ -58,7 +58,7 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     ls "$root/src/test/resources/verify-fails"
     echo kafka+htmx-hono+validation+openapi+playwright
     echo kafka+hono-in-front+validation+openapi+playwright
-    echo kafka+hono-behind+validation
+    echo kafka+hono-behind+validation+openapi
   } | sort -u)
 fi
 # split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.

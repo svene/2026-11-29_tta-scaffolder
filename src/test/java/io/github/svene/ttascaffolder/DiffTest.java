@@ -93,7 +93,7 @@ class DiffTest {
         assertThat(new TestEnv(tmp.resolve("a")).run("diff")).isEqualTo(2);
         for (String[] args : List.of(new String[]{"diff", "--add", "postgres"}, new String[]{"diff", "--add", "kafka"},
                 new String[]{"diff", "--add", "playwright"}, new String[]{"diff", "--add", "htmx-hono,hono-in-front"},
-                new String[]{"diff", "--add", "hono-in-front,hono-behind"}, new String[]{"diff", "--add", "hono-behind,openapi"})) {
+                new String[]{"diff", "--add", "hono-in-front,hono-behind"}, new String[]{"diff", "--add", "hono-behind,playwright"})) {
             TestEnv e = new TestEnv(tmp.resolve("e" + args[2]));
             copyGolden("kafka", e.cwd);
             assertThat(e.run(args)).as(String.join(" ", args)).isEqualTo(2);

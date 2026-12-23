@@ -10,4 +10,4 @@ export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/ma
 export type {PlainCode} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/translator";
 export {render} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/render";
 export {withText} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/problem-text";
-export type {PageEntry, PageRoute} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/spec";
+export type {PageEntry} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/spec";

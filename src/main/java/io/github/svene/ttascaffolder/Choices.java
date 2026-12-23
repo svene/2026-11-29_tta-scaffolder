@@ -16,8 +16,8 @@ public record Choices(String groupId, String artifactId, String pkg,
 
     /** The HTML UIs exclude each other. */
     static final String ONE_HTML_UI = "htmx-hono, hono-in-front and hono-behind are HTML UIs that exclude each other";
-    /** Hono behind is being added in steps (issue #98): not yet with these two. */
-    static final String HONO_BEHIND_NOT_YET = "hono-behind does not work with openapi or playwright yet";
+    /** Hono behind is being added in steps (issue #98): not yet with Playwright. */
+    static final String HONO_BEHIND_NOT_YET = "hono-behind does not work with playwright yet";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -25,7 +25,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
         if (htmlUis(htmxHono, honoInFront, honoBehind) > 1) throw new IllegalArgumentException(ONE_HTML_UI);
-        if (honoBehind && (openapi || playwright)) throw new IllegalArgumentException(HONO_BEHIND_NOT_YET);
+        if (honoBehind && playwright) throw new IllegalArgumentException(HONO_BEHIND_NOT_YET);
         if (playwright && !htmxHono && !honoInFront) throw new IllegalArgumentException("playwright needs htmx-hono or hono-in-front");
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
     }
@@ -106,11 +106,6 @@ public record Choices(String groupId, String artifactId, String pkg,
             return honoInFrontNeeded() && !Boolean.TRUE.equals(honoInFront);
         }
 
-        /** OpenAPI does not work with Hono behind yet: then it is simply off. */
-        boolean openapiNeeded() {
-            return !Boolean.TRUE.equals(honoBehind);
-        }
-
         /**
          * Playwright tests an HTML UI: only a question unless htmx + Hono and Hono in front got a no; otherwise it is
          * simply off. It does not work with Hono behind yet.
@@ -133,8 +128,6 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (Boolean.TRUE.equals(honoBehind)) uis.add("--hono-behind");
             if (uis.size() > 1)
                 l.add(String.join(" and ", uis) + " are HTML UIs that exclude each other; choose one, and pass --no-... for the others");
-            if (Boolean.TRUE.equals(honoBehind) && Boolean.TRUE.equals(openapi))
-                l.add("--hono-behind does not work with --openapi yet; pass --no-openapi");
             if (Boolean.TRUE.equals(honoBehind) && Boolean.TRUE.equals(playwright))
                 l.add("--hono-behind does not work with --playwright yet; pass --no-playwright");
             if (Boolean.TRUE.equals(playwright) && !Boolean.TRUE.equals(honoBehind) && Boolean.FALSE.equals(htmxHono) && Boolean.FALSE.equals(honoInFront))
@@ -158,14 +151,14 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (honoInFront == null && honoInFrontNeeded()) l.add("--hono-in-front | --no-hono-in-front");
             if (honoBehind == null && honoBehindNeeded()) l.add("--hono-behind | --no-hono-behind");
             if (validation == null) l.add("--validation | --no-validation");
-            if (openapi == null && openapiNeeded()) l.add("--openapi | --no-openapi");
+            if (openapi == null) l.add("--openapi | --no-openapi");
             if (playwright == null && playwrightNeeded()) l.add("--playwright | --no-playwright");
             return l;
         }
 
         public Choices complete() {
             return new Choices(groupId, artifactId, pkg, kafka, avro != null ? avro : false, htmxHono,
-                    honoInFront != null ? honoInFront : false, honoBehind != null ? honoBehind : false, validation, openapi != null ? openapi : false, playwright != null ? playwright : false);
+                    honoInFront != null ? honoInFront : false, honoBehind != null ? honoBehind : false, validation, openapi, playwright != null ? playwright : false);
         }
     }
 
@@ -184,7 +177,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         if (c.honoInFrontNeeded()) flag(sb, "hono-in-front", c.honoInFront);
         if (c.honoBehindNeeded()) flag(sb, "hono-behind", c.honoBehind);
         flag(sb, "validation", c.validation);
-        if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
+        flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
         return sb.toString();
     }

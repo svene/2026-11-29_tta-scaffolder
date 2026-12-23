@@ -48,13 +48,12 @@ class MainTest {
         assertThat(env.run("--no-htmx-hono", "--no-hono-in-front", "--playwright")).isEqualTo(2);
         assertThat(env.run("--htmx-hono", "--hono-in-front")).isEqualTo(2);
         assertThat(env.run("--hono-in-front", "--hono-behind")).isEqualTo(2);
-        assertThat(env.run("--hono-behind", "--openapi")).isEqualTo(2);
         assertThat(env.run("--hono-behind", "--playwright")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
         assertThat(env.err()).contains("tta: --playwright needs --htmx-hono or --hono-in-front",
                 "tta: --htmx-hono and --hono-in-front are HTML UIs that exclude each other",
                 "tta: --hono-in-front and --hono-behind are HTML UIs that exclude each other",
-                "tta: --hono-behind does not work with --openapi yet", "tta: --hono-behind does not work with --playwright yet",
+                "tta: --hono-behind does not work with --playwright yet",
                 "tta: --group-id");
     }
 

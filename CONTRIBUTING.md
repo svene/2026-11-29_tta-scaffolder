@@ -48,7 +48,7 @@ fail the build, so it cannot check that.
 
 ```sh
 bin/matrix                          # the default set
-bin/matrix --all                    # all 49 states, whole
+bin/matrix --all                    # all 53 states, whole
 bin/matrix kafka+validation triptych
 MATRIX_WORK=/tmp/m bin/matrix bare  # keep the generated projects in /tmp/m
 bin/matrix -j 3                     # three states at a time
@@ -72,14 +72,14 @@ which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright`,
-`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation`: 21 states that
-take about 60% of the time of all 49, and every planted case runs. A new planted case for another state adds that state to it.
+`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi`: 22 states that
+take about 60% of the time of all 53, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
-every PR and on `main`: 43 jobs, on JDK 25. Two things make it fewer than 49:
+every PR and on `main`: 47 jobs, on JDK 25. Two things make it fewer than 53:
 
 - A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
   Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.
