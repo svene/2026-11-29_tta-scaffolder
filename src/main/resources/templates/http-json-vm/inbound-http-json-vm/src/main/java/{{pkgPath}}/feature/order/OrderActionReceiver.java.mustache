@@ -47,10 +47,10 @@ import java.util.Map;
 {{#htmxHono}}
  * inbound-http-json-vm.yaml.
 {{/htmxHono}}
-{{#uiHono}}
+{{#serverHtml}}
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
- * allows them (ui-hono's error-rules).
-{{/uiHono}}
+ * allows them ({{browserModule}}'s error-rules).
+{{/serverHtml}}
 {{/openapi}}
  */
 @RunOnVirtualThread

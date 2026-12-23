@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.acme</groupId>
+    <artifactId>shop</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>inbound-http-jsonapi</artifactId>
+  <packaging>jar</packaging>
+
+  <name>inbound-http-jsonapi</name>
+  <description>Inbound adapter: JSON over HTTP for machine clients (scripts, tests, other frontends).</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-jsonapi.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
+             its Contracts are generated into its own feature slice. -->
+        <configuration>
+          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-jsonapi.yaml</inputSpec>
+          <generatorName>jaxrs-spec</generatorName>
+          <library>quarkus</library>
+          <apiNameSuffix>Contract</apiNameSuffix>
+          <generateModels>false</generateModels>
+          <generateSupportingFiles>false</generateSupportingFiles>
+          <generateApiTests>false</generateApiTests>
+          <generateApiDocumentation>false</generateApiDocumentation>
+          <schemaMappings>
+            ReservationRequest=org.acme.shop.feature.reservation.ReservationRequest,
+            BookingJson=org.acme.shop.feature.reservation.BookingJson,
+            TableJson=org.acme.shop.cross.table.TableJson,
+            OrderRequest=org.acme.shop.feature.order.OrderRequest,
+            PlacedOrderJson=org.acme.shop.feature.order.PlacedOrderJson,
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
+          </schemaMappings>
+          <!-- Scalars in a request body are text, so a wrong type reaches validation as a violation. A path parameter
+               with a format keeps its type (int32 here; int64 is Long anyway): RESTEasy answers 404 for a non-number. -->
+          <typeMappings>integer=String,number=String,boolean=String,integer+typed=Integer,integer+int32=Integer</typeMappings>
+          <configOptions>
+            <interfaceOnly>true</interfaceOnly>
+            <returnResponse>true</returnResponse>
+            <useTags>true</useTags>
+            <useJakartaEe>true</useJakartaEe>
+            <useBeanValidation>false</useBeanValidation>
+            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+            <sourceFolder>src/gen/java</sourceFolder>
+          </configOptions>
+        </configuration>
+        <executions>
+          <execution>
+            <id>contracts-reservation</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Reservation</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Order</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.order</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-table</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Table</apisToGenerate>
+              <apiPackage>org.acme.shop.cross.table</apiPackage>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

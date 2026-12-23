@@ -48,9 +48,9 @@ public class OrderUiReceiver implements UiRouteSource {
 {{#openapi}}
 /**
  * The order slice's Component routes: each answers its route's Envelope, the view model its template renders.
-{{#honoBehind}}
+{{#quarkusPages}}
  * Its Page URL answers a page envelope, the Envelopes of the page's Component routes.
-{{/honoBehind}}
+{{/quarkusPages}}
  * Read only. TableOrders, OrderForm and TableOrderList name their table with the query parameter {@code id}; an
  * unknown table is a 404. Paths, verbs, parameters and media types come from OrderUiContract, generated from
  * inbound-http-json-vm.yaml.
@@ -123,13 +123,13 @@ public class OrderUiReceiver implements OrderUiContract {
 	public Response kitchenOrders() {
 		return Response.ok(new KitchenOrdersEnvelope(kitchen())).build();
 	}
-{{#honoBehind}}
+{{#quarkusPages}}
 
 	@Override
 	public Response kitchenUiPage() {
 		return Response.ok(new KitchenUiPage(new KitchenPageEnvelope(new KitchenPageVM(kitchen())))).build();
 	}
-{{/honoBehind}}
+{{/quarkusPages}}
 
 	/** The number of an existing table; anything else is a 404. */
 	private int table(Integer number) {

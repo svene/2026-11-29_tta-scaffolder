@@ -48,9 +48,9 @@ public class ReservationUiReceiver implements UiRouteSource {
 
 /**
  * The reservation slice's Component routes: each answers its route's Envelope, the view model its template renders.
-{{#honoBehind}}
+{{#quarkusPages}}
  * Its Page URLs answer a page envelope, the Envelopes of the page's Component routes.
-{{/honoBehind}}
+{{/quarkusPages}}
  * Read only. PendingBooking names its request with the query parameter {@code id}; an unknown id is a 404. Paths,
  * verbs, parameters and media types come from ReservationUiContract, generated from inbound-http-json-vm.yaml.
  */
@@ -132,7 +132,7 @@ public class ReservationUiReceiver implements ReservationUiContract {
 	public Response tablesPage() {
 		return Response.ok(new TablesPageEnvelope(tables())).build();
 	}
-{{#honoBehind}}
+{{#quarkusPages}}
 
 	@Override
 	public Response restaurantUiPage() {
@@ -143,7 +143,7 @@ public class ReservationUiReceiver implements ReservationUiContract {
 	public Response tablesUiPage() {
 		return Response.ok(new TablesUiPage(new TablesPageEnvelope(tables()))).build();
 	}
-{{/honoBehind}}
+{{/quarkusPages}}
 {{/openapi}}
 
 	private RestaurantPageVM restaurant() {

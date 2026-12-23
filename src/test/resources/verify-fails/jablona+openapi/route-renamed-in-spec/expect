@@ -1,0 +1,3 @@
+# a route is renamed in the spec: the URL the templates take from UiRouteName would be a 404
+UiRouteNameTest\.theNamesAreTheSpecsRoutes
+OrdersOfTheKitchen

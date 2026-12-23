@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/OrderForm.jablona
+-					<input id="order-quantity-${vm.table()}" class="input" name="quantity" ${attrs(vm.constraints().get("quantity"))}>
++					<input id="order-quantity-${vm.table()}" class="input" name="number" ${attrs(vm.constraints().get("quantity"))}>

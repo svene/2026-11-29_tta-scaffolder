@@ -1,0 +1,3 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/KitchenOrdersEnvelope.java
+-		return KitchenOrders.render(vm);
++		return KitchenPage.render(vm);

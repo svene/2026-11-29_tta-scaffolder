@@ -173,6 +173,11 @@ jobs:
           - jablona+validation+playwright
           - kafka+jablona+playwright
           - kafka+jablona+validation+playwright
+          - jablona+openapi
+          - jablona+openapi+playwright
+          - jablona+validation+openapi+playwright
+          - kafka+jablona+openapi+playwright
+          - kafka+jablona+validation+openapi+playwright
     name: matrix (${{ matrix.state }})
     steps:
       - uses: actions/checkout@v7

@@ -1,0 +1,3 @@
+# a Page title is a method of the generated Msg: a misspelt one does not compile
+UiPage\.java.*(invalid method reference|cannot find symbol)
+orderKitchenTitel

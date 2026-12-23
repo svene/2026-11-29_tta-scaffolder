@@ -13,7 +13,7 @@
 # plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
-#   bin/matrix --all              all 69 states, whole
+#   bin/matrix --all              all 77 states, whole
 #   bin/matrix kafka+validation   one or more named states
 #   bin/matrix -j 3               three states at a time
 #   bin/matrix htmx-hono.1of3     one part of a state: <state>.<N>of<M>
@@ -28,7 +28,7 @@
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT,
 # E2E_RENDER_PORT) and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
-# CI runs the four states with the most cases in parts (all 69 states are CI's, minus the
+# CI runs the four states with the most cases in parts (all 77 states are CI's, minus the
 # ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
 # generates the project and runs the clean steps like the whole state, then only its share
 # of the planted cases: with the cases in glob order and i counting from 0, those where
@@ -59,7 +59,7 @@ elif [[ ${#states[@]} -eq 0 ]]; then
     echo kafka+htmx-hono+validation+openapi+playwright
     echo kafka+hono-in-front+validation+openapi+playwright
     echo kafka+hono-behind+validation+openapi+playwright
-    echo kafka+jablona+validation+playwright
+    echo kafka+jablona+validation+openapi+playwright
   } | sort -u)
 fi
 # split_part <name>: sets base, part_n and part_m (both 0 without a part); fails for a malformed part.

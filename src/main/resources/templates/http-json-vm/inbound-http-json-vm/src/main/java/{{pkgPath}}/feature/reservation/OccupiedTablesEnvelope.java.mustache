@@ -1,17 +1,35 @@
 {{#openapi}}
 package {{package}}.feature.reservation;
 
+{{#jablona}}
+import io.github.svene.jablona.Html;
+{{/jablona}}
 import io.quarkus.runtime.annotations.RegisterForReflection;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiEnvelope;
+{{/jablona}}
 
 /**
  * The answer of the OccupiedTables route: {@code {"route":"OccupiedTables","vm":{…}}}. Its schema in
+{{^jablona}}
  * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}; the browser picks the template by it.
+{{/jablona}}
+{{#jablona}}
+ * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}. {@link #render()} names the route's template.
+{{/jablona}}
  */
 @RegisterForReflection
-public record OccupiedTablesEnvelope(String route, OccupiedTablesVM vm) {
+public record OccupiedTablesEnvelope(String route, OccupiedTablesVM vm) {{#jablona}}implements UiEnvelope {{/jablona}}{
 
 	public OccupiedTablesEnvelope(OccupiedTablesVM vm) {
 		this("OccupiedTables", vm);
 	}
+{{#jablona}}
+
+	@Override
+	public Html render() {
+		return OccupiedTables.render(vm);
+	}
+{{/jablona}}
 }
 {{/openapi}}

@@ -1,3 +1,4 @@
+{{^openapi}}
 package {{package}}.cross.htmlrender.infra;
 
 import io.github.svene.jablona.Html;
@@ -18,3 +19,4 @@ public record UiComponent<VM>(Function<MultivaluedMap<String, String>, VM> viewM
 		return template.apply((VM) vm);
 	}
 }
+{{/openapi}}

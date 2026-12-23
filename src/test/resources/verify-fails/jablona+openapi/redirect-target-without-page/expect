@@ -1,0 +1,3 @@
+# an Action redirects (HX-Redirect enum) to a Page URL that UiPage has no page for
+UiPageTest\.everyRedirectNamesAPage
+/reservations/thanks

@@ -5,7 +5,7 @@ info:
   version: 1.0.0
   description: |
     The view-model routes of {{artifactId}}, for its htmx UI: each Component route answers its Envelope `{route, vm}`, which a
-    template in the browser renders; each Action takes a form and answers `204` with the event the components
+    template {{^jablona}}in the browser {{/jablona}}renders; each Action takes a form and answers `204` with the event the components
     re-fetch on, or problem details.
 {{#htmxHono}}
 
@@ -18,14 +18,14 @@ info:
     answer but loads itself again. The header is alike for every operation, so it is not repeated per operation.
 {{/htmxHono}}
 
-{{#honoBehind}}
+{{#quarkusPages}}
     Each Page URL answers its page envelope `{page, parts}`: the Envelopes of the page's Component routes, in order.
     `HX-Redirect` names a Page URL, never a Component route.
 
     This document describes the JSON only. A `GET` of a Page URL or a Component route with `Accept: text/html` gets the
-    same answer as HTML, made by the Render server, and `/` redirects to the default page.
+    same answer as HTML, made by {{#honoBehind}}the Render server{{/honoBehind}}{{#jablona}}Quarkus itself{{/jablona}}, and `/` redirects to the default page.
 
-{{/honoBehind}}
+{{/quarkusPages}}
     Every operation can also answer `404` (an unknown route or path), `405` (wrong method), `406` (an `Accept` the
     operation cannot produce), `415` (a `Content-Type` it cannot read) and `500`. These come from global mappers, alike
     for every path, so they are not repeated per operation. Their body is problem details (`ProblemDetail`) with
@@ -36,11 +36,11 @@ tags:
     description: The Page URLs, which a user opens, bookmarks and reloads. Each has its entry in app/pages.ts.
 {{/htmxHono}}
   - name: ReservationUi
-    description: The reservation slice's Component routes{{#honoBehind}} and Page URLs{{/honoBehind}}.
+    description: The reservation slice's Component routes{{#quarkusPages}} and Page URLs{{/quarkusPages}}.
   - name: ReservationAction
     description: The reservation slice's Actions.
   - name: OrderUi
-    description: The order slice's Component routes{{#honoBehind}} and Page URL{{/honoBehind}}.
+    description: The order slice's Component routes{{#quarkusPages}} and Page URL{{/quarkusPages}}.
   - name: OrderAction
     description: The order slice's Actions.
 paths:
@@ -91,7 +91,7 @@ paths:
             text/html:
               schema: {type: string}
 {{/htmxHono}}
-{{#honoBehind}}
+{{#quarkusPages}}
   /restaurant:
     get:
       tags: [ReservationUi]
@@ -125,7 +125,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/KitchenUiPage'}
-{{/honoBehind}}
+{{/quarkusPages}}
   /uiroute/RestaurantPage:
     get:
       tags: [ReservationUi]
@@ -397,7 +397,7 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/TableNotOccupiedProblem'}
   schemas:
-{{#honoBehind}}
+{{#quarkusPages}}
     RestaurantUiPage:
       type: object
       required: [page, parts]
@@ -431,7 +431,7 @@ components:
             - $ref: '#/components/schemas/KitchenPageEnvelope'
           items: false
           minItems: 1
-{{/honoBehind}}
+{{/quarkusPages}}
     RestaurantPageEnvelope:
       type: object
       required: [route, vm]

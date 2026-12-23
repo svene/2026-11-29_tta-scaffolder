@@ -1,17 +1,35 @@
 {{#openapi}}
 package {{package}}.feature.order;
 
+{{#jablona}}
+import io.github.svene.jablona.Html;
+{{/jablona}}
 import io.quarkus.runtime.annotations.RegisterForReflection;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiEnvelope;
+{{/jablona}}
 
 /**
  * The answer of the TableOrders route: {@code {"route":"TableOrders","vm":{…}}}. Its schema in
+{{^jablona}}
  * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}; the browser picks the template by it.
+{{/jablona}}
+{{#jablona}}
+ * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}. {@link #render()} names the route's template.
+{{/jablona}}
  */
 @RegisterForReflection
-public record TableOrdersEnvelope(String route, TableOrdersVM vm) {
+public record TableOrdersEnvelope(String route, TableOrdersVM vm) {{#jablona}}implements UiEnvelope {{/jablona}}{
 
 	public TableOrdersEnvelope(TableOrdersVM vm) {
 		this("TableOrders", vm);
 	}
+{{#jablona}}
+
+	@Override
+	public Html render() {
+		return TableOrders.render(vm);
+	}
+{{/jablona}}
 }
 {{/openapi}}

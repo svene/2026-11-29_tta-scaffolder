@@ -19,7 +19,7 @@ const tables = "/tables"; // UiPage.Tables
 const kitchen = "/kitchen"; // UiPage.Kitchen
 {{/openapi}}
 {{#openapi}}
-const restaurant = restaurantURL; // a key of the Page table (app/pages.ts), the default page
+const restaurant = restaurantURL; // a key of the Page table ({{^jablona}}app/pages.ts{{/jablona}}{{#jablona}}UiPage{{/jablona}}), the default page
 const tables = "/tables"; // a key of the Page table
 const kitchen = "/kitchen"; // a key of the Page table
 {{/openapi}}

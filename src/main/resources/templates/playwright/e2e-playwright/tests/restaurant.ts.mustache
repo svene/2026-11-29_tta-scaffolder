@@ -8,7 +8,7 @@ import {expect, Locator, Page} from "@playwright/test";
 /** The Page URL of UiPage.Restaurant, the default page. */
 {{/openapi}}
 {{#openapi}}
-/** A key of the Page table (app/pages.ts): the default page. */
+/** A key of the Page table ({{^jablona}}app/pages.ts{{/jablona}}{{#jablona}}UiPage{{/jablona}}): the default page. */
 {{/openapi}}
 export const restaurantURL = "/restaurant";
 

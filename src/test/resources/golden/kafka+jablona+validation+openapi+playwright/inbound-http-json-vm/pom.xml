@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.acme</groupId>
+    <artifactId>shop</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>inbound-http-json-vm</artifactId>
+  <packaging>jar</packaging>
+
+  <name>inbound-http-json-vm</name>
+  <description>Inbound adapter: the Component routes, Actions and pages of the UI. The Receivers answer {route, vm} JSON envelopes; for a browser the Jablona templates kept here make HTML of them.</description>
+
+  <properties>
+    <!-- The spec (src/main/openapi) is the source of truth for the routes, pages, view models, event names and Action
+         URLs: the Contracts are generated from it, and tests compare the records and enums with it. -->
+    <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-http</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest-jackson</artifactId>
+    </dependency>
+    <!-- The HTML templates (*.jablona), and their texts at run time -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>jablona</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>tta-i18n-runtime</artifactId>
+    </dependency>
+    <!-- UiEventsSSE (/ui-events) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-reactive-routes</artifactId>
+    </dependency>
+    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest, UiPageTest and UiRouteNameTest read the spec. Receivers (*ActionReceivers included) are
+         tested by @QuarkusTests in app-server. -->
+    <dependency>
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-json-vm.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+      <!-- validation-messages/<tag>.json, from generate-validation-messages -->
+      <resource>
+        <directory>${project.build.directory}/generated-resources</directory>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
+             its Contracts are generated into its own feature slice: <X>UiContract (the Component routes) and
+             <X>ActionContract (the Actions), one per tag. -->
+        <configuration>
+          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
+          <generatorName>jaxrs-spec</generatorName>
+          <library>quarkus</library>
+          <apiNameSuffix>Contract</apiNameSuffix>
+          <generateModels>false</generateModels>
+          <generateSupportingFiles>false</generateSupportingFiles>
+          <generateApiTests>false</generateApiTests>
+          <generateApiDocumentation>false</generateApiDocumentation>
+          <!-- One entry per Envelope; the view models are nested in them -->
+          <schemaMappings>
+            RestaurantUiPage=org.acme.shop.feature.reservation.RestaurantUiPage,
+            TablesUiPage=org.acme.shop.feature.reservation.TablesUiPage,
+            KitchenUiPage=org.acme.shop.feature.order.KitchenUiPage,
+            RestaurantPageEnvelope=org.acme.shop.feature.reservation.RestaurantPageEnvelope,
+            ReservationFormEnvelope=org.acme.shop.feature.reservation.ReservationFormEnvelope,
+            PendingBookingsEnvelope=org.acme.shop.feature.reservation.PendingBookingsEnvelope,
+            PendingBookingEnvelope=org.acme.shop.feature.reservation.PendingBookingEnvelope,
+            OccupiedTablesEnvelope=org.acme.shop.feature.reservation.OccupiedTablesEnvelope,
+            TablesPageEnvelope=org.acme.shop.feature.reservation.TablesPageEnvelope,
+            TableOrdersEnvelope=org.acme.shop.feature.order.TableOrdersEnvelope,
+            OrderFormEnvelope=org.acme.shop.feature.order.OrderFormEnvelope,
+            TableOrderListEnvelope=org.acme.shop.feature.order.TableOrderListEnvelope,
+            KitchenPageEnvelope=org.acme.shop.feature.order.KitchenPageEnvelope,
+            KitchenOrdersEnvelope=org.acme.shop.feature.order.KitchenOrdersEnvelope,
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
+          </schemaMappings>
+          <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
+          <configOptions>
+            <interfaceOnly>true</interfaceOnly>
+            <returnResponse>true</returnResponse>
+            <useTags>true</useTags>
+            <useJakartaEe>true</useJakartaEe>
+            <useBeanValidation>false</useBeanValidation>
+            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+            <sourceFolder>src/gen/java</sourceFolder>
+          </configOptions>
+        </configuration>
+        <executions>
+          <execution>
+            <id>contracts-reservation</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
+              <apiPackage>org.acme.shop.feature.order</apiPackage>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <!-- The validation messages, the project's ValidationMessages*.properties (core) over Hibernate Validator's, in
+               every language, as MessageFormat 2 -->
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/messages</argument>
+                <argument>${project.build.directory}/generated-resources/validation-messages</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+          <!-- Checks the Message catalogs and writes Msg.java, a method per Message code of en.json. Its second argument,
+               the folder of the validation messages, is written by the execution above -->
+          <execution>
+            <id>generate-messages</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.JavaMessagesWriter</mainClass>
+              <sourceRoot>${project.build.directory}/generated-sources/messages</sourceRoot>
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/messages</argument>
+                <argument>${project.build.directory}/generated-resources/validation-messages</argument>
+                <argument>${project.basedir}/..</argument>
+                <argument>org.acme.shop.cross.htmlrender.generated</argument>
+                <argument>${project.build.directory}/generated-sources/messages</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- The .jablona templates, next to the Java classes -> target/generated-sources/jablona -->
+      <plugin>
+        <groupId>io.github.svene</groupId>
+        <artifactId>jablona-maven-plugin</artifactId>
+        <version>${jablona.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>translate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

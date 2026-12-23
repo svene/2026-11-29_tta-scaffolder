@@ -2,6 +2,11 @@ package {{package}}.devsupport;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+{{#openapi}}
+{{#jablona}}
+import {{package}}.cross.htmlrender.app.UiPage;
+{{/jablona}}
+{{/openapi}}
 {{^openapi}}
 {{#serverHtml}}
 import {{package}}.cross.htmlrender.app.UiPage;
@@ -20,6 +25,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 {{^openapi}}
 import java.util.Arrays;
+{{/openapi}}
+{{#openapi}}
+{{#jablona}}
+import java.util.Arrays;
+{{/jablona}}
 {{/openapi}}
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -52,12 +62,12 @@ class PlaywrightConventionsTest {
 		.resolve(PKG_ROOT.replace('.', '/') + "/feature");
 
 {{#openapi}}
-{{^honoBehind}}
+{{^quarkusPages}}
 	/** The json-vm spec: its {@code /uiroute/<Route>} paths are the route names. */
 	private static final Path JSON_VM_SPEC = ROOT
 		.resolve("inbound-http-json-vm/src/main/openapi/inbound-http-json-vm.yaml");
 	private static final Pattern SPEC_ROUTE = Pattern.compile("(?m)^  /uiroute/(\\w+):");
-{{/honoBehind}}
+{{/quarkusPages}}
 {{#honoInFront}}
 	/** The Page table of the templates: its keys are the Page URLs. */
 	private static final Path PAGE_TABLE = ROOT.resolve("inbound-http-json-vm/src/main/java")
@@ -199,9 +209,16 @@ class PlaywrightConventionsTest {
 			+ ", which is no path of UiPage; point it at a page that answers 2xx");
 {{/openapi}}
 {{#openapi}}
+{{#jablona}}
+		Arrays.stream(UiPage.values()).forEach(page -> pages.add(page.path()));
+		assertTrue(pages.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
+			+ ", which is no path of UiPage; point it at a page that answers 2xx");
+{{/jablona}}
+{{#honoBehind}}
 		PAGE_PATH.matcher(read(PAGE_TABLE)).results().forEach(page -> pages.add(page.group(1)));
 		assertTrue(pages.contains(ready.group(1)), "e2e-playwright/server.ts: readyURL names " + ready.group(1)
 			+ ", which is no Page URL of the Page table (app/pages.ts); point it at a page that answers 2xx");
+{{/honoBehind}}
 {{/openapi}}
 	}
 {{/quarkusPages}}
