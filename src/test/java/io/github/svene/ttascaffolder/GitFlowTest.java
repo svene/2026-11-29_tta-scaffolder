@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 class GitFlowTest {
 
     static final String[] ALL_YES = {"shop", "--artifact-id", "shop", "--group-id", "org.acme", "--package", "org.acme.shop",
-            "--kafka", "--no-avro", "--htmx-hono", "--validation", "--openapi", "--playwright"};
+            "--kafka", "--no-avro", "--ui", "htmx-hono", "--validation", "--openapi", "--playwright"};
 
     @TempDir
     Path tmp;
@@ -80,7 +80,7 @@ class GitFlowTest {
         assertThat(env.err()).contains("htmx + Hono", "injected render error", "tta " + States.VERSION,
                 "delete " + env.cwd.resolve("shop"),
                 "tta " + env.cwd.resolve("shop") + " --artifact-id shop --group-id org.acme --package org.acme.shop"
-                        + " --kafka --no-avro --htmx-hono --validation --openapi --playwright");
+                        + " --kafka --no-avro --ui htmx-hono --validation --openapi --playwright");
     }
 
     @Test

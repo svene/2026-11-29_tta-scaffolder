@@ -51,10 +51,10 @@ public enum Step {
             case BARE, TRIPTYCH -> true;
             case KAFKA -> c.kafka();
             case AVRO -> c.avro();
-            case HTMX_HONO -> c.htmxHono();
-            case HONO_IN_FRONT -> c.honoInFront();
-            case HONO_BEHIND -> c.honoBehind();
-            case JABLONA -> c.jablona();
+            case HTMX_HONO -> c.ui() == Ui.HTMX_HONO;
+            case HONO_IN_FRONT -> c.ui() == Ui.HONO_IN_FRONT;
+            case HONO_BEHIND -> c.ui() == Ui.HONO_BEHIND;
+            case JABLONA -> c.ui() == Ui.JABLONA;
             case VALIDATION -> c.validation();
             case OPENAPI -> c.openapi();
             case PLAYWRIGHT -> c.playwright();

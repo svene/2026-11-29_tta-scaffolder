@@ -29,16 +29,13 @@ class DiffTest {
             for (States.State to : States.all()) {
                 if (to.name().equals("bare") || to.name().equals(from.name())) continue;
                 Choices f = from.choices(), t = to.choices();
-                if ((f.kafka() && !t.kafka()) || (f.avro() && !t.avro()) || (f.htmxHono() && !t.htmxHono())
-                        || (f.honoInFront() && !t.honoInFront()) || (f.honoBehind() && !t.honoBehind()) || (f.jablona() && !t.jablona()) || (f.validation() && !t.validation())
+                if ((f.kafka() && !t.kafka()) || (f.avro() && !t.avro()) || (f.ui() != Ui.NONE && f.ui() != t.ui())
+                        || (f.validation() && !t.validation())
                         || (f.openapi() && !t.openapi()) || (f.playwright() && !t.playwright())) continue;
                 List<String> add = new ArrayList<>();
                 if (t.kafka() && !f.kafka()) add.add("kafka");
                 if (t.avro() && !f.avro()) add.add("avro");
-                if (t.htmxHono() && !f.htmxHono()) add.add("htmx-hono");
-                if (t.honoInFront() && !f.honoInFront()) add.add("hono-in-front");
-                if (t.honoBehind() && !f.honoBehind()) add.add("hono-behind");
-                if (t.jablona() && !f.jablona()) add.add("jablona");
+                if (t.ui() != f.ui()) add.add(t.ui().value);
                 if (t.validation() && !f.validation()) add.add("validation");
                 if (t.openapi() && !f.openapi()) add.add("openapi");
                 if (t.playwright() && !f.playwright()) add.add("playwright");
@@ -110,6 +107,30 @@ class DiffTest {
         copyGolden("triptych", env.cwd);
         assertThat(env.run("diff", "--add", "avro")).isEqualTo(2);
         assertThat(env.err()).contains("avro needs kafka", "--add kafka,avro");
+        assertThat(env.out()).isEmpty();
+    }
+
+    @Test
+    void a_second_html_ui_is_an_error() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        copyGolden("hono-behind", env.cwd);
+        assertThat(env.run("diff", "--add", "jablona")).isEqualTo(2);
+        assertThat(env.run("diff", "--add", "hono-behind")).isEqualTo(2);
+        assertThat(env.err()).contains("hono-behind and jablona are HTML UIs that exclude each other", "hono-behind is already in");
+        assertThat(env.out()).isEmpty();
+    }
+
+    @Test
+    void a_choices_file_with_the_old_keys_or_without_a_key_exits_2() throws Exception {
+        TestEnv env = new TestEnv(tmp);
+        copyGolden("triptych", env.cwd);
+        Path props = env.cwd.resolve(".tta-scaffolder.properties");
+        String now = Files.readString(props);
+        Files.writeString(props, now.replace("ui=none", "htmx-hono=false\nhono-in-front=true"));
+        assertThat(env.run("diff", "--add", "kafka")).isEqualTo(2);
+        Files.writeString(props, now.replace("ui=none\n", ""));
+        assertThat(env.run("diff", "--add", "kafka")).isEqualTo(2);
+        assertThat(env.err()).contains("old keys htmx-hono, hono-in-front", "Write ui=hono-in-front instead.", "lacks ui");
         assertThat(env.out()).isEmpty();
     }
 

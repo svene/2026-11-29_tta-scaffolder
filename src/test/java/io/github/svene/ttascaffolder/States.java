@@ -26,34 +26,16 @@ final class States {
     private States() {
     }
 
-    static Choices shop(boolean kafka, boolean htmxHono, boolean validation, boolean playwright) {
-        return shop(kafka, htmxHono, validation, false, playwright);
+    static Choices shop(boolean kafka, Ui ui, boolean validation, boolean openapi, boolean playwright) {
+        return shop(kafka, false, ui, validation, openapi, playwright);
     }
 
-    static Choices shop(boolean kafka, boolean htmxHono, boolean validation, boolean openapi, boolean playwright) {
-        return shop(kafka, htmxHono, false, validation, openapi, playwright);
-    }
-
-    static Choices shop(boolean kafka, boolean htmxHono, boolean honoInFront, boolean validation, boolean openapi, boolean playwright) {
-        return shop(kafka, false, htmxHono, honoInFront, validation, openapi, playwright);
-    }
-
-    static Choices shop(boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean validation, boolean openapi,
-                        boolean playwright) {
-        return shop(kafka, avro, htmxHono, honoInFront, false, validation, openapi, playwright);
-    }
-
-    static Choices shop(boolean kafka, boolean avro, boolean htmxHono, boolean honoInFront, boolean honoBehind, boolean validation,
-                        boolean openapi, boolean playwright) {
-        return new Choices("org.acme", "shop", "org.acme.shop", kafka, avro, htmxHono, honoInFront, honoBehind, false, validation, openapi, playwright);
-    }
-
-    static Choices jablona(boolean kafka, boolean validation) {
-        return new Choices("org.acme", "shop", "org.acme.shop", kafka, false, false, false, false, true, validation, false, false);
+    static Choices shop(boolean kafka, boolean avro, Ui ui, boolean validation, boolean openapi, boolean playwright) {
+        return new Choices("org.acme", "shop", "org.acme.shop", kafka, avro, ui, validation, openapi, playwright);
     }
 
     static Choices allYes() {
-        return shop(true, true, true, true);
+        return shop(true, Ui.HTMX_HONO, true, false, true);
     }
 
     /** The name of the state after the last step of {@code layers}: its Techniques joined by {@code +}. */
@@ -65,22 +47,15 @@ final class States {
 
     static List<State> all() {
         List<State> l = new ArrayList<>();
-        l.add(new State("bare", shop(false, false, false, false), Step.BARE));
-        for (int bits = 0; bits < 256; bits++) {
-            boolean k = (bits & 1) != 0, h = (bits & 2) != 0, v = (bits & 4) != 0, p = (bits & 8) != 0, o = (bits & 16) != 0,
-                    f = (bits & 32) != 0, a = (bits & 64) != 0, b = (bits & 128) != 0;
-            if (h && f) continue; // two HTML UIs
-            if (b && (h || f)) continue; // Hono behind: another HTML UI
-            if (p && !h && !f && !b) continue;
-            // Avro touches Kafka, validation and, by its test profiles, OpenAPI's test order; not the UIs or Playwright.
-            if (a && (!k || h || f || b || p)) continue;
-            Choices c = shop(k, a, h, f, b, v, o, p);
-            l.add(new State(name(Step.chosen(c)), c, Step.PLAYWRIGHT));
-        }
-        // Jablona: without OpenAPI and Playwright, which it does not go with yet.
-        for (boolean k : new boolean[] {false, true}) {
-            for (boolean v : new boolean[] {false, true}) {
-                Choices c = jablona(k, v);
+        l.add(new State("bare", shop(false, Ui.NONE, false, false, false), Step.BARE));
+        for (Ui ui : Ui.values()) {
+            for (int bits = 0; bits < 32; bits++) {
+                boolean k = (bits & 1) != 0, v = (bits & 2) != 0, o = (bits & 4) != 0, p = (bits & 8) != 0, a = (bits & 16) != 0;
+                if (p && !ui.goesWithPlaywright()) continue;
+                if (o && !ui.goesWithOpenapi()) continue;
+                // Avro touches Kafka, validation and, by its test profiles, OpenAPI's test order; not the UIs or Playwright.
+                if (a && (!k || ui != Ui.NONE)) continue;
+                Choices c = shop(k, a, ui, v, o, p);
                 l.add(new State(name(Step.chosen(c)), c, Step.PLAYWRIGHT));
             }
         }

@@ -38,7 +38,7 @@ class PrompterTest {
 
     @Test
     void walks_every_prompt_with_defaults_and_retries() {
-        Script s = new Script("", "bad id", "", "org.acme", "", "maybe", "y", "n", "yes", "N", "n", "no");
+        Script s = new Script("", "bad id", "", "org.acme", "", "maybe", "y", "n", "6", "2", "N", "n", "no");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
 
         assertThat(s.prompts).containsExactly(
@@ -47,20 +47,27 @@ class PrompterTest {
                 "Java package [org.acme.shop]: ",
                 "Kafka (inbound-kafka, outbound-kafka)? (y/n) ", "Kafka (inbound-kafka, outbound-kafka)? (y/n) ",
                 "Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ",
-                "HTML UI with htmx + Hono? (y/n) ",
+                "HTML UI (1-5)? ", "HTML UI (1-5)? ",
                 "Input validation (parse, don't validate)? (y/n) ",
                 "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ",
                 "Playwright browser tests? (y/n) ");
-        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", true, false, true, false, false, false, false, false, false));
+        assertThat(c).isEqualTo(new Choices("org.acme", "shop", "org.acme.shop", true, false, Ui.HTMX_HONO, false, false, false));
         assertThat(out.toString(StandardCharsets.UTF_8).lines().toList()).containsExactly(
                 "  use letters, digits, '.', '-' and '_' only, try again.",
                 "  an answer is required, try again.",
-                "  answer y or n (there is no default), try again.");
+                "  answer y or n (there is no default), try again.",
+                "HTML UI:",
+                "  1. none           no HTML UI",
+                "  2. htmx-hono      htmx + Hono, rendered in the browser",
+                "  3. hono-in-front  rendered by a Hono Front server in front of Quarkus",
+                "  4. hono-behind    rendered by a Hono Render server behind Quarkus",
+                "  5. jablona        Java templates (Jablona) that render in Quarkus",
+                "  answer a number from 1 to 5 (there is no default), try again.");
     }
 
     @Test
     void package_answer_is_appended() {
-        Script s = new Script("", "org.acme", "web", "n", "n", "n", "n", "n", "n", "n");
+        Script s = new Script("", "org.acme", "web", "n", "1", "n", "n");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(c.pkg()).isEqualTo("org.acme.web");
         assertThat(s.prompts).doesNotContain("Playwright browser tests? (y/n) ");
@@ -68,7 +75,7 @@ class PrompterTest {
 
     @Test
     void openapi_is_asked_after_validation() {
-        Script s = new Script("", "org.acme", "", "n", "n", "n", "n", "n", "y", "y");
+        Script s = new Script("", "org.acme", "", "n", "1", "y", "y");
         Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(s.prompts).endsWith("Input validation (parse, don't validate)? (y/n) ",
                 "OpenAPI spec first for the JSON API? (y/n) ");
@@ -76,45 +83,33 @@ class PrompterTest {
     }
 
     @Test
-    void hono_in_front_is_asked_only_without_htmx_hono_and_then_offers_playwright() {
-        Script s = new Script("", "org.acme", "", "n", "n", "y", "n", "y", "y");
-        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
-        assertThat(s.prompts).endsWith("HTML UI with htmx + Hono? (y/n) ",
-                "HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ",
-                "Input validation (parse, don't validate)? (y/n) ",
-                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ", "Playwright browser tests? (y/n) ");
-        assertThat(c.honoInFront()).isTrue();
-        assertThat(c.openapi()).isTrue();
-        assertThat(c.playwright()).isTrue();
+    void each_ui_is_chosen_by_number_or_name_and_all_but_jablona_offer_openapi_and_playwright() {
+        for (Ui ui : List.of(Ui.HTMX_HONO, Ui.HONO_IN_FRONT, Ui.HONO_BEHIND)) {
+            for (String answer : List.of(String.valueOf(ui.ordinal() + 1), ui.value)) {
+                Script s = new Script("", "org.acme", "", "n", answer, "n", "y", "y");
+                Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
+                assertThat(s.prompts).endsWith("HTML UI (1-5)? ", "Input validation (parse, don't validate)? (y/n) ",
+                        "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ", "Playwright browser tests? (y/n) ");
+                assertThat(c).isEqualTo(States.shop(false, ui, false, true, true));
+            }
+        }
+        Script s = new Script("", "org.acme", "", "n", "5", "y");
+        assertThat(prompter(s).askMissing(new Choices.Partial(), "shop").complete()).isEqualTo(States.shop(false, Ui.JABLONA, true, false, false));
+        assertThat(s.prompts).endsWith("HTML UI (1-5)? ", "Input validation (parse, don't validate)? (y/n) ");
     }
 
     @Test
-    void hono_behind_is_asked_after_a_no_to_the_other_two_and_then_offers_playwright() {
-        Script s = new Script("", "org.acme", "", "n", "n", "n", "y", "n", "y", "y");
-        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
-        assertThat(s.prompts).endsWith("HTML UI with htmx + Hono? (y/n) ",
-                "HTML UI rendered by a Hono Front server in front of Quarkus? (y/n) ",
-                "HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ",
-                "Input validation (parse, don't validate)? (y/n) ",
-                "OpenAPI spec first for the JSON API and the view-model routes? (y/n) ", "Playwright browser tests? (y/n) ");
-        assertThat(c.honoBehind()).isTrue();
-        assertThat(c.openapi()).isTrue();
-        assertThat(c.playwright()).isTrue();
-    }
-
-    @Test
-    void jablona_is_asked_after_a_no_to_the_other_three_and_then_neither_openapi_nor_playwright() {
-        Script s = new Script("", "org.acme", "", "n", "n", "n", "n", "y", "y");
-        Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
-        assertThat(s.prompts).endsWith("HTML UI rendered by a Hono Render server behind Quarkus? (y/n) ",
-                "HTML UI with Java templates (Jablona) that render in Quarkus? (y/n) ",
-                "Input validation (parse, don't validate)? (y/n) ");
-        assertThat(c).isEqualTo(States.jablona(false, true));
+    void a_ui_that_does_not_go_with_a_given_choice_is_asked_again() {
+        Choices.Partial p = States.shop(false, Ui.HTMX_HONO, false, false, true).toPartial();
+        p.ui = null;
+        Script s = new Script("1", "5", "4");
+        assertThat(prompter(s).askMissing(p, "x").complete().ui()).isEqualTo(Ui.HONO_BEHIND);
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("  --playwright needs an HTML UI", "  --playwright does not go with --ui jablona yet, try again.");
     }
 
     @Test
     void given_choices_are_not_asked() {
-        Choices.Partial p = States.shop(false, true, false, false).toPartial();
+        Choices.Partial p = States.shop(false, Ui.HTMX_HONO, false, false, false).toPartial();
         p.playwright = null;
         p.kafka = null;
         Script s = new Script("y", "n");
@@ -125,12 +120,12 @@ class PrompterTest {
 
     @Test
     void avro_is_asked_only_after_a_yes_to_kafka() {
-        Script yes = new Script("", "org.acme", "", "y", "y", "n", "n", "n", "n", "n", "n");
+        Script yes = new Script("", "org.acme", "", "y", "y", "1", "n", "n");
         Choices c = prompter(yes).askMissing(new Choices.Partial(), "shop").complete();
         assertThat(yes.prompts).contains("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
         assertThat(c.avro()).isTrue();
 
-        Script no = new Script("", "org.acme", "", "n", "n", "n", "n", "n", "n", "n");
+        Script no = new Script("", "org.acme", "", "n", "1", "n", "n");
         assertThat(prompter(no).askMissing(new Choices.Partial(), "shop").complete().avro()).isFalse();
         assertThat(no.prompts).doesNotContain("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
     }

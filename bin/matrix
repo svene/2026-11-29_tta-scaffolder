@@ -190,39 +190,25 @@ check_catalogs() (
 # run_state <state or part> <results file>: generate, run the steps, then the planted cases
 # (a part's share of them); one "passed|failed|skipped <name>" line per result.
 run_state() {
-  local full=$1 results=$2 k a h f b j v o p t dir case name log missing i=0
+  local full=$1 results=$2 flags=() playwright= t dir case name log missing i=0
   local base part_n part_m
   split_part "$full"
   local state=$base
   : > "$results"
-  k=--no-kafka a=() h=--no-htmx-hono f=() b=() j=() v=--no-validation o=() p=()
+  # What is not named is off.
   if [[ $state != bare && $state != triptych ]]; then
     for t in ${state//+/ }; do
       case $t in
-        kafka) k=--kafka ;;
-        avro) a=(--avro) ;;
-        htmx-hono) h=--htmx-hono; [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
-        hono-in-front) f=(--hono-in-front); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
-        hono-behind) b=(--hono-behind); [[ ${#p[@]} -eq 0 ]] && p=(--no-playwright) ;;
-        jablona) j=(--jablona) ;;
-        validation) v=--validation ;;
-        openapi) o=(--openapi) ;;
-        playwright) p=(--playwright) ;;
+        htmx-hono|hono-in-front|hono-behind|jablona) flags+=(--ui "$t") ;;
+        kafka|avro|validation|openapi|playwright) flags+=("--$t") ;;
         *) echo "matrix: unknown state $state" >&2; return 2 ;;
       esac
     done
   fi
-  # hono-in-front is asked only without htmx-hono
-  [[ $h == --no-htmx-hono && ${#f[@]} -eq 0 ]] && f=(--no-hono-in-front)
-  # hono-behind is asked only without the other two
-  [[ $h == --no-htmx-hono && ${f[*]} == --no-hono-in-front && ${#b[@]} -eq 0 ]] && b=(--no-hono-behind)
-  # jablona is asked only without the other three, and without openapi
-  [[ ${b[*]-} == --no-hono-behind && ${#j[@]} -eq 0 && ${#o[@]} -eq 0 ]] && j=(--no-jablona)
-  [[ ${#o[@]} -eq 0 ]] && o=(--no-openapi)
-  # avro is asked only with kafka
-  [[ $k == --kafka && ${#a[@]} -eq 0 ]] && a=(--no-avro)
+  chosen() { [[ " ${flags[*]-} " == *" --$1 "* ]]; }
+  chosen playwright && playwright=--playwright
 
-  if [[ $k == --kafka && $docker_ok == false ]]; then
+  if chosen kafka && [[ $docker_ok == false ]]; then
     echo "== $full: skipped (no Docker)"; echo "skipped $full" >> "$results"; return 0
   fi
 
@@ -230,7 +216,7 @@ run_state() {
   rm -rf "$dir"
   echo "== $full in $dir"
   if ! java -jar "$jar" "$dir" --non-interactive --artifact-id shop --group-id org.acme \
-      --package org.acme.shop "$k" "${a[@]}" "$h" "${f[@]}" "${b[@]}" "${j[@]}" "$v" "${o[@]}" "${p[@]}"; then
+      --package org.acme.shop "${flags[@]}"; then
     echo "failed $full (generate)" >> "$results"; return 0
   fi
   # The bare state is the first commit of any run.
@@ -238,8 +224,8 @@ run_state() {
     git -C "$dir" checkout -q "$(git -C "$dir" rev-list --max-parents=0 HEAD)"
   fi
 
-  if run_steps "$dir" "${p[*]-}" install; then echo "passed $full" >> "$results"; else echo "failed $full" >> "$results"; return 0; fi
-  if [[ ${o[*]-} == --openapi ]]; then
+  if run_steps "$dir" "$playwright" install; then echo "passed $full" >> "$results"; else echo "failed $full" >> "$results"; return 0; fi
+  if chosen openapi; then
     echo "== $full: bin/openapi-breaking with a fake oasdiff"
     if check_openapi_breaking "$dir"; then echo "passed $full/openapi-breaking" >> "$results"; else echo "failed $full/openapi-breaking" >> "$results"; fi
   fi
@@ -261,7 +247,7 @@ run_state() {
       echo "   could not be planted"; echo "failed $name" >> "$results"; continue
     fi
     log="$dir.$(basename "$case").log"
-    if mvnq= run_steps "$dir" "${p[*]-}" >"$log" 2>&1; then
+    if mvnq= run_steps "$dir" "$playwright" >"$log" 2>&1; then
       echo "   passed, but must fail: $log"; echo "failed $name" >> "$results"; continue
     fi
     missing=$(grep -v -e '^#' -e '^$' "$case/expect" | while IFS= read -r re; do
