@@ -384,6 +384,20 @@ class JablonaConventionsTest {
 			+ problems);
 	}
 
+	/** Dev reload sends the application requests and answers one of its own: it must not exist in a test or production build. */
+	@Test
+	void dev_reload_beans_are_dev_only() {
+		List<String> problems = importedClasses.stream()
+			.filter(javaClass -> javaClass.getPackageName().equals(PKG_ROOT + ".cross.devreload"))
+			.filter(javaClass -> javaClass.isTopLevelClass())
+			.filter(javaClass -> javaClass.getAnnotations().stream().noneMatch(annotation ->
+				annotation.getRawType().getName().equals("io.quarkus.arc.profile.IfBuildProfile")
+					&& "dev".equals(annotation.get("value").orElse(null))))
+			.map(javaClass -> javaClass.getName())
+			.toList();
+		assertTrue(problems.isEmpty(), "cross.devreload classes without @IfBuildProfile(\"dev\"): " + problems);
+	}
+
 	/** esbuild strips the types of the browser bundle unchecked: only tsc --noEmit checks them. */
 	@Test
 	void typecheck_runs_in_verify() {

@@ -48,6 +48,12 @@ public final class Model {
         // Hono on Node renders, in the module ui-hono: Hono in front or Hono behind
         boolean uiHono = layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_UI_HONO));
         m.put("uiHono", uiHono);
+        // a server renders the HTML: every HTML UI but htmx + Hono
+        m.put("serverHtml", uiHono || jablona);
+        // Quarkus answers the Page URLs with HTML: Hono behind or Jablona
+        m.put("quarkusPages", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_QUARKUS_PAGES)));
+        // Quarkus is the only server to start
+        m.put("oneServer", jablona || layers.contains(Step.HTMX_HONO));
         // what ui-hono is called in texts, and the class with its conventions; both empty without it
         m.put("honoServer", !uiHono ? "" : honoBehind ? "Render server" : "Front server");
         m.put("honoConventionsTest", !uiHono ? "" : honoBehind ? "HonoBehindConventionsTest" : "HonoInFrontConventionsTest");

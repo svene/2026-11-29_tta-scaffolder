@@ -3,12 +3,12 @@ package {{package}}.devsupport;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 {{^openapi}}
-{{#uiHono}}
+{{#serverHtml}}
 import {{package}}.cross.htmlrender.app.UiPage;
-{{/uiHono}}
-{{^honoBehind}}
+{{/serverHtml}}
+{{^quarkusPages}}
 import {{package}}.cross.htmlrender.app.UiRouteName;
-{{/honoBehind}}
+{{/quarkusPages}}
 {{/openapi}}
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -74,9 +74,9 @@ class PlaywrightConventionsTest {
 {{#htmxHono}}
 	private static final Pattern READY_URL = Pattern.compile("\\breadyURL\\s*=\\s*`\\$\\{baseURL\\}/uiroute/(\\w+)`");
 {{/htmxHono}}
-{{#uiHono}}
+{{#serverHtml}}
 	private static final Pattern READY_URL = Pattern.compile("\\breadyURL\\s*=\\s*`\\$\\{baseURL\\}(/[^`]*)`");
-{{/uiHono}}
+{{/serverHtml}}
 {{#honoInFront}}
 	private static final Pattern UPSTREAM_READY_URL =
 		Pattern.compile("\\bupstreamReadyURL\\s*=\\s*`\\$\\{upstreamURL\\}/uiroute/(\\w+)`");
@@ -104,13 +104,13 @@ class PlaywrightConventionsTest {
 		}
 	}
 
-	/** A page of the app is tested in the browser: feature/&lt;f&gt;/*-page.ts needs tests/&lt;f&gt;.spec.ts. */
+	/** A page of the app is tested in the browser: feature/&lt;f&gt;/{{^jablona}}*-page.ts{{/jablona}}{{#jablona}}*Page.jablona{{/jablona}} needs tests/&lt;f&gt;.spec.ts. */
 	@Test
 	void every_page_has_a_spec() throws IOException {
 		List<String> problems = new ArrayList<>();
 		if (Files.isDirectory(FEATURES)) {
 			try (Stream<Path> files = Files.walk(FEATURES)) {
-				for (Path page : files.filter(f -> f.getFileName().toString().endsWith("-page.ts")).sorted().toList()) {
+				for (Path page : files.filter(f -> f.getFileName().toString().endsWith("{{^jablona}}-page.ts{{/jablona}}{{#jablona}}Page.jablona{{/jablona}}")).sorted().toList()) {
 					String feature = page.getParent().getFileName().toString();
 					if (!Files.isRegularFile(SPECS.resolve(feature + ".spec.ts"))) {
 						problems.add(ROOT.relativize(page) + " has no " + ROOT.relativize(SPECS.resolve(feature + ".spec.ts")));
@@ -185,7 +185,7 @@ class PlaywrightConventionsTest {
 {{/openapi}}
 	}
 {{/honoInFront}}
-{{#honoBehind}}
+{{#quarkusPages}}
 	/** The webServer and the dev warm-up wait for readyURL, a Page URL: a page that is gone never answers 2xx. */
 	@Test
 	void ready_url_names_a_page() {
@@ -204,7 +204,7 @@ class PlaywrightConventionsTest {
 			+ ", which is no Page URL of the Page table (app/pages.ts); point it at a page that answers 2xx");
 {{/openapi}}
 	}
-{{/honoBehind}}
+{{/quarkusPages}}
 
 	/** A retry or a fixed wait hides a flaky test: fix the test or the app instead. */
 	@Test
@@ -253,13 +253,13 @@ class PlaywrightConventionsTest {
 		}
 		files.forEach((file, text) -> SERVER_ADDRESS.matcher(text).results()
 			.forEach(match -> problems.add(ROOT.relativize(file) + ": " + match.group())));
-{{#htmxHono}}
+{{#oneServer}}
 		Matcher url = Pattern.compile("(?m)^\\s*url\\s*:\\s*([^,\\n}]+)")
 			.matcher(withoutComments(read(E2E.resolve("playwright.config.ts"))));
 		if (!url.find() || !url.group(1).strip().equals("readyURL")) {
 			problems.add("e2e-playwright/playwright.config.ts: webServer.url is not readyURL");
 		}
-{{/htmxHono}}
+{{/oneServer}}
 {{#uiHono}}
 		List<String> urls = Pattern.compile("(?m)^\\s*url\\s*:\\s*([^,\\n}]+)")
 			.matcher(withoutComments(read(E2E.resolve("playwright.config.ts")))).results()

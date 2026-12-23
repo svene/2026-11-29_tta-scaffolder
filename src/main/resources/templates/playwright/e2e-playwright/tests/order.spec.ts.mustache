@@ -13,6 +13,10 @@ import {DECIDED, freeAllTables, heading, occupiedRow, openPage, openRestaurant, 
 // The orders, from the order slice, rendered by the Render server: an order is placed at an occupied table, listed at
 // the table and on the Kitchen page, and goes with the guests when they leave.
 {{/honoBehind}}
+{{#jablona}}
+// The orders, from the order slice of the Jablona UI: an order is placed at an occupied table, listed at the table and
+// on the Kitchen page, and goes with the guests when they leave.
+{{/jablona}}
 {{#kafka}}
 // With Kafka an order is "sent" until the kitchen's consumer received it, then "in the kitchen"; the server pushes
 // OrderReceived over server-sent events, so the lists update without a reload.

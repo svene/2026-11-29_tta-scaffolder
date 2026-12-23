@@ -36,7 +36,7 @@ class ChoicesTest {
         assertThatThrownBy(() -> States.shop(false, true, Ui.NONE, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("avro needs kafka");
         assertThatThrownBy(() -> States.shop(false, Ui.JABLONA, false, true, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.JABLONA_ALONE);
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.JABLONA_WITHOUT_OPENAPI);
     }
 
     @Test
@@ -79,7 +79,7 @@ class ChoicesTest {
         p.ui = Ui.NONE;
         assertThat(p.unnamed()).containsExactly("validation", "openapi");
         p.ui = Ui.JABLONA;
-        assertThat(p.unnamed()).containsExactly("validation");
+        assertThat(p.unnamed()).containsExactly("validation", "playwright");
         p.ui = Ui.HONO_BEHIND;
         assertThat(p.unnamed()).containsExactly("validation", "openapi", "playwright");
     }
@@ -96,12 +96,12 @@ class ChoicesTest {
     }
 
     @Test
-    void jablona_does_not_go_with_openapi_or_playwright_yet() {
+    void jablona_goes_with_playwright_but_not_with_openapi_yet() {
         Choices.Partial p = new Choices.Partial();
         p.ui = Ui.JABLONA;
         p.openapi = true;
         p.playwright = true;
-        assertThat(p.problems()).containsExactly("--openapi does not go with --ui jablona yet", "--playwright does not go with --ui jablona yet");
+        assertThat(p.problems()).containsExactly("--openapi does not go with --ui jablona yet");
     }
 
     @Test
@@ -123,7 +123,8 @@ class ChoicesTest {
         Map<String, Object> m = Model.model(c, "1");
         assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "browser-code", "quarkus-pages", "jablona", "validation"));
         assertThat(m).containsEntry("jablona", true).containsEntry("httpJsonVm", true).containsEntry("honoTemplates", false)
-                .containsEntry("uiHono", false).containsEntry("browserModule", "ui-browser");
+                .containsEntry("uiHono", false).containsEntry("browserModule", "ui-browser").containsEntry("serverHtml", true)
+                .containsEntry("quarkusPages", true).containsEntry("oneServer", true);
     }
 
     @Test
@@ -185,8 +186,8 @@ class ChoicesTest {
 
     @Test
     void there_are_65_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(65);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(65);
+        assertThat(States.all()).hasSize(69);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(69);
         assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation", "kafka+avro+openapi", "kafka+avro+validation+openapi");
     }
 }

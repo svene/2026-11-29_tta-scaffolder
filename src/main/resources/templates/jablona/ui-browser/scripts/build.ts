@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {cpSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
+import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {join, relative} from "node:path";
 import {fileURLToPath} from "node:url";
 import * as esbuild from "esbuild";
@@ -11,13 +11,25 @@ import * as esbuild from "esbuild";
  *
  * The version comes from Maven (ASSET_VERSION = ${project.version}). A SNAPSHOT changes without a version change, so a
  * hash of the assets is appended to it: the URLs change whenever the content does.
+ *
+ * With --watch (npm run dev, next to quarkus:dev and after a build) it goes on: a change in browser/ gives a new version
+ * next to the old one. Quarkus watches asset-version.txt, restarts, and the open page reloads (QuarkusDevReload).
  */
+const watch = process.argv.includes("--watch");
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
 const assetsDir = join(dist, "assets");
-rmSync(dist, {recursive: true, force: true});
+const web = join(dist, "web");
+const versionFile = join(web, "htmlrender/asset-version.txt");
+
+// The version of the build before --watch, without its hash: the same content keeps its URL, and no page reloads.
+const base = watch && existsSync(versionFile)
+	? readFileSync(versionFile, "utf8").replace(/-[0-9a-f]{10}$/, "")
+	: process.env.ASSET_VERSION || "dev";
+
+rmSync(watch ? assetsDir : dist, {recursive: true, force: true});
 cpSync(join(root, "static"), assetsDir, {recursive: true});
-await esbuild.build({
+const bundle: esbuild.BuildOptions = {
 	entryPoints: [join(root, "browser/main.ts")],
 	bundle: true,
 	platform: "browser",
@@ -26,17 +38,34 @@ await esbuild.build({
 	sourcemap: true,
 	outfile: join(assetsDir, "js/front.js"),
 	logLevel: "warning",
-});
+};
+if (watch) {
+	const context = await esbuild.context({
+		...bundle,
+		plugins: [{
+			name: "publish",
+			setup: (build) => build.onEnd((result) => {
+				if (result.errors.length === 0) publish();
+			}),
+		}],
+	});
+	await context.watch();
+} else {
+	await esbuild.build(bundle);
+	publish();
+	rmSync(assetsDir, {recursive: true});
+}
 
-let version = process.env.ASSET_VERSION || "dev";
-if (version === "dev" || version.endsWith("-SNAPSHOT")) version += "-" + hashOf(assetsDir);
-
-const web = join(dist, "web");
-mkdirSync(join(web, "META-INF/resources/assets"), {recursive: true});
-renameSync(assetsDir, join(web, "META-INF/resources/assets", version));
-mkdirSync(join(web, "htmlrender"));
-writeFileSync(join(web, "htmlrender/asset-version.txt"), version);
-console.log(`ui-browser built: dist/web/, asset version ${version}`);
+/** Copies the assets to the URL of their version, then names the version: whoever reads it finds the assets. */
+function publish(): void {
+	const version = watch || base === "dev" || base.endsWith("-SNAPSHOT") ? `${base}-${hashOf(assetsDir)}` : base;
+	if (!existsSync(versionFile) || readFileSync(versionFile, "utf8") !== version) {
+		cpSync(assetsDir, join(web, "META-INF/resources/assets", version), {recursive: true});
+		mkdirSync(join(web, "htmlrender"), {recursive: true});
+		writeFileSync(versionFile, version);
+	}
+	console.log(`ui-browser built: dist/web/, asset version ${version}`);
+}
 
 function hashOf(dir: string): string {
 	const hash = createHash("sha256");

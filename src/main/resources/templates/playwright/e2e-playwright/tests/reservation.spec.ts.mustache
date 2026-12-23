@@ -17,6 +17,11 @@ import {DECIDED, freeAllTables, heading, occupiedRow, openPage, openRestaurant, 
 // browser-blocked and server-reported invalid input, a request that waits and is then seated or declined, guests that
 // leave, and the history on the Tables page. Delete this spec with feature.reservation.
 {{/honoBehind}}
+{{#jablona}}
+// The table reservation, from the reservation slice of the Jablona UI: the Restaurant and Tables pages rendered by
+// Quarkus, the browser-blocked and server-reported invalid input, a request that waits and is then seated or declined,
+// guests that leave, and the history on the Tables page. Delete this spec with feature.reservation.
+{{/jablona}}
 
 // The tables are shared by every test: each starts with all of them free, on the Restaurant page.
 test.beforeEach(async ({page}) => {

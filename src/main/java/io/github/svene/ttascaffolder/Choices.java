@@ -14,9 +14,9 @@ import javax.lang.model.SourceVersion;
 public record Choices(String groupId, String artifactId, String pkg,
                       boolean kafka, boolean avro, Ui ui, boolean validation, boolean openapi, boolean playwright) {
 
-    static final String PLAYWRIGHT_NEEDS_UI = "playwright needs htmx-hono, hono-in-front or hono-behind";
-    /** Until Jablona has them: svene/2026-11-29_tta-scaffolder#116 (Playwright) and #117 (OpenAPI). */
-    static final String JABLONA_ALONE = "jablona does not go with playwright or openapi yet";
+    static final String PLAYWRIGHT_NEEDS_UI = "playwright needs htmx-hono, hono-in-front, hono-behind or jablona";
+    /** Until Jablona has it: svene/2026-11-29_tta-scaffolder#117. */
+    static final String JABLONA_WITHOUT_OPENAPI = "jablona does not go with openapi yet";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -24,7 +24,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
         Objects.requireNonNull(ui, "ui");
-        if (ui == Ui.JABLONA && (playwright || openapi)) throw new IllegalArgumentException(JABLONA_ALONE);
+        if (ui == Ui.JABLONA && openapi) throw new IllegalArgumentException(JABLONA_WITHOUT_OPENAPI);
         if (playwright && ui == Ui.NONE) throw new IllegalArgumentException(PLAYWRIGHT_NEEDS_UI);
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
     }
@@ -96,7 +96,7 @@ public record Choices(String groupId, String artifactId, String pkg,
             return ui == null || ui.goesWithOpenapi();
         }
 
-        /** Playwright tests an HTML UI: not a question without one, or with one it does not go with; it is simply off then. */
+        /** Playwright tests an HTML UI: not a question without one; it is simply off then. */
         boolean playwrightNeeded() {
             return ui == null || ui.goesWithPlaywright();
         }
@@ -110,9 +110,8 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (Boolean.TRUE.equals(avro) && Boolean.FALSE.equals(kafka))
                 l.add("--avro needs Kafka: the Avro channel is a Kafka channel; leave out --no-kafka, or pass --no-avro too");
             if (ui == Ui.JABLONA && Boolean.TRUE.equals(openapi)) l.add("--openapi does not go with --ui jablona yet");
-            if (ui == Ui.JABLONA && Boolean.TRUE.equals(playwright)) l.add("--playwright does not go with --ui jablona yet");
             if (ui == Ui.NONE && Boolean.TRUE.equals(playwright))
-                l.add("--playwright needs an HTML UI to test: --ui htmx-hono, hono-in-front or hono-behind");
+                l.add("--playwright needs an HTML UI to test: --ui htmx-hono, hono-in-front, hono-behind or jablona");
             return l;
         }
 

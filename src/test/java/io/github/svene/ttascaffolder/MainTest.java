@@ -95,10 +95,9 @@ class MainTest {
         assertThat(env.run("--ui", "none", "--playwright")).isEqualTo(2);
         assertThat(env.run("--playwright")).isEqualTo(2);
         assertThat(env.run("--ui", "jablona", "--openapi")).isEqualTo(2);
-        assertThat(env.run("--ui", "jablona", "--playwright")).isEqualTo(2);
         assertThat(env.run("--group-id", "a/b")).isEqualTo(2);
         assertThat(env.err().lines().filter(l -> l.startsWith("tta: --playwright needs an HTML UI"))).hasSize(2);
-        assertThat(env.err()).contains("tta: --openapi does not go with --ui jablona yet", "tta: --playwright does not go with --ui jablona yet",
+        assertThat(env.err()).contains("tta: --openapi does not go with --ui jablona yet",
                 "tta: --group-id");
     }
 

@@ -48,7 +48,8 @@ Three folders are model keys, since UIs may keep the same files in different pla
 Files that only one UI needs
 are gated with `{{#htmxHono}}`, `{{#honoInFront}}`, `{{#honoBehind}}` or `{{#jablona}}`, files that both UIs with `ui-hono`
 need with `{{#uiHono}}`, and what the three UIs with Hono templates share, but not Jablona, with `{{#honoTemplates}}`.
-`{{#httpJsonVm}}` and `{{^honoBehind}}` hold for Jablona too. Never `{{^honoInFront}}` for htmx + Hono: it holds for Hono behind too. `infra/i18n.ts` has the same exports for the
+`{{#serverHtml}}` is every UI whose HTML a server renders (all but htmx + Hono), `{{#quarkusPages}}` Hono behind and Jablona,
+`{{#oneServer}}` htmx + Hono and Jablona. `{{#httpJsonVm}}` and `{{^honoBehind}}` hold for Jablona too. Never `{{^honoInFront}}` for htmx + Hono: it holds for Hono behind too. `infra/i18n.ts` has the same exports for the
 templates in every UI, but two versions: one in `htmx-hono`, one in `ui-hono`.
 
 `{{honoServer}}` is what the texts of `ui-hono` call the server, "Front server" or "Render server",

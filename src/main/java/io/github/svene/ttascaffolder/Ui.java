@@ -37,9 +37,9 @@ public enum Ui {
         return Arrays.stream(values()).map(u -> u.value).collect(Collectors.joining(separator));
     }
 
-    /** Whether Playwright has something to test; Jablona has no Playwright yet (svene/2026-11-29_tta-scaffolder#116). */
+    /** Whether Playwright has something to test. */
     boolean goesWithPlaywright() {
-        return this != NONE && this != JABLONA;
+        return this != NONE;
     }
 
     /** Jablona has no OpenAPI yet (svene/2026-11-29_tta-scaffolder#117). */

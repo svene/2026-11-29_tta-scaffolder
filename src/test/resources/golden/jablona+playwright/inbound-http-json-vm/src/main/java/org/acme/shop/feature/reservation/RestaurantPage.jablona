@@ -1,0 +1,22 @@
+package org.acme.shop.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import org.acme.shop.cross.htmlrender.generated.Msg;
+
+/**
+ * The RestaurantPage route: the reservation form and the requests still waiting, and below them the occupied tables,
+ * each with its orders.
+ */
+final class RestaurantPage {
+
+static Html render(RestaurantPageVM vm) { return html`
+	<h1 class="title">${Msg.reservationRestaurantTitle()}</h1>
+	<h2 class="subtitle">${Msg.reservationRestaurantSubtitle()}</h2>
+	<div class="columns">
+		<div class="column is-half">${ReservationForm.render(vm.form())}</div>
+		<div class="column is-half">${PendingBookings.render(vm.pending())}</div>
+	</div>
+	<h2 class="title is-4">${Msg.reservationRestaurantOccupied()}</h2>
+	${OccupiedTables.render(vm.occupied())}
+`; }
+}
