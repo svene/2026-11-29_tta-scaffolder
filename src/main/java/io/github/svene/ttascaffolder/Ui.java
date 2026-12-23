@@ -41,9 +41,4 @@ public enum Ui {
     boolean goesWithPlaywright() {
         return this != NONE;
     }
-
-    /** Jablona has no OpenAPI yet (svene/2026-11-29_tta-scaffolder#117). */
-    boolean goesWithOpenapi() {
-        return this != JABLONA;
-    }
 }

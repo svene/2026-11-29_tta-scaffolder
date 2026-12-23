@@ -44,7 +44,7 @@ static Html render(OccupiedTablesVM vm) { return html`
 							<div id="orders-of-booking-${table.booking()}" hx-morph-skip-children>
 								<div hx-get="${UiRouteName.TableOrders.url(table.number())}" hx-trigger="load" hx-swap="outerHTML"></div>
 							</div>
-							<form hx-post="${actionUrl(ReservationActionReceiver.class, "leave", table.number())}" hx-swap="none">
+							<form hx-post="${actionUrl(ReservationAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, "leave", table.number())}" hx-swap="none">
 								<p class="help is-danger" data-form-problems></p>
 								<button type="submit" class="button is-light">${Msg.reservationOccupiedLeave()}</button>
 							</form>

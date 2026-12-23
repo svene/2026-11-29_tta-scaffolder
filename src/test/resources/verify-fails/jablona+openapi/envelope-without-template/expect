@@ -1,0 +1,3 @@
+# an Envelope does not say which template renders it: its JSON is right, a browser gets a 500
+every_envelope_brings_its_template
+KitchenOrdersEnvelope does not implement UiEnvelope

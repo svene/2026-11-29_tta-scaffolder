@@ -33,7 +33,7 @@ static Html render(ReservationFormVM vm) { return html`
 		hx-swap="outerHTML"
 		hx-sync="this:queue last"
 	>
-		<form hx-post="${actionUrl(ReservationActionReceiver.class, "request")}" hx-swap="none">
+		<form hx-post="${actionUrl(ReservationAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, "request")}" hx-swap="none">
 			<div class="field">
 				<label class="label" for="reservation-name">${Msg.reservationFormName()}</label>
 				<div class="control">

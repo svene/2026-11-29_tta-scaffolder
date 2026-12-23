@@ -16,7 +16,9 @@ import jakarta.ws.rs.core.Cookie;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+{{^openapi}}
 import jakarta.ws.rs.core.UriBuilder;
+{{/openapi}}
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
@@ -38,8 +40,10 @@ public class HtmlRenderFilter {
 
     private static final Logger LOG = Logger.getLogger(HtmlRenderFilter.class);
     private static final String MARK = HtmlRenderFilter.class.getName();
+{{^openapi}}
     /** The path the browser asked for, for the log: a Page URL is forwarded. */
     private static final String ASKED = MARK + ".path";
+{{/openapi}}
     private static final MediaType TEXT_HTML = MediaType.TEXT_HTML_TYPE.withCharset("UTF-8");
     /** Not ProblemResponse.MEDIA_TYPE: javac copies the constant, and ArchitectureTest forbids naming the type here. */
     private static final MediaType PROBLEM = ProblemResponse.aboutBlank(Response.Status.NOT_FOUND).getMediaType();
@@ -62,28 +66,43 @@ public class HtmlRenderFilter {
     private final byte[] page4xx = resource("htmlrender/error-4xx.html");
 
     /**
+{{^openapi}}
      * Before the match: sends a Page URL to {@link UiPageReceiver} and {@code /} to the default page, and asks the
      * Receiver for JSON where the caller wants HTML. An access rule on a Page URL
      * ({@code quarkus.http.auth.permission.*}) is checked before this, on the URL the browser asked for.
+{{/openapi}}
+{{#openapi}}
+     * Before the match: sends {@code /} to the default page, and asks the Receiver for JSON where the caller wants HTML
+     * of a Page URL or a Component route.
+{{/openapi}}
      */
     @ServerRequestFilter(preMatching = true)
     public Response mark(ContainerRequestContext request) {
         if (!request.getMethod().equals("GET") && !request.getMethod().equals("HEAD")) return null;
         String path = request.getUriInfo().getRequestUri().getPath();
+{{^openapi}}
         if (path.startsWith(UiPageReceiver.PATH)) return Response.status(Response.Status.NOT_FOUND).build();
+{{/openapi}}
         UiPageDefinition page = pages.all().stream().filter(p -> p.path().equals(path)).findFirst().orElse(null);
         if (page == null && path.equals("/")) {
             return Response.status(Response.Status.FOUND).header(HttpHeaders.LOCATION, pages.all().iterator().next().path()).build();
         }
+{{^openapi}}
         if (page != null) {
             request.setRequestUri(UriBuilder.fromUri(request.getUriInfo().getRequestUri())
                 .replacePath(UiPageReceiver.PATH + page.name()).build());
         } else if (!path.startsWith("/uiroute/")) {
             return null;
         }
+{{/openapi}}
+{{#openapi}}
+        if (page == null && !path.startsWith("/uiroute/")) return null;
+{{/openapi}}
         if (asksForHtml(request)) {
             request.setProperty(MARK, page != null ? Mark.PAGE : Mark.COMPONENT);
+{{^openapi}}
             request.setProperty(ASKED, path);
+{{/openapi}}
             request.getHeaders().putSingle(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON);
         }
         return null;
@@ -120,7 +139,7 @@ public class HtmlRenderFilter {
             answer(response, 200, html.value(), TEXT_HTML);
             response.getHeaders().putSingle(HttpHeaders.CACHE_CONTROL, "private");
         } catch (RuntimeException e) {
-            LOG.errorf(e, "RENDER_FAILED status=500 path=%s", request.getProperty(ASKED));
+            LOG.errorf(e, "RENDER_FAILED status=500 path=%s", {{^openapi}}request.getProperty(ASKED){{/openapi}}{{#openapi}}request.getUriInfo().getPath(){{/openapi}});
             Response.Status status = Response.Status.INTERNAL_SERVER_ERROR;
             if (htmx) {
                 answer(response, status.getStatusCode(), ProblemResponse.aboutBlank(status).getEntity(), PROBLEM);

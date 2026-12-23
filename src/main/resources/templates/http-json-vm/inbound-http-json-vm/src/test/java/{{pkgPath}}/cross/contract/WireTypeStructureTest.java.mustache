@@ -46,9 +46,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code Boolean}; see {@link #allowsAdditionalProperties}. Beyond the JSON API's types: a {@code const} (an
  * Envelope's {@code route}) is a {@code String}, an object with an {@code additionalProperties} schema (the Field
  * constraints) a {@code Map}, and a string enum schema (the names of pushed events) has no record.
-{{#honoBehind}}
+{{#quarkusPages}}
  * {@code prefixItems}, one schema per position (a page envelope's {@code parts}), is a {@code List<Object>}.
-{{/honoBehind}}
+{{/quarkusPages}}
  */
 class WireTypeStructureTest {
 
@@ -201,11 +201,11 @@ class WireTypeStructureTest {
                 .map(value -> "Map<String, " + box(value) + ">")
                 .reduce((a, b) -> a + "|" + b).orElseThrow() + "|";
         }
-{{#honoBehind}}
+{{#quarkusPages}}
         if (property.getPrefixItems() != null) {
             return "|List<Object>|";
         }
-{{/honoBehind}}
+{{/quarkusPages}}
         boolean typed = "typed".equals(property.getFormat());
         String format = property.getFormat();
         return switch (type(property)) {

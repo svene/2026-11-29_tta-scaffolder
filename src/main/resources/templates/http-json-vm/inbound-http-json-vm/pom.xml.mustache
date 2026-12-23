@@ -53,6 +53,12 @@
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <node.version>v26.13.1</node.version>
 {{/honoTemplates}}
+{{#jablona}}
+{{#openapi}}
+    <!-- The spec (src/main/openapi) is the source of truth for the routes, pages, view models, event names and Action
+         URLs: the Contracts are generated from it, and tests compare the records and enums with it. -->
+{{/openapi}}
+{{/jablona}}
     <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
   </properties>
 
@@ -118,7 +124,7 @@
          Receivers (*ActionReceivers included) are tested by @QuarkusTests in app-server. -->
 {{/openapi}}
 {{#openapi}}
-    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest{{#honoBehind}} and PageUrlsTest{{/honoBehind}} read{{^honoBehind}}s{{/honoBehind}} the spec. Receivers (*ActionReceivers included) are
+    <!-- Plain JUnit, no Quarkus boot: WireTypeStructureTest{{#honoBehind}} and PageUrlsTest{{/honoBehind}}{{#jablona}}, UiPageTest and UiRouteNameTest{{/jablona}} read{{^quarkusPages}}s{{/quarkusPages}} the spec. Receivers (*ActionReceivers included) are
          tested by @QuarkusTests in app-server. -->
     <dependency>
       <groupId>io.swagger.parser.v3</groupId>
@@ -287,6 +293,175 @@
     </resources>
 {{/validation}}
     <plugins>
+{{/jablona}}
+{{/openapi}}
+{{#openapi}}
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the spec, served as is at /openapi/inbound-http-json-vm.yaml -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>META-INF/resources/openapi</targetPath>
+      </resource>
+{{#jablona}}
+{{#validation}}
+      <!-- validation-messages/<tag>.json, from generate-validation-messages -->
+      <resource>
+        <directory>${project.build.directory}/generated-resources</directory>
+      </resource>
+{{/validation}}
+{{/jablona}}
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
+             its Contracts are generated into its own feature slice: <X>UiContract (the Component routes) and
+             <X>ActionContract (the Actions), one per tag. -->
+        <configuration>
+          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
+          <generatorName>jaxrs-spec</generatorName>
+          <library>quarkus</library>
+          <apiNameSuffix>Contract</apiNameSuffix>
+          <generateModels>false</generateModels>
+          <generateSupportingFiles>false</generateSupportingFiles>
+          <generateApiTests>false</generateApiTests>
+          <generateApiDocumentation>false</generateApiDocumentation>
+          <!-- One entry per Envelope; the view models are nested in them -->
+          <schemaMappings>
+{{#quarkusPages}}
+            RestaurantUiPage={{package}}.feature.reservation.RestaurantUiPage,
+            TablesUiPage={{package}}.feature.reservation.TablesUiPage,
+            KitchenUiPage={{package}}.feature.order.KitchenUiPage,
+{{/quarkusPages}}
+            RestaurantPageEnvelope={{package}}.feature.reservation.RestaurantPageEnvelope,
+            ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
+            PendingBookingsEnvelope={{package}}.feature.reservation.PendingBookingsEnvelope,
+            PendingBookingEnvelope={{package}}.feature.reservation.PendingBookingEnvelope,
+            OccupiedTablesEnvelope={{package}}.feature.reservation.OccupiedTablesEnvelope,
+            TablesPageEnvelope={{package}}.feature.reservation.TablesPageEnvelope,
+            TableOrdersEnvelope={{package}}.feature.order.TableOrdersEnvelope,
+            OrderFormEnvelope={{package}}.feature.order.OrderFormEnvelope,
+            TableOrderListEnvelope={{package}}.feature.order.TableOrderListEnvelope,
+            KitchenPageEnvelope={{package}}.feature.order.KitchenPageEnvelope,
+            KitchenOrdersEnvelope={{package}}.feature.order.KitchenOrdersEnvelope,
+            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
+            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
+            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
+          </schemaMappings>
+          <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
+          <configOptions>
+            <interfaceOnly>true</interfaceOnly>
+            <returnResponse>true</returnResponse>
+            <useTags>true</useTags>
+            <useJakartaEe>true</useJakartaEe>
+            <useBeanValidation>false</useBeanValidation>
+            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+            <sourceFolder>src/gen/java</sourceFolder>
+          </configOptions>
+        </configuration>
+        <executions>
+          <execution>
+            <id>contracts-reservation</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
+              <apiPackage>{{package}}.feature.reservation</apiPackage>
+            </configuration>
+          </execution>
+          <execution>
+            <id>contracts-order</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
+              <apiPackage>{{package}}.feature.order</apiPackage>
+            </configuration>
+          </execution>
+{{#htmxHono}}
+          <!-- The Page URLs -->
+          <execution>
+            <id>contracts-pages</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <apisToGenerate>Pages</apisToGenerate>
+              <apiPackage>{{package}}.cross.htmlrender.app</apiPackage>
+            </configuration>
+          </execution>
+{{/htmxHono}}
+        </executions>
+      </plugin>
+
+{{#honoTemplates}}
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>${exec-maven-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>io.github.svene</groupId>
+            <artifactId>tta-i18n</artifactId>
+            <version>${tta-libs.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <!-- The Message codes of en.json, each with its message's parameters -> message-codes.ts. In generate-sources
+               and declared before the frontend plugin, so it runs before typecheck. -->
+          <execution>
+            <id>generate-message-codes</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <includeProjectDependencies>false</includeProjectDependencies>
+              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages/en.json</argument>
+                <argument>${project.basedir}/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/message-codes.ts</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{#htmxHono}}
+{{#validation}}
+          <!-- The validation messages, the project's ValidationMessages*.properties over Hibernate Validator's, in every
+               language -> target/i18n, from which bundle.mjs makes the Message catalogs -->
+          <execution>
+            <id>generate-validation-messages</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <includePluginDependencies>true</includePluginDependencies>
+              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/messages</argument>
+                <argument>${project.build.directory}/i18n</argument>
+              </arguments>
+              <cleanupDaemonThreads>false</cleanupDaemonThreads>
+            </configuration>
+          </execution>
+{{/validation}}
+{{/htmxHono}}
+        </executions>
+      </plugin>
+
+{{/honoTemplates}}
+{{/openapi}}
+{{#jablona}}
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
@@ -358,163 +533,6 @@
         </executions>
       </plugin>
 {{/jablona}}
-{{/openapi}}
-{{#openapi}}
-  <build>
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-      </resource>
-      <!-- the spec, served as is at /openapi/inbound-http-json-vm.yaml -->
-      <resource>
-        <directory>src/main/openapi</directory>
-        <targetPath>META-INF/resources/openapi</targetPath>
-      </resource>
-    </resources>
-    <plugins>
-      <plugin>
-        <groupId>org.openapitools</groupId>
-        <artifactId>openapi-generator-maven-plugin</artifactId>
-        <!-- Shared by every execution. Each feature adds one execution, which sets only its tags and its package, so
-             its Contracts are generated into its own feature slice: <X>UiContract (the Component routes) and
-             <X>ActionContract (the Actions), one per tag. -->
-        <configuration>
-          <inputSpec>${project.basedir}/src/main/openapi/inbound-http-json-vm.yaml</inputSpec>
-          <generatorName>jaxrs-spec</generatorName>
-          <library>quarkus</library>
-          <apiNameSuffix>Contract</apiNameSuffix>
-          <generateModels>false</generateModels>
-          <generateSupportingFiles>false</generateSupportingFiles>
-          <generateApiTests>false</generateApiTests>
-          <generateApiDocumentation>false</generateApiDocumentation>
-          <!-- One entry per Envelope; the view models are nested in them -->
-          <schemaMappings>
-{{#honoBehind}}
-            RestaurantUiPage={{package}}.feature.reservation.RestaurantUiPage,
-            TablesUiPage={{package}}.feature.reservation.TablesUiPage,
-            KitchenUiPage={{package}}.feature.order.KitchenUiPage,
-{{/honoBehind}}
-            RestaurantPageEnvelope={{package}}.feature.reservation.RestaurantPageEnvelope,
-            ReservationFormEnvelope={{package}}.feature.reservation.ReservationFormEnvelope,
-            PendingBookingsEnvelope={{package}}.feature.reservation.PendingBookingsEnvelope,
-            PendingBookingEnvelope={{package}}.feature.reservation.PendingBookingEnvelope,
-            OccupiedTablesEnvelope={{package}}.feature.reservation.OccupiedTablesEnvelope,
-            TablesPageEnvelope={{package}}.feature.reservation.TablesPageEnvelope,
-            TableOrdersEnvelope={{package}}.feature.order.TableOrdersEnvelope,
-            OrderFormEnvelope={{package}}.feature.order.OrderFormEnvelope,
-            TableOrderListEnvelope={{package}}.feature.order.TableOrderListEnvelope,
-            KitchenPageEnvelope={{package}}.feature.order.KitchenPageEnvelope,
-            KitchenOrdersEnvelope={{package}}.feature.order.KitchenOrdersEnvelope,
-            ProblemDetail=io.github.svene.tta.http.ProblemDetail,
-            InvalidInputProblem=io.github.svene.tta.http.ProblemDetail,
-            TableNotOccupiedProblem=io.github.svene.tta.http.ProblemDetail
-          </schemaMappings>
-          <typeMappings>integer=String,number=String,boolean=String,date=String,integer+typed=Integer</typeMappings>
-          <configOptions>
-            <interfaceOnly>true</interfaceOnly>
-            <returnResponse>true</returnResponse>
-            <useTags>true</useTags>
-            <useJakartaEe>true</useJakartaEe>
-            <useBeanValidation>false</useBeanValidation>
-            <useSwaggerAnnotations>false</useSwaggerAnnotations>
-            <hideGenerationTimestamp>true</hideGenerationTimestamp>
-            <sourceFolder>src/gen/java</sourceFolder>
-          </configOptions>
-        </configuration>
-        <executions>
-          <execution>
-            <id>contracts-reservation</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <apisToGenerate>ReservationUi,ReservationAction</apisToGenerate>
-              <apiPackage>{{package}}.feature.reservation</apiPackage>
-            </configuration>
-          </execution>
-          <execution>
-            <id>contracts-order</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <apisToGenerate>OrderUi,OrderAction</apisToGenerate>
-              <apiPackage>{{package}}.feature.order</apiPackage>
-            </configuration>
-          </execution>
-{{#htmxHono}}
-          <!-- The Page URLs -->
-          <execution>
-            <id>contracts-pages</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <apisToGenerate>Pages</apisToGenerate>
-              <apiPackage>{{package}}.cross.htmlrender.app</apiPackage>
-            </configuration>
-          </execution>
-{{/htmxHono}}
-        </executions>
-      </plugin>
-
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>exec-maven-plugin</artifactId>
-        <version>${exec-maven-plugin.version}</version>
-        <dependencies>
-          <dependency>
-            <groupId>io.github.svene</groupId>
-            <artifactId>tta-i18n</artifactId>
-            <version>${tta-libs.version}</version>
-          </dependency>
-        </dependencies>
-        <executions>
-          <!-- The Message codes of en.json, each with its message's parameters -> message-codes.ts. In generate-sources
-               and declared before the frontend plugin, so it runs before typecheck. -->
-          <execution>
-            <id>generate-message-codes</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>java</goal>
-            </goals>
-            <configuration>
-              <includePluginDependencies>true</includePluginDependencies>
-              <includeProjectDependencies>false</includeProjectDependencies>
-              <mainClass>io.github.svene.tta.i18n.MessageCodesWriter</mainClass>
-              <arguments>
-                <argument>${project.basedir}/src/main/messages/en.json</argument>
-                <argument>${project.basedir}/src/main/java/{{pkgPath}}/cross/htmlrender/generated/types/message-codes.ts</argument>
-              </arguments>
-              <cleanupDaemonThreads>false</cleanupDaemonThreads>
-            </configuration>
-          </execution>
-{{#htmxHono}}
-{{#validation}}
-          <!-- The validation messages, the project's ValidationMessages*.properties over Hibernate Validator's, in every
-               language -> target/i18n, from which bundle.mjs makes the Message catalogs -->
-          <execution>
-            <id>generate-validation-messages</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>java</goal>
-            </goals>
-            <configuration>
-              <includePluginDependencies>true</includePluginDependencies>
-              <mainClass>io.github.svene.tta.i18n.ValidationMessagesWriter</mainClass>
-              <arguments>
-                <argument>${project.basedir}/src/main/messages</argument>
-                <argument>${project.build.directory}/i18n</argument>
-              </arguments>
-              <cleanupDaemonThreads>false</cleanupDaemonThreads>
-            </configuration>
-          </execution>
-{{/validation}}
-{{/htmxHono}}
-        </executions>
-      </plugin>
-
-{{/openapi}}
 {{#honoTemplates}}
       <plugin>
         <groupId>com.github.eirslett</groupId>

@@ -35,8 +35,6 @@ class ChoicesTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.PLAYWRIGHT_NEEDS_UI);
         assertThatThrownBy(() -> States.shop(false, true, Ui.NONE, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("avro needs kafka");
-        assertThatThrownBy(() -> States.shop(false, Ui.JABLONA, false, true, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessage(Choices.JABLONA_WITHOUT_OPENAPI);
     }
 
     @Test
@@ -78,8 +76,6 @@ class ChoicesTest {
         p.kafka = false;
         p.ui = Ui.NONE;
         assertThat(p.unnamed()).containsExactly("validation", "openapi");
-        p.ui = Ui.JABLONA;
-        assertThat(p.unnamed()).containsExactly("validation", "playwright");
         p.ui = Ui.HONO_BEHIND;
         assertThat(p.unnamed()).containsExactly("validation", "openapi", "playwright");
     }
@@ -93,15 +89,6 @@ class ChoicesTest {
         p.validation = true;
         p.turnOffUnnamed();
         assertThat(p.complete()).isEqualTo(States.shop(false, Ui.NONE, true, false, false));
-    }
-
-    @Test
-    void jablona_goes_with_playwright_but_not_with_openapi_yet() {
-        Choices.Partial p = new Choices.Partial();
-        p.ui = Ui.JABLONA;
-        p.openapi = true;
-        p.playwright = true;
-        assertThat(p.problems()).containsExactly("--openapi does not go with --ui jablona yet");
     }
 
     @Test
@@ -186,8 +173,8 @@ class ChoicesTest {
 
     @Test
     void there_are_65_states_with_distinct_names() {
-        assertThat(States.all()).hasSize(69);
-        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(69);
+        assertThat(States.all()).hasSize(77);
+        assertThat(States.all().stream().map(States.State::name).distinct()).hasSize(77);
         assertThat(States.all().stream().map(States.State::name)).contains("kafka+avro", "kafka+avro+validation", "kafka+avro+openapi", "kafka+avro+validation+openapi");
     }
 }

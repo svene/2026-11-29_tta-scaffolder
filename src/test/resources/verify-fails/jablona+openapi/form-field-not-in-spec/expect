@@ -1,0 +1,3 @@
+# a field is renamed in the form, not in the spec: its value would be lost
+form_fields_are_the_parameters_of_their_action
+OrderForm\.jablona has the fields \[item, number\], but OrderActionContract\.place takes \[item, quantity\]

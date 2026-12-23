@@ -1,0 +1,23 @@
+{{#openapi}}
+package {{package}}.feature.reservation;
+
+import io.quarkus.runtime.annotations.RegisterForReflection;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiPageEnvelope;
+{{/jablona}}
+
+import java.util.List;
+
+/**
+ * The page envelope of the Tables page: {@code {"page":"Tables","parts":[{"route":"TablesPage","vm":{…}}]}}. The
+ * parts are the Envelopes of its Component routes, in order; the spec has a schema for each position, Java has no type
+ * for that, so the constructor takes them typed.
+ */
+@RegisterForReflection
+public record TablesUiPage(String page, List<Object> parts) {{#jablona}}implements UiPageEnvelope {{/jablona}}{
+
+	public TablesUiPage(TablesPageEnvelope tablesPage) {
+		this("Tables", List.of(tablesPage));
+	}
+}
+{{/openapi}}

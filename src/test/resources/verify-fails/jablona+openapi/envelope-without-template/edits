@@ -1,0 +1,6 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/KitchenOrdersEnvelope.java
+-public record KitchenOrdersEnvelope(String route, KitchenOrdersVM vm) implements UiEnvelope {
++public record KitchenOrdersEnvelope(String route, KitchenOrdersVM vm) {
+
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/KitchenOrdersEnvelope.java
+-	@Override

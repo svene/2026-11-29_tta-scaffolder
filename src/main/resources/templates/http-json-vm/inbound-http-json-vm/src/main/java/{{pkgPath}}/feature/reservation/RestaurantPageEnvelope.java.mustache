@@ -1,17 +1,35 @@
 {{#openapi}}
 package {{package}}.feature.reservation;
 
+{{#jablona}}
+import io.github.svene.jablona.Html;
+{{/jablona}}
 import io.quarkus.runtime.annotations.RegisterForReflection;
+{{#jablona}}
+import {{package}}.cross.htmlrender.infra.UiEnvelope;
+{{/jablona}}
 
 /**
  * The answer of the RestaurantPage route: {@code {"route":"RestaurantPage","vm":{…}}}. Its schema in
+{{^jablona}}
  * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}; the browser picks the template by it.
+{{/jablona}}
+{{#jablona}}
+ * inbound-http-json-vm.yaml fixes {@code route} with a {@code const}. {@link #render()} names the route's template.
+{{/jablona}}
  */
 @RegisterForReflection
-public record RestaurantPageEnvelope(String route, RestaurantPageVM vm) {
+public record RestaurantPageEnvelope(String route, RestaurantPageVM vm) {{#jablona}}implements UiEnvelope {{/jablona}}{
 
 	public RestaurantPageEnvelope(RestaurantPageVM vm) {
 		this("RestaurantPage", vm);
 	}
+{{#jablona}}
+
+	@Override
+	public Html render() {
+		return RestaurantPage.render(vm);
+	}
+{{/jablona}}
 }
 {{/openapi}}

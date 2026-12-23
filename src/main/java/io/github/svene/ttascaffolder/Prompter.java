@@ -60,7 +60,7 @@ public final class Prompter {
         if (c.avro == null) c.avro = c.kafka && yesNo("Avro channel with a schema registry (Apicurio, external-inbound-kafka)? (y/n) ");
         if (c.ui == null) c.ui = ui(c);
         if (c.validation == null) c.validation = yesNo("Input validation (parse, don't validate)? (y/n) ");
-        if (c.openapi == null) c.openapi = c.openapiNeeded() && yesNo("OpenAPI spec first for the JSON API" + (c.ui != Ui.NONE ? " and the view-model routes" : "") + "? (y/n) ");
+        if (c.openapi == null) c.openapi = yesNo("OpenAPI spec first for the JSON API" + (c.ui != Ui.NONE ? " and the view-model routes" : "") + "? (y/n) ");
         if (c.playwright == null) c.playwright = c.playwrightNeeded() && yesNo("Playwright browser tests? (y/n) ");
         return c;
     }

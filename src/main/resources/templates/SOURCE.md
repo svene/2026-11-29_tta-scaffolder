@@ -74,6 +74,9 @@ generated Page table and gives it to the browser (`infra/page-table.ts`). Files 
 `pages.ts` and `server.ts`, htmx-hono's `app/main.ts`) became `.mustache` files for that. `inbound-http-json-vm`'s
 `package-lock.json.mustache` holds two whole lock files, one per value of `openapi`.
 Hono behind has the Page URLs in the spec (`svene/2026-11-29_tta-scaffolder` issue #101, from the prototype's
-`openapi/changes.patch`): `PageUrls`, `UiPageUrls`, the `*UiPage` records, `PageUrlsTest` and `PageEnvelopeTest` are
-wrapped in `{{#openapi}}` in the `hono-behind` directory, `UiPageReceiver` and `UiPageResponse` in `quarkus-pages` in `{{^openapi}}`. The
+`openapi/changes.patch`): `PageUrls`, `UiPageUrls` and `PageUrlsTest` are
+wrapped in `{{#openapi}}` in the `hono-behind` directory, the `*UiPage` records and `PageEnvelopeTest` in `quarkus-pages`, `UiPageReceiver` and `UiPageResponse` in `quarkus-pages` in `{{^openapi}}`. The
 prototype's `/overview` page is not generated: it would exist with OpenAPI only.
+Jablona with OpenAPI (this repo's issue #117) was written by hand; no prototype has it. Its `UiPage`, `UiRouteName`,
+`UiPageDefinition`, `UiPageCatalog`, `UiEnvelope`, `UiPageEnvelope`, `UiPageTest` and `UiRouteNameTest` are wrapped in
+`{{#openapi}}` in the `jablona` directory, the first four over the ones of `http-json-vm`, which are in `{{^openapi}}`.

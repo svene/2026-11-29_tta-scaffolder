@@ -28,7 +28,7 @@ final class Diff {
     static final List<String> TECHNIQUES = List.of("kafka", "avro", "htmx-hono", "hono-in-front", "hono-behind", "jablona", "validation", "openapi", "playwright");
 
     @Option(names = "--add", required = true, split = ",", paramLabel = "<technique>",
-            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind, jablona (HTML UIs, one per project), validation, openapi, playwright (needs an HTML UI, present or added); openapi does not go with jablona yet.")
+            description = "Technologies and Techniques to add: kafka, avro (needs kafka, present or added), htmx-hono, hono-in-front, hono-behind, jablona (HTML UIs, one per project), validation, openapi, playwright (needs an HTML UI, present or added).")
     List<String> add;
 
     @Option(names = "--choices", paramLabel = "<file>", description = "The project's Choices. Default: ./.tta-scaffolder.properties")
@@ -102,8 +102,6 @@ final class Diff {
         if (adding.contains("playwright")) p.playwright = true;
         if (p.avro && !p.kafka)
             return Main.error(env, "avro needs kafka", "Add both: --add kafka,avro", Main.USAGE);
-        if (p.ui == Ui.JABLONA && p.openapi)
-            return Main.error(env, Choices.JABLONA_WITHOUT_OPENAPI, "Choose another HTML UI, or leave out openapi.", Main.USAGE);
         if (p.playwright && p.ui == Ui.NONE)
             return Main.error(env, Choices.PLAYWRIGHT_NEEDS_UI, "Add both, for example: --add htmx-hono,playwright", Main.USAGE);
         Choices goal = p.complete();

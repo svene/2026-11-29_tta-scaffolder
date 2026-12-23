@@ -83,8 +83,8 @@ class PrompterTest {
     }
 
     @Test
-    void each_ui_is_chosen_by_number_or_name_and_all_but_jablona_offer_openapi() {
-        for (Ui ui : List.of(Ui.HTMX_HONO, Ui.HONO_IN_FRONT, Ui.HONO_BEHIND)) {
+    void each_ui_is_chosen_by_number_or_name() {
+        for (Ui ui : Ui.real()) {
             for (String answer : List.of(String.valueOf(ui.ordinal() + 1), ui.value)) {
                 Script s = new Script("", "org.acme", "", "n", answer, "n", "y", "y");
                 Choices c = prompter(s).askMissing(new Choices.Partial(), "shop").complete();
@@ -93,18 +93,15 @@ class PrompterTest {
                 assertThat(c).isEqualTo(States.shop(false, ui, false, true, true));
             }
         }
-        Script s = new Script("", "org.acme", "", "n", "5", "y", "y");
-        assertThat(prompter(s).askMissing(new Choices.Partial(), "shop").complete()).isEqualTo(States.shop(false, Ui.JABLONA, true, false, true));
-        assertThat(s.prompts).endsWith("HTML UI (1-5)? ", "Input validation (parse, don't validate)? (y/n) ", "Playwright browser tests? (y/n) ");
     }
 
     @Test
     void a_ui_that_does_not_go_with_a_given_choice_is_asked_again() {
         Choices.Partial p = States.shop(false, Ui.HTMX_HONO, false, true, true).toPartial();
         p.ui = null;
-        Script s = new Script("1", "5", "4");
+        Script s = new Script("1", "4");
         assertThat(prompter(s).askMissing(p, "x").complete().ui()).isEqualTo(Ui.HONO_BEHIND);
-        assertThat(out.toString(StandardCharsets.UTF_8)).contains("  --playwright needs an HTML UI", "  --openapi does not go with --ui jablona yet, try again.");
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("  --playwright needs an HTML UI");
     }
 
     @Test

@@ -15,8 +15,6 @@ public record Choices(String groupId, String artifactId, String pkg,
                       boolean kafka, boolean avro, Ui ui, boolean validation, boolean openapi, boolean playwright) {
 
     static final String PLAYWRIGHT_NEEDS_UI = "playwright needs htmx-hono, hono-in-front, hono-behind or jablona";
-    /** Until Jablona has it: svene/2026-11-29_tta-scaffolder#117. */
-    static final String JABLONA_WITHOUT_OPENAPI = "jablona does not go with openapi yet";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]+");
 
     public Choices {
@@ -24,7 +22,6 @@ public record Choices(String groupId, String artifactId, String pkg,
         requireValid(validId(artifactId), "artifact-id");
         requireValid(validPackage(pkg), "package");
         Objects.requireNonNull(ui, "ui");
-        if (ui == Ui.JABLONA && openapi) throw new IllegalArgumentException(JABLONA_WITHOUT_OPENAPI);
         if (playwright && ui == Ui.NONE) throw new IllegalArgumentException(PLAYWRIGHT_NEEDS_UI);
         if (avro && !kafka) throw new IllegalArgumentException("avro needs kafka");
     }
@@ -91,11 +88,6 @@ public record Choices(String groupId, String artifactId, String pkg,
             return !Boolean.FALSE.equals(kafka);
         }
 
-        /** OpenAPI is not a question with a UI that does not go with it; it is simply off then. */
-        boolean openapiNeeded() {
-            return ui == null || ui.goesWithOpenapi();
-        }
-
         /** Playwright tests an HTML UI: not a question without one; it is simply off then. */
         boolean playwrightNeeded() {
             return ui == null || ui.goesWithPlaywright();
@@ -109,7 +101,6 @@ public record Choices(String groupId, String artifactId, String pkg,
             check(l, "--package", pkg == null ? null : validPackage(pkg));
             if (Boolean.TRUE.equals(avro) && Boolean.FALSE.equals(kafka))
                 l.add("--avro needs Kafka: the Avro channel is a Kafka channel; leave out --no-kafka, or pass --no-avro too");
-            if (ui == Ui.JABLONA && Boolean.TRUE.equals(openapi)) l.add("--openapi does not go with --ui jablona yet");
             if (ui == Ui.NONE && Boolean.TRUE.equals(playwright))
                 l.add("--playwright needs an HTML UI to test: --ui htmx-hono, hono-in-front, hono-behind or jablona");
             return l;
@@ -135,7 +126,7 @@ public record Choices(String groupId, String artifactId, String pkg,
             if (avro == null && avroNeeded()) l.add("avro");
             if (ui == null) l.add("ui");
             if (validation == null) l.add("validation");
-            if (openapi == null && openapiNeeded()) l.add("openapi");
+            if (openapi == null) l.add("openapi");
             if (playwright == null && playwrightNeeded()) l.add("playwright");
             return l;
         }
@@ -151,8 +142,8 @@ public record Choices(String groupId, String artifactId, String pkg,
         }
 
         public Choices complete() {
-            return new Choices(groupId, artifactId, pkg, kafka, avro != null ? avro : false, ui, validation,
-                    openapi != null ? openapi : false, playwright != null ? playwright : false);
+            return new Choices(groupId, artifactId, pkg, kafka, avro != null ? avro : false, ui, validation, openapi,
+                    playwright != null ? playwright : false);
         }
     }
 
@@ -169,7 +160,7 @@ public record Choices(String groupId, String artifactId, String pkg,
         if (c.avroNeeded()) flag(sb, "avro", c.avro);
         if (c.ui != null) sb.append(" --ui ").append(c.ui.value);
         flag(sb, "validation", c.validation);
-        if (c.openapiNeeded()) flag(sb, "openapi", c.openapi);
+        flag(sb, "openapi", c.openapi);
         if (c.playwrightNeeded()) flag(sb, "playwright", c.playwright);
         return sb.toString();
     }

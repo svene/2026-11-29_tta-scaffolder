@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -62,6 +63,9 @@ class JablonaConventionsTest {
 	/** A start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
 	private static final Pattern TAG = Pattern.compile("<[a-zA-Z][\\w-]*\\b(?:\\$\\{[^}]*\\}|[^>])*>");
 	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:\\$\\{[^}]*\\}|[^>])*>");
+	/** A form with its fields, up to its end tag. */
+	private static final Pattern FORM = Pattern.compile("(?s)(<form\\b(?:\\$\\{[^}]*\\}|[^>])*>)(.*?)</form>");
+	private static final Pattern FIELD_NAME = Pattern.compile("(?s)<(?:input|select|textarea)\\b[^>]*?\\sname\\s*=\\s*\"([^\"]*)\"");
 	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
@@ -173,6 +177,34 @@ class JablonaConventionsTest {
 			if (!verbs.equals(List.of(match.group(1).toUpperCase()))) problems.add(where + ", but the method's verb is " + verbs);
 		}));
 		assertTrue(problems.isEmpty(), "mutation attributes that no Java method answers: " + problems);
+	}
+
+	/**
+	 * A form sends its fields by name: one that is no {@code @FormParam} of its Action is lost, and a parameter without a
+	 * field is always null. A form's fields stand in the form's own template.
+	 */
+	@Test
+	void form_fields_are_the_parameters_of_their_action() {
+		List<String> problems = new ArrayList<>();
+		templates.forEach((file, text) -> FORM.matcher(text).results().forEach(form -> {
+			Matcher mutation = MUTATION_ATTRIBUTE.matcher(form.group(1));
+			if (!mutation.find()) return;
+			Matcher call = ACTION_URL.matcher(mutation.group(2));
+			if (!call.matches()) return; // mutations_name_a_java_method_and_its_verb reports it
+			Set<String> fields = new TreeSet<>();
+			FIELD_NAME.matcher(form.group(2)).results().forEach(field -> fields.add(field.group(1)));
+			Set<String> parameters = new TreeSet<>();
+			importedClasses.stream().filter(javaClass -> javaClass.getSimpleName().equals(call.group(1)))
+				.flatMap(javaClass -> javaClass.getMethods().stream())
+				.filter(method -> method.getName().equals(call.group(2)))
+				.flatMap(method -> method.getParameterAnnotations().stream()).flatMap(Set::stream)
+				.filter(annotation -> annotation.getRawType().getName().equals("jakarta.ws.rs.FormParam"))
+				.forEach(annotation -> parameters.add(String.valueOf(annotation.get("value").orElse(""))));
+			if (!fields.equals(parameters)) {
+				problems.add(ROOT.relativize(file) + " has the fields " + fields + ", but " + call.group(1) + "." + call.group(2) + " takes " + parameters);
+			}
+		}));
+		assertTrue(problems.isEmpty(), "forms whose fields are not their Action's form parameters: " + problems);
 	}
 
 	/**

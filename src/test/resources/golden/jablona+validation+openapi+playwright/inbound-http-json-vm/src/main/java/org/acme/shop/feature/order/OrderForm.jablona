@@ -1,0 +1,53 @@
+package org.acme.shop.feature.order;
+
+import io.github.svene.jablona.Html;
+import org.acme.shop.cross.htmlrender.app.UiRouteName;
+import org.acme.shop.cross.htmlrender.generated.Msg;
+
+import static org.acme.shop.cross.htmlrender.app.UiEventName.OrderPlaced;
+import static org.acme.shop.cross.htmlrender.infra.ActionUrl.actionUrl;
+import static org.acme.shop.cross.htmlrender.infra.FieldAttributes.attrs;
+
+/**
+ * The OrderForm route: one table's order form. The inputs carry the Field constraints ({@code type} too), so the browser
+ * blocks a submit it can tell is invalid. Submitting POSTs to OrderActionReceiver.place; nothing is swapped
+ * ({@code hx-swap="none"}):
+ * <ul>
+ *   <li>204 + HX-Trigger OrderPlaced: the wrapper re-fetches an empty form. htmx fires the event on the form, so it
+ *   bubbles to this wrapper only; the other tables' forms keep what is typed in them.
+ *   <li>400 or 409 problem details: the form-problems extension shows each violation on its field, any other text in
+ *   {@code [data-form-problems]}. The input stays as typed.
+ * </ul>
+ * The inputs carry the text of each validity state too ({@code vm.messages()}, in the User's language), which the
+ * extension makes the browser's message: a constraint the browser blocks reads as the server's violation would.
+ */
+final class OrderForm {
+
+static Html render(OrderFormVM vm) { return html`
+	<div
+		class="block"
+		hx-get="${UiRouteName.OrderForm.url(vm.table())}"
+		hx-trigger="${OrderPlaced}"
+		hx-swap="outerHTML"
+	>
+		<form hx-post="${actionUrl(OrderActionContract.class, "place", vm.table())}" hx-swap="none">
+			<div class="field is-grouped">
+				<div class="control is-expanded">
+					<label class="label" for="order-item-${vm.table()}">${Msg.orderFormItem()}</label>
+					<input id="order-item-${vm.table()}" class="input" name="item" ${attrs(vm.constraints().get("item"), vm.messages().get("item"))}>
+				</div>
+				<div class="control">
+					<label class="label" for="order-quantity-${vm.table()}">${Msg.orderFormQuantity()}</label>
+					<input id="order-quantity-${vm.table()}" class="input" name="quantity" ${attrs(vm.constraints().get("quantity"), vm.messages().get("quantity"))}>
+				</div>
+			</div>
+			<p class="help is-danger" data-form-problems></p>
+			<div class="field">
+				<div class="control">
+					<button type="submit" class="button is-primary">${Msg.orderFormSubmit()}</button>
+				</div>
+			</div>
+		</form>
+	</div>
+`; }
+}

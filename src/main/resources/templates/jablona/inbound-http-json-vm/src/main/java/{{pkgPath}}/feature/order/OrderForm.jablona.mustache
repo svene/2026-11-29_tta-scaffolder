@@ -32,7 +32,7 @@ static Html render(OrderFormVM vm) { return html`
 		hx-trigger="${OrderPlaced}"
 		hx-swap="outerHTML"
 	>
-		<form hx-post="${actionUrl(OrderActionReceiver.class, "place", vm.table())}" hx-swap="none">
+		<form hx-post="${actionUrl(OrderAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, "place", vm.table())}" hx-swap="none">
 			<div class="field is-grouped">
 				<div class="control is-expanded">
 					<label class="label" for="order-item-${vm.table()}">${Msg.orderFormItem()}</label>

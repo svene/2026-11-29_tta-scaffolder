@@ -2,22 +2,27 @@ package {{package}}.cross.htmlrender.infra;
 
 import jakarta.ws.rs.core.UriBuilder;
 
+{{^openapi}}
 /** The URL of an Action, for {@code hx-post} and the like, from the {@code @Path}s of its Receiver. */
+{{/openapi}}
+{{#openapi}}
+/** The URL of an Action, for {@code hx-post} and the like, from the {@code @Path}s of its Contract, generated from the spec. */
+{{/openapi}}
 public final class ActionUrl {
 
 	private ActionUrl() {
 	}
 
 	/**
-	 * {@code hx-post="${actionUrl(ReservationActionReceiver.class, "leave", vm.table())}"}. The method is a string, so
+	 * {@code hx-post="${actionUrl(ReservationAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, "leave", vm.table())}"}. The method is a string, so
 	 * javac does not see a misspelt one: {@code JablonaConventionsTest} does.
 	 *
 	 * @param parameters the values of the path's parameters, in their order
 	 */
-	public static String actionUrl(Class<?> receiver, String method, Object... parameters) {
-		UriBuilder url = UriBuilder.fromResource(receiver);
-		boolean hasPath = java.util.Arrays.stream(receiver.getMethods())
+	public static String actionUrl(Class<?> {{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}, String method, Object... parameters) {
+		UriBuilder url = UriBuilder.fromResource({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}});
+		boolean hasPath = java.util.Arrays.stream({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}.getMethods())
 			.anyMatch(each -> each.getName().equals(method) && each.isAnnotationPresent(jakarta.ws.rs.Path.class));
-		return (hasPath ? url.path(receiver, method) : url).build(parameters).toString();
+		return (hasPath ? url.path({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}, method) : url).build(parameters).toString();
 	}
 }

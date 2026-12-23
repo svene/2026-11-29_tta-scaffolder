@@ -4,8 +4,14 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.specification.RequestSpecification;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
+{{#openapi}}
+import {{package}}.cross.contract.InvalidInput;
+import {{package}}.cross.htmlrender.infra.UiEnvelope;
+{{/openapi}}
+{{^openapi}}
 import {{package}}.cross.htmlrender.infra.UiPageResponse;
 import {{package}}.cross.htmlrender.infra.UiResponse;
+{{/openapi}}
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import org.junit.jupiter.api.Test;
@@ -30,8 +36,15 @@ import static org.hamcrest.Matchers.startsWith;
 /**
  * What Quarkus makes of a request for HTML: document or fragment, in which language, and what the User gets when a
  * Receiver or a template fails. Without {@code text/html} the same URLs answer JSON: the other tests of this module.
+{{#openapi}}
+ * <p>
+ * {@code @InvalidInput}: the spec describes the JSON the Receivers answer, not what becomes of it here.
+{{/openapi}}
  */
 @QuarkusTest
+{{#openapi}}
+@InvalidInput
+{{/openapi}}
 class HtmlRenderTest {
 
 	private static final String BROWSER = "text/html,application/xhtml+xml,*/*;q=0.8";
@@ -44,13 +57,19 @@ class HtmlRenderTest {
 			if ("receiver".equals(request.getHeaderString("X-Fail"))) throw new IllegalStateException("secret");
 		}
 
-		/** Stands for a template that throws: it gets a view model of null. Runs before the filter that renders. */
+		/** Stands for a template that throws: {{^openapi}}it gets a view model of null{{/openapi}}{{#openapi}}an envelope whose template does{{/openapi}}. Runs before the filter that renders. */
 		@ServerResponseFilter(priority = 6000)
 		public void template(ContainerRequestContext request, ContainerResponseContext response) {
 			if (!"template".equals(request.getHeaderString("X-Fail"))) return;
+{{^openapi}}
 			UiResponse part = response.getEntity() instanceof UiPageResponse page ? page.parts().getFirst() : (UiResponse) response.getEntity();
 			UiResponse broken = new UiResponse(part.route(), null);
 			response.setEntity(response.getEntity() instanceof UiPageResponse page ? new UiPageResponse(page.page(), List.of(broken)) : broken);
+{{/openapi}}
+{{#openapi}}
+			UiEnvelope broken = () -> { throw new IllegalStateException("secret"); };
+			response.setEntity(broken);
+{{/openapi}}
 		}
 	}
 
@@ -63,7 +82,7 @@ class HtmlRenderTest {
 	}
 
 	private static RequestSpecification invalidForm() {
-		return htmx().contentType("application/x-www-form-urlencoded").formParam("name", "").formParam("persons", "x");
+		return htmx(){{#openapi}}.accept("text/html, application/problem+json"){{/openapi}}.contentType("application/x-www-form-urlencoded").formParam("name", "").formParam("persons", "x");
 	}
 
 	@Test
@@ -129,11 +148,13 @@ class HtmlRenderTest {
 			.then().statusCode(302).header("Location", endsWith("/restaurant"));
 	}
 
+{{^openapi}}
 	@Test
 	void theInternalPathOfThePages_isNotFound() {
 		given().when().get("/uipage/Tables").then().statusCode(404);
 	}
 
+{{/openapi}}
 	@Test
 	void theAssetsOfThePage_areServedForGood() throws IOException {
 		Path assets = Path.of("target/classes/META-INF/resources/assets");
@@ -175,7 +196,13 @@ class HtmlRenderTest {
 
 	@Test
 	void problemDetails_getTheirTexts_forHtmxOnly() {
+{{^openapi}}
 		invalidForm().header("Accept-Language", "de").when().post("/reservations")
+{{/openapi}}
+{{#openapi}}
+		// noFilters: a violation's text is added for the browser; the spec's schema of a violation does not have it
+		invalidForm().noFilters().header("Accept-Language", "de").when().post("/reservations")
+{{/openapi}}
 			.then().statusCode(400).contentType(PROBLEM)
 {{#validation}}
 			.body("errors[0].detail", is("must not be blank")).body("errors[0].text", is("darf nicht leer sein"))
@@ -184,7 +211,7 @@ class HtmlRenderTest {
 {{^validation}}
 			.body("errors[0].detail", is("must not be blank")).body("errors[0].text", nullValue()); // no Message code
 {{/validation}}
-		htmx().header("Accept-Language", "de").when().post("/tables/5/leave")
+		htmx(){{#openapi}}.accept("text/html, application/problem+json"){{/openapi}}.header("Accept-Language", "de").when().post("/tables/5/leave")
 			.then().statusCode(409).contentType(PROBLEM).body("text", is("Tisch 5 ist nicht besetzt."));
 		invalidForm().header("HX-Request", "false").when().post("/reservations")
 			.then().statusCode(400).contentType(PROBLEM).body("status", is(400)).body("errors[0].text", nullValue());

@@ -1,0 +1,36 @@
+package org.acme.shop.feature.reservation;
+
+import io.github.svene.jablona.Html;
+import org.acme.shop.cross.htmlrender.generated.Msg;
+
+import static io.github.svene.jablona.Html.each;
+import static io.github.svene.tta.i18n.runtime.Texts.formatTime;
+
+/** The TablesPage route: the five tables with who sits there, and every reservation request with what became of it. */
+final class TablesPage {
+
+static Html render(TablesPageVM vm) { return html`
+	<h1 class="title">${Msg.reservationTablesTitle()}</h1>
+	<div class="columns">
+		<div class="column is-half">
+			<h2 class="title is-4">${Msg.reservationTablesTables()}</h2>
+			<ul id="tables" class="box">
+				${each(vm.tables(), table -> html`<li id="tables-row-${table.number()}">${ReservationTexts.table(table)}</li>`)}
+			</ul>
+		</div>
+		<div class="column is-half">
+			<h2 class="title is-4">${Msg.reservationTablesReservations()}</h2>
+			${!vm.history().isEmpty()
+				? html`
+					<table id="reservation-history" class="table is-fullwidth is-striped">
+						<thead><tr><th>${Msg.reservationTablesRequested()}</th><th>${Msg.reservationTablesReservation()}</th></tr></thead>
+						<tbody>
+							${each(vm.history(), row -> html`<tr><td>${formatTime(row.requestedAt())}</td><td>${ReservationTexts.history(row)}</td></tr>`)}
+						</tbody>
+					</table>
+				`
+				: html`<p class="has-text-grey">${Msg.reservationTablesEmpty()}</p>`}
+		</div>
+	</div>
+`; }
+}
