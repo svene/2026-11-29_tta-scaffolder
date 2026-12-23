@@ -72,7 +72,7 @@ which is why CI runs it in parts.
 
 The default set is every state that has planted cases (the folders under
 `src/test/resources/verify-fails/`) plus `kafka+htmx-hono+validation+openapi+playwright`,
-`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi+playwright`: 22 states that
+`kafka+hono-in-front+validation+openapi+playwright` and `kafka+hono-behind+validation+openapi+playwright`: 23 states that
 take about 60% of the time of all 61, and every planted case runs. A new planted case for another state adds that state to it.
 
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
@@ -95,6 +95,11 @@ lines together hold each case once.
 
 The `warm` job fills one Maven cache for all matrix jobs, and only when a template `pom.xml` or the
 Maven wrapper changed; the matrix jobs only restore it.
+
+### The Kubernetes example
+
+No check deploys `kubernetes/deployment.yaml` of `hono-in-front` or `hono-behind`. After changing one, or a Dockerfile,
+a port or a health path, generate a project and follow its README, "Run on Kubernetes", once on k3d.
 
 ### Planted cases
 
