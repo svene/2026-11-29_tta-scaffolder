@@ -144,6 +144,9 @@ class OrderMessageReceiverTest {
      * The Receiver runs on a virtual thread, where SmallRye processes messages concurrently unless
      * {@code max-concurrency=1} caps it (application.properties). The handler is slow on purpose, so that without the
      * cap the messages overlap.
+     * <p>
+     * Kafka delivers at least once: a rebalance during the test can bring a message a second time, also after later
+     * ones. So the order is that of the first deliveries, and the test waits for the last message, not for a count.
      */
     @Test
     void messages_are_processed_one_at_a_time_in_order() throws Exception {
@@ -172,8 +175,8 @@ class OrderMessageReceiverTest {
             send(message(id, "kafka-order", "1"));
         }
 
-        await().atMost(30, SECONDS).until(() -> received.size() >= sent.size());
-        assertThat(received).containsExactlyElementsOf(sent);
+        await().atMost(30, SECONDS).until(() -> received.contains(sent.getLast()));
+        assertThat(received.stream().distinct()).containsExactlyElementsOf(sent);
         assertThat(maxInFlight).hasValue(1);
     }
 
