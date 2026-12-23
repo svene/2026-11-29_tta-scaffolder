@@ -6,6 +6,7 @@ import {{package}}.cross.contract.InvalidInput;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -13,9 +14,14 @@ import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
@@ -102,6 +108,29 @@ class HtmlRenderTest {
 	void aComponent_isRenderedToo() {
 		htmx(RenderServerStub.ECHO).when().get("/uiroute/TablesPage").then().statusCode(200).contentType("text/html")
 			.body(containsString("\"route\":\"TablesPage\""));
+	}
+
+	/**
+	 * A race: RenderServerClient must be ready to read the answer's body before the answer comes, or the body is lost and
+	 * the User gets an empty 200. Requests that come in bursts, as a page's do, showed it on a machine with few cores.
+	 */
+	@Test
+	void requestsInBursts_neverGetAnEmptyAnswer() throws InterruptedException {
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port + "/uiroute/TablesPage"))
+			.header("Accept", "text/html").header("HX-Request", "true").header("Cookie", "lang=" + RenderServerStub.ECHO).build();
+		int empty = 0;
+		try (HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+			for (int burst = 0; burst < 500; burst++) {
+				List<CompletableFuture<HttpResponse<String>>> answers = Stream.generate(() ->
+					http.sendAsync(request, HttpResponse.BodyHandlers.ofString())).limit(3).toList();
+				for (CompletableFuture<HttpResponse<String>> answer : answers) {
+					assertThat(answer.join().statusCode()).isEqualTo(200);
+					if (answer.join().body().isEmpty()) empty++;
+				}
+				Thread.sleep(3);
+			}
+		}
+		assertThat(empty).as("empty answers of 1500").isZero();
 	}
 
 	@Test

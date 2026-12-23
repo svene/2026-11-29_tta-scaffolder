@@ -100,14 +100,15 @@ public class RenderServerClient {
         if (language.accepted() != null) options.putHeader("Accept-Language", language.accepted());
         AtomicReference<HttpClientRequest> sent = new AtomicReference<>();
         return Uni.createFrom().<byte[]>emitter(emitter -> http.request(options)
+                // Reading the body is part of this callback, on the event loop. As a further compose of the calling thread
+                // it could come after the answer, whose body would then be gone: a 200 without a body.
                 .compose(request -> {
                     sent.set(request);
-                    return request.send(Buffer.buffer(json));
+                    return request.send(Buffer.buffer(json)).compose(response -> response.body().map(answer -> {
+                        if (response.statusCode() != 200) throw new RenderFailed(response.statusCode());
+                        return answer.getBytes();
+                    }));
                 })
-                .compose(response -> response.body().map(answer -> {
-                    if (response.statusCode() != 200) throw new RenderFailed(response.statusCode());
-                    return answer.getBytes();
-                }))
                 .onSuccess(emitter::complete)
                 .onFailure(emitter::fail))
             // The timeout below cancels. An answer that stops half way would otherwise keep its connection for good.
