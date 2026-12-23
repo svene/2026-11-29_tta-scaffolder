@@ -105,10 +105,19 @@ The Choices match the Setup guide:
 
 ([How are the templates laid out in this repo?](https://github.com/svene/2026-11-29_tta-scaffolder/issues/9), [Kafka reference output](https://github.com/svene/2026-11-29_tta-scaffolder/issues/4))
 
-- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `avro`, `htmx-hono`, `hono-in-front`, `hono-behind`, `validation`, `openapi`, `playwright`. The HTML UI steps first render the shared directory `http-json-vm`, and `hono-in-front` and `hono-behind` then render `ui-hono`, the part of the Node module `ui-hono` that does not depend on where Hono runs (`Step.templateDirs()`).
+- **Overlay layers:** `src/main/resources/templates/<layer>/`, one layer per step: `bare`, `triptych`, `kafka`, `avro`, `htmx-hono`, `hono-in-front`, `hono-behind`, `validation`, `openapi`, `playwright`. An HTML UI step first renders the directories it shares with other UIs, then its own (`Step.templateDirs()`):
+
+    | Shared directory | Holds | Rendered by |
+    |---|---|---|
+    | `http-json-vm` | the Java of `inbound-http-json-vm`, its tests, pom and spec, the Message catalogs, the htmx extensions `form-problems.ts` and `hx-ui-events.ts` | every HTML UI |
+    | `hono-templates` | the TypeScript of `inbound-http-json-vm`: templates, route table, build, tests, `PageTableWriter` | `htmx-hono`, `hono-in-front`, `hono-behind` |
+    | `browser-code` | the browser bundle's sources and the vendored assets | `hono-in-front`, `hono-behind` |
+    | `ui-hono` | the rest of the Node module `ui-hono` that does not depend on where Hono runs | `hono-in-front`, `hono-behind` |
+    | `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, the error pages | `hono-behind` |
+
   - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
   - Layers only add or replace, never delete. A file that a later step makes obsolete is wrapped in a negated section of that step's Choice instead (the `UiRouteName`, `UiPage` and Page table classes in `{{^openapi}}…{{/openapi}}`: with OpenAPI the spec `inbound-http-json-vm.yaml` takes their place).
-- **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table.
+- **Mirrored output tree:** a template's path is its output path, with Mustache tags in folder names (`core/src/main/java/{{pkgPath}}/…`). There is no mapping table. Where UIs keep the same file in different folders, the folder is a model key (`{{browserModule}}`, `{{htmxExtensionsDir}}`, `{{messagesDir}}`), so there is one source.
 - **Shared files** (parent pom, app-server pom, `application.properties`, `README.md`, `.gitignore`) are whole templates in the layer that creates them, with sections such as `{{#kafka}}…{{/kafka}}`. There are no fragments and no anchors.
 - **Render or copy:** only `*.mustache` files are rendered, with the suffix stripped. Everything else is copied byte-for-byte. Folder names are always rendered.
 - **Conditional files:** a `*.mustache` file that renders to nothing produces no file and replaces nothing. A layer's file that only exists with another Technology or Technique is wrapped whole in that section (the `validation` layer's Kafka-only files in `{{#kafka}}…{{/kafka}}` and its Avro-only Delivery slice files in `{{#avro}}…{{/avro}}`, its HTML-UI-only files in `{{#httpJsonVm}}…{{/httpJsonVm}}`). Within one file, sections pick a variant: the `playwright` layer's `navigation.spec.ts` has the tests that hold for both UIs with `ui-hono` in `{{#uiHono}}…{{/uiHono}}`.

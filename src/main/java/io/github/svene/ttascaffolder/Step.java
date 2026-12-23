@@ -59,23 +59,31 @@ public enum Step {
     }
 
     /**
-     * The template directories this step renders, in order. Usually just {@link #layer}; the HTML UIs share
-     * {@code http-json-vm} (the inbound-http-json-vm module: View models, Envelopes, templates, route table) and add
-     * their own directory on top. Hono in front and Hono behind take the part of their Node module that does not depend
-     * on where Hono runs from {@code ui-hono}.
+     * The template directories this step renders, in order. Usually just {@link #layer}; an HTML UI first renders the
+     * ones it shares with other UIs, then its own on top.
      */
     public List<String> templateDirs() {
         return switch (this) {
-            case HTMX_HONO -> List.of(SHARED_JSON_VM, layer);
-            case HONO_IN_FRONT, HONO_BEHIND -> List.of(SHARED_JSON_VM, SHARED_UI_HONO, layer);
+            case HTMX_HONO -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, layer);
+            case HONO_IN_FRONT -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO, layer);
+            case HONO_BEHIND -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO,
+                    SHARED_QUARKUS_PAGES, layer);
             default -> List.of(layer);
         };
     }
 
-    /** The template directory every HTML UI renders: the inbound-http-json-vm module. Not a step of its own. */
+    // The shared template directories; none is a step of its own.
+
+    /** Every HTML UI: the Java of inbound-http-json-vm, its spec, the Message catalogs, the two shared htmx extensions. */
     static final String SHARED_JSON_VM = "http-json-vm";
-    /** The template directory of a UI rendered by Hono on Node: ui-hono without its server. Not a step of its own. */
+    /** A UI with Hono templates: the TypeScript of inbound-http-json-vm and its build. */
+    static final String SHARED_HONO_TEMPLATES = "hono-templates";
+    /** A UI whose HTML is rendered on a server: the browser bundle and the vendored assets. */
+    static final String SHARED_BROWSER_CODE = "browser-code";
+    /** A UI rendered by Hono on Node: ui-hono without its server and without the browser code. */
     static final String SHARED_UI_HONO = "ui-hono";
+    /** A UI whose Page URLs Quarkus answers with HTML: the Receiver of the pages and the error pages. */
+    static final String SHARED_QUARKUS_PAGES = "quarkus-pages";
 
     /** The steps a run makes, one commit each. */
     public static List<Step> chosen(Choices c) {

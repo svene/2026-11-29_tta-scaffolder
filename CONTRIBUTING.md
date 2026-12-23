@@ -14,7 +14,7 @@ The tests need git with `user.name` and `user.email` set; the git flow test uses
 | What | Where |
 |------|-------|
 | Code | `src/main/java/io/github/svene/ttascaffolder/` |
-| Templates, one folder per layer | `src/main/resources/templates/<layer>/` |
+| Templates, one folder per layer, plus those the HTML UIs share (`Step.templateDirs()`) | `src/main/resources/templates/<layer>/` |
 | Where the templates came from | `src/main/resources/templates/SOURCE.md` |
 | Golden trees, one per state | `src/test/resources/golden/<state>/` |
 | Planted cases | `src/test/resources/verify-fails/<state>/<case>/` |
@@ -146,13 +146,14 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      `inbound-http-json-vm` `package.json`, shared by the HTML UIs, is a template
      (`package.json.mustache`). Generate a project, run `npm install` in its `inbound-http-json-vm/`,
      and copy the new `package-lock.json` back into
-     `src/main/resources/templates/http-json-vm/inbound-http-json-vm/package-lock.json.mustache`.
+     `src/main/resources/templates/hono-templates/inbound-http-json-vm/package-lock.json.mustache`.
      That template holds two lock files, `{{^openapi}}…{{/openapi}}{{#openapi}}…{{/openapi}}`,
      since OpenAPI adds openapi-typescript and drops typescript-generator's toolchain: regenerate
      each from a project without and one with `--openapi`. The same goes for
      the `ui-hono/` of `hono-in-front` and `hono-behind` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
-   - For a vendored file, rename the folder and update every reference to it.
+   - For a vendored file, rename the folder and update every reference to it. htmx and Bulma are vendored twice: in
+     `htmx-hono` and, for the UIs rendered on a server, in `browser-code/{{browserModule}}/static/`.
    - The Node version of `ui-hono` stands twice: `node.version` in `ui-hono/pom.xml` and the base image in
      `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
