@@ -105,3 +105,13 @@ test("a page whose first connect is retried opens one stream only", async ({cont
 		await watcher.close();
 	}
 });
+
+// Firefox lets a second request for a URL wait for the end of the first one's answer, which a stream never has: then
+// only one tab gets a channel. A request that bypasses the cache does not wait. The suite runs in Chromium, which has
+// no such rule, so this checks the request: with cache "no-store" the browser sends Cache-Control: no-cache.
+test("the channel's request bypasses the HTTP cache", async ({page, browserName}) => {
+	test.skip(browserName !== "chromium", "only Chromium shows the header; elsewhere the specs with two pages cover it");
+	const request = page.waitForRequest("**/ui-events");
+	await openRestaurant(page);
+	expect((await (await request).allHeaders())["cache-control"]).toBe("no-cache");
+});
