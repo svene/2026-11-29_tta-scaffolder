@@ -174,7 +174,7 @@ class HtmlRenderTest {
 		invalidForm().header("Accept-Language", "de").when().post("/reservations")
 			.then().statusCode(400).contentType(PROBLEM)
 			.body("errors[0].detail", is("must not be blank")).body("errors[0].text", is("darf nicht leer sein"))
-			.body("errors[1].text", is("must be a number")); // core has it in English only
+			.body("errors[1].text", is("muss eine Zahl sein")); // the project's own, from de.json
 		htmx().header("Accept-Language", "de").when().post("/tables/5/leave")
 			.then().statusCode(409).contentType(PROBLEM).body("text", is("Tisch 5 ist nicht besetzt."));
 		invalidForm().header("HX-Request", "false").when().post("/reservations")
