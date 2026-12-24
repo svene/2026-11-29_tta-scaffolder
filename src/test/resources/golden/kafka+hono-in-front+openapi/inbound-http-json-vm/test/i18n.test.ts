@@ -60,6 +60,7 @@ test("t formats the message of a code", () => {
 	assert.equal(german().t("app.language"), "Sprache");
 	assert.equal(german().translate("test.guests", {n: 1}), "1 Person");
 	assert.equal(german().translate("test.wait", {wait: "PT1H30M"}), "Noch 1 Stunde, 30 Minuten");
+	assert.equal(german().translate("test.wait", {wait: "PT0S"}), "Noch 0 Sekunden");
 	assert.equal(german().translate("test.markup", {name: "<i>"}), "<i> <b>");
 });
 

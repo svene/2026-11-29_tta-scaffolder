@@ -63,7 +63,7 @@ The User's language is the one of the `lang` cookie, else the first of the brows
 
 The methods of `Msg` and the formats of `Texts` work only inside `Texts.in(language, ...)`, which `HtmlRenderFilter` calls per request; elsewhere they throw. A unit test of a template does the same: `Texts.in(Msg.LANGUAGES.choose("en", null), () -> KitchenOrders.render(vm))`.
 
-A message comes from the language's file, else from the project's `ValidationMessages*.properties`, else from Hibernate Validator, else it is the English one. A region adds to its language: `pt-BR.json` needs only what differs from `pt.json`.
+A message comes from the language's file, else from the project's `ValidationMessages*.properties`, else from Hibernate Validator, else it is the English one. The project's own constraint messages, such as `org.acme.shop.Number.message`, have their English text in `core`'s `ValidationMessages.properties` and their translations in the language's file. A region adds to its language: `pt-BR.json` needs only what differs from `pt.json`.
 
 - The build (`JavaMessagesWriter` of tta-i18n) **fails** on a message that is not valid MessageFormat 2 or uses a function or option the application does not have, on a parameter the English message does not have, and on a code in a translation that does not exist in English or in the validation messages.
 - It **warns** of codes a translation lacks, which are shown in English, and of codes in `en.json` that no source names. The latter is fine for a code put together at runtime.

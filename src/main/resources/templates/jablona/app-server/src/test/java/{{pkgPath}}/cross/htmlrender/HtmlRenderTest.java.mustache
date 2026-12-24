@@ -206,7 +206,7 @@ class HtmlRenderTest {
 			.then().statusCode(400).contentType(PROBLEM)
 {{#validation}}
 			.body("errors[0].detail", is("must not be blank")).body("errors[0].text", is("darf nicht leer sein"))
-			.body("errors[1].text", is("must be a number")); // core has it in English only
+			.body("errors[1].text", is("muss eine Zahl sein")); // the project's own, from de.json
 {{/validation}}
 {{^validation}}
 			.body("errors[0].detail", is("must not be blank")).body("errors[0].text", nullValue()); // no Message code

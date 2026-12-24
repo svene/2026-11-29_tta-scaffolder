@@ -56,6 +56,9 @@ const functions = {...DraftFunctions, duration};
 function duration(ctx: MessageFunctionContext, options: Record<string, unknown>, operand?: unknown): MessageValue<string> {
 	const style = options.style === undefined ? undefined : String(options.style);
 	// TypeScript's es2022 library does not know it; every browser has it since March 2025.
-	const text: string = new (Intl as any).DurationFormat(ctx.locales, {style}).format(String(operand));
+	const format = (options: object): string =>
+		new (Intl as any).DurationFormat(ctx.locales, {style, ...options}).format(String(operand));
+	// It leaves out units of zero, so a duration of zero would be an empty text: that one is "0 sec".
+	const text = format({}) || format({secondsDisplay: "always"});
 	return {type: "duration", toString: () => text};
 }

@@ -23,6 +23,7 @@
 	"order.list.sent": "{$quantity :integer}× {$item} gesendet",
 	"order.status.inKitchen": "in der Küche",
 	"order.status.sent": "gesendet",
+	"org.acme.shop.Number.message": "muss eine Zahl sein",
 	"reservation.form.name": "Name",
 	"reservation.form.persons": "Personen",
 	"reservation.form.submit": "Tisch reservieren",
