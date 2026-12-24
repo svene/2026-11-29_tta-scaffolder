@@ -1,0 +1,1 @@
+A static file outside /assets/, for AssetCachingTest.

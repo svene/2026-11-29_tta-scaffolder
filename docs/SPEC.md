@@ -114,7 +114,7 @@ The Choices match the Setup guide:
     | `hono-templates` | the TypeScript of `inbound-http-json-vm`: templates, route table, build, tests, `PageTableWriter` | `htmx-hono`, `hono-in-front`, `hono-behind` |
     | `browser-code` | the browser bundle's sources and the vendored assets | `hono-in-front`, `hono-behind`, `jablona` |
     | `ui-hono` | the rest of the Node module `ui-hono` that does not depend on where Hono runs | `hono-in-front`, `hono-behind` |
-    | `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, with OpenAPI the `*UiPage` page envelopes, the error pages | `hono-behind`, `jablona` |
+    | `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, with OpenAPI the `*UiPage` page envelopes, the error pages, and `AssetCaching` | `hono-behind`, `jablona` |
 
   - A state renders its layers in chain order, and a later layer's file replaces an earlier one at the same path.
   - Layers only add or replace, never delete. A file that a later step makes obsolete is wrapped in a negated section of that step's Choice instead (the `UiRouteName`, `UiPage` and Page table classes in `{{^openapi}}…{{/openapi}}`: with OpenAPI the spec `inbound-http-json-vm.yaml` takes their place; for Jablona, the `jablona` directory has smaller `UiRouteName` and `UiPage` enums in `{{#openapi}}…{{/openapi}}`).
