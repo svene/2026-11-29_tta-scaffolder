@@ -8,6 +8,7 @@ import org.acme.shop.cross.problem.ActionProblem;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import io.github.svene.tta.validation.FieldViolation;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
@@ -31,6 +32,7 @@ import java.util.Map;
  * allows them (error-rules.js).
  */
 @RunOnVirtualThread
+@RegisterForReflection(targets = ReservationActionContract.class) // actionUrl reads its @Paths, in a native image too
 public class ReservationActionReceiver implements ReservationActionContract {
 
 	private static final Logger LOG = Logger.getLogger(ReservationActionReceiver.class);

@@ -8,6 +8,7 @@ import org.acme.shop.cross.problem.ActionProblem;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import io.github.svene.tta.validation.FieldViolation;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
@@ -25,8 +26,11 @@ import java.util.Map;
  * the browser's form-problems extension shows each violation on its field, and nothing is swapped. A table nobody sits
  * at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
  * Path, verb, path parameter, form fields and the HX-Trigger event come from OrderActionContract, generated from
+ * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
+ * allows them (error-rules.js).
  */
 @RunOnVirtualThread
+@RegisterForReflection(targets = OrderActionContract.class) // actionUrl reads its @Paths, in a native image too
 public class OrderActionReceiver implements OrderActionContract {
 
 	private static final Logger LOG = Logger.getLogger(OrderActionReceiver.class);

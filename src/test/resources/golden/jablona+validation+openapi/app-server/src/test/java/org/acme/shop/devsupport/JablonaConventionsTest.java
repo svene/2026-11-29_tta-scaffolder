@@ -3,6 +3,7 @@ package org.acme.shop.devsupport;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tngtech.archunit.ArchConfiguration;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -170,6 +171,28 @@ class JablonaConventionsTest {
 			if (!verbs.equals(List.of(match.group(1).toUpperCase()))) problems.add(where + ", but the method's verb is " + verbs);
 		}));
 		assertTrue(problems.isEmpty(), "mutation attributes that no Java method answers: " + problems);
+	}
+
+	/**
+	 * {@code actionUrl} reads the Contract by reflection. A native image keeps a Contract's methods only if they are
+	 * registered; without that every page with the form fails there, while the JVM build works.
+	 */
+	@Test
+	void contracts_named_in_action_urls_are_registered_for_reflection() {
+		Set<String> registered = new HashSet<>();
+		importedClasses.stream().flatMap(javaClass -> javaClass.getAnnotations().stream())
+			.filter(annotation -> annotation.getRawType().getName().equals("io.quarkus.runtime.annotations.RegisterForReflection"))
+			.flatMap(annotation -> Stream.of((JavaClass[]) annotation.get("targets").orElse(new JavaClass[0])))
+			.forEach(target -> registered.add(target.getSimpleName()));
+		Set<String> problems = new TreeSet<>();
+		templates.forEach((file, text) -> MUTATION_ATTRIBUTE.matcher(text).results().forEach(match -> {
+			Matcher call = ACTION_URL.matcher(match.group(2));
+			if (call.matches() && !registered.contains(call.group(1))) {
+				problems.add(call.group(1) + " in " + ROOT.relativize(file));
+			}
+		}));
+		assertTrue(problems.isEmpty(), "Contracts that a native image cannot read; put @RegisterForReflection(targets ="
+			+ " XActionContract.class) on the Receiver: " + problems);
 	}
 
 	/**

@@ -104,7 +104,8 @@ a port or a health path, generate a project and follow its README, "Run on Kuber
 ### A native image
 
 No check builds one. After changing how Jablona renders or what is registered for reflection, or after a bump of Quarkus,
-Jablona or tta-libs, generate `jablona+validation` and build it as its README, "Build and run", says. Compare pages,
+Jablona or tta-libs, generate `jablona+validation` and
+`jablona+validation+openapi` and build them as their README, "Build and run", says. Compare pages,
 fragments, problem details and both languages with the JVM build.
 
 ### Browsers other than Chromium

@@ -1,0 +1,2 @@
+@@ inbound-http-json-vm/src/main/java/org/acme/shop/feature/order/OrderActionReceiver.java
+-@RegisterForReflection(targets = OrderActionContract.class) // actionUrl reads its @Paths, in a native image too
