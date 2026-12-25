@@ -20,7 +20,8 @@
  * It acts on a field the browser finds invalid too (the `invalid` event), before a request is sent: a field that
  * carries the text of the validity state it is in, `data-validity-value-missing` for `valueMissing` say (written by
  * FieldAttributes from the View model's messages), gets that text as its custom validity, so the browser's message for a
- * constraint is the server's, word for word. The next edit clears it.
+ * constraint is the server's, word for word. The next edit clears it, or sets the text of the state the field is in then:
+ * Firefox keeps its message open while the field stays invalid, and reads the field's text again after each edit.
  */
 (() => {
 	/** The validity states in the order the browser reports them; a field in several shows the first one's text. */
@@ -78,7 +79,7 @@
 		first?.reportValidity();
 	}
 
-	/** On `invalid`: the text of the first validity state the field is in and has a text for. */
+	/** On `invalid`, and on an edit after it: the text of the first validity state the field is in and has a text for. */
 	function showValidityText(target) {
 		if (!isField(target)) return;
 		// A custom validity of its own (the server's violation) is shown as it is.
@@ -92,13 +93,14 @@
 		}
 	}
 
-	/** Sets the field's custom validity until its next edit. */
+	/** Sets the field's custom validity until its next edit, which may leave the field invalid for another reason. */
 	function setValidity(field, text) {
 		field.setCustomValidity(text);
 		// One-shot, and assigned rather than added: a second answer for the same field replaces the listener.
 		field.oninput = () => {
 			field.setCustomValidity("");
 			field.oninput = null;
+			showValidityText(field);
 		};
 	}
 
