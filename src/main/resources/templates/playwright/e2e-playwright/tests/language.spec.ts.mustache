@@ -86,8 +86,9 @@ test("a violation reads in German, the browser's as the server's", async ({page}
 	await page.getByLabel("Name").fill("Bob");
 	await submit.click();
 	await expect.poll(() => validationMessage(page, "Personen")).toBe("muss größer als 0 sein");
-	await page.getByLabel("Personen").fill("1.5"); // `step`: the project's own message, from de.json
-	await submit.click();
+	// `step`: the project's own message, from de.json. The edit alone sets it: Firefox's message is still open, takes the
+	// field's new text, and may cover the button.
+	await page.getByLabel("Personen").fill("1.5");
 	await expect.poll(() => validationMessage(page, "Personen")).toBe("muss eine Zahl sein");
 	expect(posts).toEqual([]);
 
