@@ -8,6 +8,11 @@ import {{package}}.cross.problem.ActionProblem;
 import {{package}}.cross.table.TableNotOccupied;
 import {{package}}.cross.table.UnknownTable;
 import io.github.svene.tta.validation.FieldViolation;
+{{#jablona}}
+{{#openapi}}
+import io.quarkus.runtime.annotations.RegisterForReflection;
+{{/openapi}}
+{{/jablona}}
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 {{^openapi}}
@@ -59,6 +64,9 @@ import java.util.Map;
 public class OrderActionReceiver {
 {{/openapi}}
 {{#openapi}}
+{{#jablona}}
+@RegisterForReflection(targets = OrderActionContract.class) // actionUrl reads its @Paths, in a native image too
+{{/jablona}}
 public class OrderActionReceiver implements OrderActionContract {
 {{/openapi}}
 

@@ -1,6 +1,11 @@
 package {{package}}.cross.htmlrender.infra;
 
+import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.UriBuilder;
+
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
 
 {{^openapi}}
 /** The URL of an Action, for {@code hx-post} and the like, from the {@code @Path}s of its Receiver. */
@@ -16,13 +21,22 @@ public final class ActionUrl {
 	/**
 	 * {@code hx-post="${actionUrl(ReservationAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, "leave", vm.table())}"}. The method is a string, so
 	 * javac does not see a misspelt one: {@code JablonaConventionsTest} does.
+{{#openapi}}
+	 * The Contract is read by reflection, so in a native image it must be registered: its Receiver has
+	 * {@code @RegisterForReflection(targets = XActionContract.class)}, which {@code JablonaConventionsTest} checks as well.
+{{/openapi}}
 	 *
 	 * @param parameters the values of the path's parameters, in their order
+	 * @throws IllegalArgumentException if there is no such method, rather than a URL that leads elsewhere
 	 */
 	public static String actionUrl(Class<?> {{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}, String method, Object... parameters) {
 		UriBuilder url = UriBuilder.fromResource({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}});
-		boolean hasPath = java.util.Arrays.stream({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}.getMethods())
-			.anyMatch(each -> each.getName().equals(method) && each.isAnnotationPresent(jakarta.ws.rs.Path.class));
+		List<Method> methods = Arrays.stream({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}.getMethods()).filter(each -> each.getName().equals(method)).toList();
+		if (methods.isEmpty()) {
+			throw new IllegalArgumentException("No method " + method + " in " + {{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}.getName()
+				+ "; in a native image, is the class registered for reflection?");
+		}
+		boolean hasPath = methods.stream().anyMatch(each -> each.isAnnotationPresent(Path.class));
 		return (hasPath ? url.path({{^openapi}}receiver{{/openapi}}{{#openapi}}contract{{/openapi}}, method) : url).build(parameters).toString();
 	}
 }

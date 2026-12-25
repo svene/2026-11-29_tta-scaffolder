@@ -1,0 +1,3 @@
+# a native image would lack the Contract's methods, so actionUrl fails there, and only there
+contracts_named_in_action_urls_are_registered_for_reflection
+OrderActionContract in .*OrderForm\.jablona

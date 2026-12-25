@@ -49,8 +49,8 @@ Or build a native image, here in a container, so that only Docker is needed, and
 ./app-server/target/app-server-1.0.0-SNAPSHOT-runner
 ```
 
-This is not part of the build's checks. It was tried once by hand, with validation, and answered like the JVM build;
-Kafka and OpenAPI were not tried in a native image.
+This is not part of the build's checks. It was tried by hand, with validation, with and without OpenAPI, and
+answered like the JVM build; Kafka was not tried in a native image.
 
 ## Messages and languages
 

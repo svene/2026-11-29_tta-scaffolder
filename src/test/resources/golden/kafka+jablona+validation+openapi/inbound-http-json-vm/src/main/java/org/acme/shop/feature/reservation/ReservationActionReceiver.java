@@ -8,6 +8,7 @@ import org.acme.shop.cross.problem.ActionProblem;
 import org.acme.shop.cross.table.TableNotOccupied;
 import org.acme.shop.cross.table.UnknownTable;
 import io.github.svene.tta.validation.FieldViolation;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
@@ -25,8 +26,11 @@ import java.util.Map;
  * decides it later and ReservationEventReceiver pushes that, so a declined request is state the row shows, not an
  * error. A table nobody sits at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
  * Paths, verbs, form fields and the HX-Trigger events come from ReservationActionContract, generated from
+ * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
+ * allows them (error-rules.js).
  */
 @RunOnVirtualThread
+@RegisterForReflection(targets = ReservationActionContract.class) // actionUrl reads its @Paths, in a native image too
 public class ReservationActionReceiver implements ReservationActionContract {
 
 	private static final Logger LOG = Logger.getLogger(ReservationActionReceiver.class);
