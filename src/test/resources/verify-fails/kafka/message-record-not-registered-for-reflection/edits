@@ -1,0 +1,7 @@
+# An order carries a nested record that is not registered: a native image could not write it.
+@@ outbound-kafka/src/main/java/org/acme/shop/feature/order/OrderPublishService.java
+     @RegisterForReflection
+     public record OrderMessage(long id, int table, String item, int quantity) {
++        public record Note(String text) {
++        }
+     }

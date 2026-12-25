@@ -1,5 +1,6 @@
 package {{package}}.feature.order;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Channel;
@@ -20,6 +21,7 @@ public class OrderPublishService implements OrderSPI {
      * The wire shape on topic "orders": the same JSON as OrderMessage in inbound-kafka. Its own type, since modules
      * do not depend on each other; nested, so the two never clash on the classpath.
      */
+    @RegisterForReflection
     public record OrderMessage(long id, int table, String item, int quantity) {
     }
 

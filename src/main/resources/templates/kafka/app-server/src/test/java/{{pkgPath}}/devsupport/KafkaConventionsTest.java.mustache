@@ -1,5 +1,6 @@
 package {{package}}.devsupport;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,8 +33,9 @@ import java.util.stream.Stream;
 
 /**
  * Checks this project's Kafka conventions, explained in docs/kafka-messaging.md: every consumer dead-letters what it
- * cannot process, Dev Services provide the broker in dev and test, only outbound adapters send, and Kafka stays out
- * of core. Each test guards a rule whose breach would otherwise show only at runtime, often only in production.
+ * cannot process, Dev Services provide the broker in dev and test, only outbound adapters send, Kafka stays out
+ * of core, and every message record is registered for reflection. Each test guards a rule whose breach would otherwise
+ * show only at runtime, often only in production.
  * <p>
  * Consumers are found in the bytecode (every {@code @Incoming} method), their configuration in
  * {@code app-server/src/main/resources/application.properties} and {@code application-<profile>.properties}.
@@ -58,6 +60,7 @@ class KafkaConventionsTest {
 {{#validation}}
 	private static final String RETRY = "org.eclipse.microprofile.faulttolerance.Retry";
 {{/validation}}
+	private static final String REGISTER_FOR_REFLECTION = "io.quarkus.runtime.annotations.RegisterForReflection";
 	private static final Set<String> EMITTERS = Set.of(
 		"org.eclipse.microprofile.reactive.messaging.Emitter", "io.smallrye.reactive.messaging.MutinyEmitter");
 
@@ -73,6 +76,17 @@ class KafkaConventionsTest {
 		javaClass -> javaClass.getSource()
 			.map(source -> CORE_MODULE_PATH.matcher(source.getUri().toString()).find())
 			.orElse(false)
+	);
+
+	private static final DescribedPredicate<JavaClass> RESIDE_IN_KAFKA_MODULE = DescribedPredicate.describe(
+		"reside in inbound-kafka or outbound-kafka",
+		javaClass -> Set.of("inbound-kafka", "outbound-kafka").contains(module(javaClass))
+	);
+
+	/** By the superclass's name: the import resolves no supertypes, so assignability cannot be asked. */
+	private static final DescribedPredicate<JavaClass> ARE_RECORDS = DescribedPredicate.describe(
+		"are records",
+		javaClass -> javaClass.getRawSuperclass().map(superclass -> superclass.getName().equals("java.lang.Record")).orElse(false)
 	);
 
 	JavaClasses importedClasses;
@@ -242,6 +256,19 @@ class KafkaConventionsTest {
 				.forEach(c -> problems.add(field.getFullName() + " sends " + c.getName() + " from " + moduleName(c))));
 		assertTrue(problems.isEmpty(), "message types from another module; give the adapter its own (see \"What is"
 			+ " generated\" in docs/kafka-messaging.md): " + problems);
+	}
+
+	/**
+	 * A native image keeps only the reflection data the build registers. Quarkus registers the type a channel sends
+	 * or receives as JSON, but not the records nested in it: Jackson would then fail on the message, only in the
+	 * native image. So every record of the Kafka modules is registered itself.
+	 */
+	@Test
+	void message_records_are_registered_for_reflection() {
+		classes().that(RESIDE_IN_KAFKA_MODULE).and(ARE_RECORDS)
+			.should().beAnnotatedWith(REGISTER_FOR_REFLECTION)
+			.because("Quarkus registers a channel's own JSON type for the native image, but not the records nested in it")
+			.check(importedClasses);
 	}
 
 	@Test
