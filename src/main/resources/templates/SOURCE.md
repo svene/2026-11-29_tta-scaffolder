@@ -37,7 +37,7 @@ shared directories first and the UI's own last:
 | `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, `routes.ts`, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; and `PageTableWriter`, which writes TypeScript | x | x | x | |
 | `browser-code` | the browser bundle's sources (`browser/`) and htmx and Bulma (`static/`), for a UI whose HTML is rendered on a server | | x | x | x |
 | `ui-hono` | the rest of the Node module `ui-hono` without its server: shell, build, `infra/i18n.ts`, the Dockerfiles, the conventions test, and the two files in `browser/` that re-export the htmx extensions from `inbound-http-json-vm` | | x | x | |
-| `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `error-4xx.html`, `error-5xx.html` | | | x | x |
+| `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `AssetCaching`, `error-4xx.html`, `error-5xx.html` | | | x | x |
 
 `http-json-vm` and `hono-templates` came from the `htmx-hono` skill like the rest of that layer.
 

@@ -168,7 +168,7 @@ components:
       type: object
       required: [name, persons]
       properties:
-        name: {type: string, minLength: 1}
+        name: {type: string, minLength: 1, pattern: '\S'}
         persons: {type: integer, minimum: 1}
       example:
         name: Ada
@@ -198,7 +198,7 @@ components:
       type: object
       required: [item, quantity]
       properties:
-        item: {type: string, minLength: 1}
+        item: {type: string, minLength: 1, pattern: '\S'}
         quantity: {type: integer, minimum: 1}
       example:
         item: Soup
