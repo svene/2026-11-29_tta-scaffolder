@@ -33,7 +33,7 @@ const webServer =
 					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,
 {{/htmxHono}}
 {{#jablona}}
-				// compile: Maven generates the texts (Msg) and the templates' classes, and builds the browser bundle.
+				// compile: Maven generates the texts (Msg) and the templates' classes.
 				command:
 					`./mvnw -B compile quarkus:dev -pl app-server -am -Ddebug=false -Dquarkus.console.enabled=false ` +
 					`-Dquarkus.analytics.disabled=true -Dquarkus.http.port=${port} ${appFlags}`,

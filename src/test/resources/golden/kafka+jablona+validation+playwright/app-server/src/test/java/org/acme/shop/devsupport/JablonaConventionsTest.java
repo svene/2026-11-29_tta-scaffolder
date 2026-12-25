@@ -31,7 +31,7 @@ import java.util.stream.Stream;
 /**
  * Checks the conventions of the Jablona UI that javac cannot: the templates of {@code inbound-http-json-vm} take every URL
  * and event name from the Java side and put no data into HTML unescaped; an Action's URL names a method there is; a
- * component's {@code /uiroute/} URL never lands in the address bar; the assets come from {@code ui-browser}.
+ * component's {@code /uiroute/} URL never lands in the address bar; the shell loads the scripts in an order that works.
  * <p>
  * The checks read the sources as text: an {@code hx-*} attribute is found in a template string, not in markup built some
  * other way. The class scan is set up as in {@code ArchitectureTest}: project JARs included, third-party classes only by
@@ -48,7 +48,7 @@ class JablonaConventionsTest {
 	private static final Path MODULE = ROOT.resolve("inbound-http-json-vm");
 	private static final Path SOURCES = MODULE.resolve("src/main/java");
 	private static final Path HTMLRENDER = SOURCES.resolve(PKG_ROOT.replace('.', '/') + "/cross/htmlrender");
-	private static final Path UI = ROOT.resolve("ui-browser");
+	private static final Path ASSETS = MODULE.resolve("src/main/resources/META-INF/resources/assets");
 	private static final Path SHELL = HTMLRENDER.resolve("infra/Shell.jablona");
 
 	/** An attribute value in a template: {@code ${...}} expressions (which may hold quotes) and plain text. */
@@ -68,20 +68,12 @@ class JablonaConventionsTest {
 	private static final Pattern FIELD_NAME = Pattern.compile("(?s)<(?:input|select|textarea)\\b[^>]*?\\sname\\s*=\\s*\"([^\"]*)\"");
 	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
-	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
-	private static final Pattern VENDORED_BULMA = Pattern.compile("\\$\\{assets\\}/(css/bulma/[^/]+/bulma(\\.min)?\\.css)");
-	private static final Pattern EXECUTION = Pattern.compile("(?s)<execution>(.*?)</execution>");
-	private static final Pattern PHASE = Pattern.compile("<phase>\\s*([\\w-]+)\\s*</phase>");
+	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*" + VALUE + "[^>]*>");
+	private static final Pattern VENDORED_BULMA = Pattern.compile("\\$\\{assets\\.url\\(\"(css/bulma/[^/]+/bulma(\\.min)?\\.css)\"\\)}");
 
 	private static final Set<String> HTTP_METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS");
 	private static final String HTML = "io.github.svene.jablona.Html";
 	private static final String RESPONSE = "jakarta.ws.rs.core.Response";
-	/** The Maven default lifecycle up to verify: typecheck bound to a later phase does not run in ./mvnw verify. */
-	private static final List<String> PHASES_UP_TO_VERIFY = List.of("validate", "initialize", "generate-sources",
-		"process-sources", "generate-resources", "process-resources", "compile", "process-classes",
-		"generate-test-sources", "process-test-sources", "generate-test-resources", "process-test-resources",
-		"test-compile", "process-test-classes", "test", "prepare-package", "package", "pre-integration-test",
-		"integration-test", "post-integration-test", "verify");
 
 	private static final ImportOption EXCLUDE_THIRD_PARTY_JARS =
 		location -> !location.isJar() || location.contains(PKG_ROOT_PATH);
@@ -89,7 +81,7 @@ class JablonaConventionsTest {
 	static JavaClasses importedClasses;
 	/** Every template of inbound-http-json-vm, without comments. */
 	static Map<Path, String> templates;
-	/** Every TypeScript file of the browser bundle, without comments. */
+	/** The project's own scripts, without comments; htmx is not among them. */
 	static Map<Path, String> browser;
 
 	@BeforeAll
@@ -108,7 +100,8 @@ class JablonaConventionsTest {
 
 		assertTrue(Files.isDirectory(HTMLRENDER), "no " + HTMLRENDER + "; run from app-server");
 		templates = filesIn(SOURCES, ".jablona");
-		browser = filesIn(UI.resolve("browser"), ".ts");
+		browser = filesIn(ASSETS.resolve("js"), ".js");
+		browser.keySet().removeIf(file -> file.startsWith(ASSETS.resolve("js/htmx")));
 		assertTrue(templates.containsKey(SHELL), "no " + SHELL);
 	}
 
@@ -153,7 +146,7 @@ class JablonaConventionsTest {
 			problems.addAll(quoted(names, file, text));
 		});
 		assertTrue(problems.isEmpty(), "Page URLs or route names written out; in a template take UiPage.X.path() or"
-			+ " UiRouteName.X.url(), in ui-browser read them from the page: " + problems);
+			+ " UiRouteName.X.url(), in a script read them from the page: " + problems);
 	}
 
 	/**
@@ -269,7 +262,7 @@ class JablonaConventionsTest {
 	 */
 	@Test
 	void errors_are_not_swapped_and_show_the_error_banner() {
-		Path rules = UI.resolve("browser/error-rules.ts");
+		Path rules = ASSETS.resolve("js/error-rules.js");
 		String code = withoutComments(read(rules));
 		List<String> problems = new ArrayList<>();
 		if (!Pattern.compile("noSwap\\s*=[^;]*[\"']4xx[\"'][^;]*[\"']5xx[\"']").matcher(code).find()) {
@@ -281,8 +274,7 @@ class JablonaConventionsTest {
 		if (!Pattern.compile("\\bid\\s*=\\s*\"error-banner\"").matcher(read(SHELL)).find()) {
 			problems.add(ROOT.relativize(SHELL) + " has no element with id=\"error-banner\"");
 		}
-		String main = withoutComments(read(UI.resolve("browser/main.ts")));
-		if (!main.contains("registerErrorRules(")) problems.add("ui-browser/browser/main.ts no longer registers the error rules");
+		if (!read(SHELL).contains("js/error-rules.js")) problems.add(ROOT.relativize(SHELL) + " no longer loads error-rules.js");
 		assertTrue(problems.isEmpty(), "errors would be swapped into the page, pushed, or not shown: " + problems);
 	}
 
@@ -301,12 +293,11 @@ class JablonaConventionsTest {
 			if (!NO_SWAP.matcher(tag).find()) problems.add(tag + where + " lacks hx-swap=\"none\"");
 			if (!text.contains("data-form-problems")) problems.add(tag + where + ": the file has no [data-form-problems]");
 		}));
-		String main = withoutComments(read(UI.resolve("browser/main.ts")));
-		if (!main.contains("registerFormProblemsExtension(")) problems.add("ui-browser/browser/main.ts no longer registers form-problems");
+		if (!read(SHELL).contains("js/form-problems.js")) problems.add(ROOT.relativize(SHELL) + " no longer loads form-problems.js");
 		assertTrue(problems.isEmpty(), "forms whose problem details would be swapped or not shown: " + problems);
 	}
 
-	/** Bulma is vendored under the versioned asset path like htmx: no CDN at runtime. Another CSS framework is fine. */
+	/** Bulma is vendored in the project's assets like htmx: no CDN at runtime. Another CSS framework is fine. */
 	@Test
 	void bulma_is_vendored() {
 		List<String> problems = new ArrayList<>();
@@ -315,9 +306,9 @@ class JablonaConventionsTest {
 			.forEach(href -> {
 				Matcher vendored = VENDORED_BULMA.matcher(href);
 				if (!vendored.matches()) {
-					problems.add(href + " is not the vendored ${assets}/css/bulma/<version>/bulma.min.css");
-				} else if (!Files.isRegularFile(UI.resolve("static").resolve(vendored.group(1)))) {
-					problems.add(href + " is not in " + ROOT.relativize(UI.resolve("static")));
+					problems.add(href + " is not the vendored ${assets.url(\"css/bulma/<version>/bulma.min.css\")}");
+				} else if (!Files.isRegularFile(ASSETS.resolve(vendored.group(1)))) {
+					problems.add(href + " is not in " + ROOT.relativize(ASSETS));
 				}
 			});
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + " loads Bulma from elsewhere: " + problems);
@@ -359,14 +350,14 @@ class JablonaConventionsTest {
 			+ " hx-sync queue; use hx-swap=\"outerMorph\": " + problems);
 	}
 
-	/** The shell opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before the bundle. */
+	/** The shell opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before hx-ui-events. */
 	@Test
 	void shell_opens_the_push_channel_once() {
 		String html = read(SHELL);
 		List<String> scripts = SCRIPT.matcher(html).results().map(match -> match.group(1)).toList();
-		int htmx = indexOf(scripts, "/js/htmx/4.0.2/htmx.js");
+		int htmx = indexOf(scripts, "js/htmx/4.0.2/htmx.js");
 		int sse = indexOf(scripts, "/ext/hx-sse.js");
-		int bundle = indexOf(scripts, "/js/front.js");
+		int uiEvents = indexOf(scripts, "js/hx-ui-events.js");
 		List<String> problems = new ArrayList<>();
 		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
 			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
@@ -377,43 +368,49 @@ class JablonaConventionsTest {
 			problems.add("the channel element needs an id and hx-preserve, or a boosted click or a history restore"
 				+ " closes its stream and opens a new one");
 		}
-		if (sse < 0 || sse < htmx || sse > bundle) problems.add("hx-sse.js must load after htmx.js and before the bundle");
+		if (sse < 0 || sse < htmx || sse > uiEvents) problems.add("hx-sse.js must load after htmx.js and before hx-ui-events.js");
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": " + problems);
 	}
 
-	/** The extensions register at parse time, so htmx must be there first and neither may wait for the page. */
-	@Test
-	void htmx_loads_before_the_bundle_and_neither_waits() {
-		List<String> scripts = SCRIPT.matcher(read(SHELL)).results().map(match -> match.group(1)).toList();
-		int htmx = indexOf(scripts, "/js/htmx/");
-		int bundle = indexOf(scripts, "/js/front.js");
-		List<String> problems = new ArrayList<>();
-		if (htmx < 0) problems.add("no <script> for ${assets}/js/htmx/<version>/htmx.js");
-		if (bundle < 0) problems.add("no <script> for ${assets}/js/front.js");
-		if (htmx >= 0 && bundle >= 0 && bundle < htmx) problems.add("the bundle loads before htmx");
-		for (int i : new int[] {htmx, bundle}) {
-			if (i >= 0 && Pattern.compile("\\b(defer|async)\\b|type\\s*=\\s*\"module\"").matcher(scripts.get(i)).find()) {
-				problems.add("<script" + scripts.get(i) + "> is deferred, async or a module");
-			}
-		}
-		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": load htmx, then the bundle, both plain <script src>:"
-			+ " " + problems);
-	}
-
 	/**
-	 * The assets come from ui-browser's build, which app-server packages: a copy in the sources would drift. An index.html
-	 * would take / from the default page.
+	 * The extensions register when their script runs, so htmx must be there first and no script may wait for the page.
+	 * htmx calls the extensions in the order they registered: error-rules stops the swap, then form-problems shows the
+	 * problem.
 	 */
 	@Test
-	void quarkus_serves_no_page_or_asset() {
+	void htmx_loads_before_the_extensions_and_no_script_waits() {
+		List<String> scripts = SCRIPT.matcher(read(SHELL)).results().map(match -> match.group(1)).toList();
+		List<String> problems = new ArrayList<>();
+		int previous = -1;
+		for (String script : List.of("js/htmx/4.0.2/htmx.js", "js/error-rules.js", "js/form-problems.js")) {
+			int index = indexOf(scripts, script);
+			if (index < 0) problems.add("no <script> for ${assets.url(\"" + script + "\")}");
+			else if (index < previous) problems.add(script + " loads too early");
+			previous = Math.max(previous, index);
+		}
+		int htmx = indexOf(scripts, "js/htmx/4.0.2/htmx.js");
+		browser.forEach((file, code) -> {
+			if (!code.contains("htmx.registerExtension(")) return;
+			String script = ASSETS.relativize(file).toString().replace('\\', '/');
+			int index = indexOf(scripts, script);
+			if (index < 0) problems.add(script + " registers an extension, but the shell does not load it");
+			else if (index < htmx) problems.add(script + " loads before htmx");
+		});
+		scripts.stream().filter(script -> Pattern.compile("\\b(defer|async)\\b|type\\s*=\\s*\"module\"").matcher(script).find())
+			.forEach(script -> problems.add("<script" + script + "> is deferred, async or a module"));
+		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": load htmx, error-rules, form-problems, then the other"
+			+ " extensions, all plain <script src>: " + problems);
+	}
+
+	/** An index.html would take / from the default page. */
+	@Test
+	void quarkus_serves_no_index_html() {
 		List<String> problems = Stream.of("app-server", "inbound-http-json-vm")
-			.map(module -> ROOT.resolve(module).resolve("src/main/resources/META-INF/resources"))
-			.flatMap(web -> Stream.of("index.html", "js/htmx", "js/hono", "css/bulma").map(web::resolve))
+			.map(module -> ROOT.resolve(module).resolve("src/main/resources/META-INF/resources/index.html"))
 			.filter(Files::exists)
 			.map(path -> ROOT.relativize(path).toString())
 			.toList();
-		assertTrue(problems.isEmpty(), "Quarkus serves pages or assets that belong to ui-browser; delete them: "
-			+ problems);
+		assertTrue(problems.isEmpty(), "Quarkus serves an index.html in place of the default page; delete it: " + problems);
 	}
 
 	/** Dev reload sends the application requests and answers one of its own: it must not exist in a test or production build. */
@@ -428,37 +425,6 @@ class JablonaConventionsTest {
 			.map(javaClass -> javaClass.getName())
 			.toList();
 		assertTrue(problems.isEmpty(), "cross.devreload classes without @IfBuildProfile(\"dev\"): " + problems);
-	}
-
-	/** esbuild strips the types of the browser bundle unchecked: only tsc --noEmit checks them. */
-	@Test
-	void typecheck_runs_in_verify() {
-		Path pom = UI.resolve("pom.xml");
-		List<String> typecheck = EXECUTION.matcher(read(pom).replaceAll("(?s)<!--.*?-->", "")).results()
-			.map(match -> match.group(1))
-			.filter(execution -> execution.contains("<arguments>run typecheck</arguments>"))
-			.toList();
-		assertTrue(!typecheck.isEmpty(), ROOT.relativize(pom) + " has no execution running `npm run typecheck`;"
-			+ " restore the typecheck execution of frontend-maven-plugin");
-		for (String execution : typecheck) {
-			Matcher phase = PHASE.matcher(execution);
-			assertTrue(!phase.find() || PHASES_UP_TO_VERIFY.contains(phase.group(1)), ROOT.relativize(pom)
-				+ " binds typecheck to phase " + phase.group(1) + ", after verify");
-		}
-		assertTrue(Pattern.compile("\"typecheck\"\\s*:\\s*\"tsc --noEmit\"").matcher(read(UI.resolve("package.json"))).find(),
-			ROOT.relativize(UI.resolve("package.json")) + " lost its script \"typecheck\": \"tsc --noEmit\"; restore it");
-	}
-
-	/** The Node install, the npm packages and the build of ui-browser are rebuilt by every ./mvnw verify. */
-	@Test
-	void build_output_is_git_ignored() {
-		List<String> lines = read(ROOT.resolve(".gitignore")).lines().map(String::strip)
-			.filter(line -> !line.startsWith("#")).toList();
-		List<String> problems = new ArrayList<>();
-		if (lines.stream().noneMatch(line -> line.endsWith("ui-browser/node/"))) problems.add("/ui-browser/node/");
-		if (lines.stream().noneMatch(line -> line.endsWith("ui-browser/dist/"))) problems.add("/ui-browser/dist/");
-		if (lines.stream().noneMatch(line -> line.startsWith("node_modules") || line.contains("/node_modules"))) problems.add("node_modules/");
-		assertTrue(problems.isEmpty(), ".gitignore does not ignore build output; add: " + problems);
 	}
 
 	@Test

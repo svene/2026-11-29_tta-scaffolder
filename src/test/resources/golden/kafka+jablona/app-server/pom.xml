@@ -78,25 +78,9 @@
       <groupId>io.github.svene</groupId>
       <artifactId>jablona-quarkus</artifactId>
     </dependency>
-    <!-- Build order only: ui-browser builds the assets this module packages (see resources) -->
-    <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>ui-browser</artifactId>
-      <version>${project.version}</version>
-      <type>pom</type>
-    </dependency>
   </dependencies>
 
   <build>
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-      </resource>
-      <!-- META-INF/resources/assets/<version>/: htmx, Bulma and the browser bundle, served by Quarkus; their version is in htmlrender/ -->
-      <resource>
-        <directory>${project.basedir}/../ui-browser/dist/web</directory>
-      </resource>
-    </resources>
     <plugins>
       <plugin>
         <groupId>${quarkus.platform.group-id}</groupId>

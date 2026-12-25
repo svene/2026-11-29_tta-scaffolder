@@ -1,4 +1,3 @@
-import {type ChildProcess, spawn} from "node:child_process";
 import {readFileSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {expect, type Page, test} from "@playwright/test";
@@ -80,29 +79,10 @@ test("the page reloads when a template changes", async ({page}) => {
 		() => expect(page.locator("main#app")).toHaveAttribute("data-dev-reload", "changed"));
 });
 
-/** Starts what npm run dev runs in ui-browser, and waits for its first build. */
-async function watchBundle(): Promise<ChildProcess> {
-	const watcher = spawn(process.execPath, ["scripts/build.ts", "--watch"], {cwd: path.join(root, "ui-browser")});
-	let output = "";
-	for (const stream of [watcher.stdout, watcher.stderr]) stream.on("data", (data) => (output += data));
-	try {
-		await expect.poll(() => output, {timeout: 20_000}).toContain("ui-browser built");
-	} catch (e) {
-		watcher.kill();
-		throw e;
-	}
-	return watcher;
-}
-
-test("the page reloads when the browser bundle is rebuilt", async ({page}) => {
+test("the page reloads when a script changes", async ({page}) => {
 	test.skip(mode !== "dev", "only the dev profile sends DevReload");
 	test.setTimeout(90_000);
-	const watcher = await watchBundle();
-	try {
-		await reloadsOnChange(page, path.join(root, "ui-browser/browser/main.ts"),
-			(text) => `${text}\n(window as any).__rebuilt = true;\n`,
-			() => expect.poll(() => page.evaluate(() => (window as any).__rebuilt)).toBe(true));
-	} finally {
-		watcher.kill();
-	}
+	const script = path.join(root, "inbound-http-json-vm/src/main/resources/META-INF/resources/assets/js/language-switcher.js");
+	await reloadsOnChange(page, script, (text) => `${text}\nwindow.__changed = true;\n`,
+		() => expect.poll(() => page.evaluate(() => (window as any).__changed)).toBe(true));
 });

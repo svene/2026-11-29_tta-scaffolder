@@ -96,7 +96,7 @@ class ChoicesTest {
         Choices c = States.shop(true, Ui.HONO_BEHIND, false, false, false);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.KAFKA, Step.HONO_BEHIND);
         Map<String, Object> m = Model.model(c, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "hono-templates", "browser-code", "ui-hono",
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "kafka", "http-json-vm", "hono-templates", "vendored-assets", "ui-hono",
                 "quarkus-pages", "hono-behind"));
         assertThat(m).containsEntry("honoBehind", true).containsEntry("honoInFront", false).containsEntry("uiHono", true)
                 .containsEntry("httpJsonVm", true).containsEntry("honoServer", "Render server").containsEntry("ui", "hono-behind");
@@ -106,11 +106,11 @@ class ChoicesTest {
     void jablona_renders_the_shared_directories_without_hono_and_its_own_layer() {
         Choices c = States.shop(false, Ui.JABLONA, true, false, false);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.JABLONA, Step.VALIDATION);
-        assertThat(Step.JABLONA.commitMessage(c)).isEqualTo("Add Jablona (Java templates, ui-browser)");
+        assertThat(Step.JABLONA.commitMessage(c)).isEqualTo("Add Jablona (Java templates)");
         Map<String, Object> m = Model.model(c, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "browser-code", "quarkus-pages", "jablona", "validation"));
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "vendored-assets", "quarkus-pages", "jablona", "validation"));
         assertThat(m).containsEntry("jablona", true).containsEntry("httpJsonVm", true).containsEntry("honoTemplates", false)
-                .containsEntry("uiHono", false).containsEntry("browserModule", "ui-browser").containsEntry("serverHtml", true)
+                .containsEntry("uiHono", false).containsEntry("assetsDir", "inbound-http-json-vm/src/main/resources/META-INF/resources/assets").containsEntry("serverHtml", true)
                 .containsEntry("quarkusPages", true).containsEntry("oneServer", true);
     }
 
@@ -142,7 +142,7 @@ class ChoicesTest {
         Choices c = States.shop(false, Ui.HONO_IN_FRONT, true, false, true);
         assertThat(Step.chosen(c)).containsExactly(Step.BARE, Step.TRIPTYCH, Step.HONO_IN_FRONT, Step.VALIDATION, Step.PLAYWRIGHT);
         Map<String, Object> m = Model.model(c, Step.PLAYWRIGHT, "1");
-        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "hono-templates", "browser-code", "ui-hono",
+        assertThat(m.get("layers")).isEqualTo(List.of("bare", "triptych", "http-json-vm", "hono-templates", "vendored-assets", "ui-hono",
                 "hono-in-front", "validation", "playwright"));
         assertThat(m).containsEntry("honoInFront", true).containsEntry("htmxHono", false).containsEntry("httpJsonVm", true);
     }

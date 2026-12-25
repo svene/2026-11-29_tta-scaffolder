@@ -1,2 +1,2 @@
-@@ ui-browser/browser/error-rules.ts
+@@ inbound-http-json-vm/src/main/resources/META-INF/resources/assets/js/error-rules.js
 -			htmx.config.noSwap = [...htmx.config.noSwap, "4xx", "5xx"];

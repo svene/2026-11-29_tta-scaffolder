@@ -12,27 +12,30 @@ import static io.github.svene.jablona.Html.each;
 /**
  * The full HTML document of a Page URL: what a first load, a reload, a link opened in a new tab and htmx's history
  * restore (HX-Request-Type: full) get. A Menu click is boosted (hx-boost:inherited on the nav): htmx fetches the same
- * full document and swaps the whole body, so code that must run once belongs in the head or the bundle, and an element
+ * full document and swaps the whole body, so code that must run once belongs in the head or a script, and an element
  * that must outlive navigation carries an id and hx-preserve (the push channel).
  * <p>
- * The texts are in the User's language. The bundle has none of its own: the error banner carries those it shows.
+ * The texts are in the User's language. The scripts have none of their own: the error banner carries those it shows.
  * <p>
- * htmx, its hx-sse extension, then the bundle: in this order and not deferred, so the extensions are registered before
+ * htmx, its hx-sse extension, then our own: in this order and not deferred, so the extensions are registered before
  * htmx processes the page.
  */
 final class Shell {
 
-static Html document(String assets, UiPageDefinition page, Collection<? extends UiPageDefinition> pages, Html parts) { return html`<!doctype html>
+static Html document(Assets assets, UiPageDefinition page, Collection<? extends UiPageDefinition> pages, Html parts) { return html`<!doctype html>
 <html lang="${Texts.shownLanguage()}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>${title(page)}</title>
-	<link rel="stylesheet" href="${assets}/css/bulma/1.0.4/bulma.min.css">
+	<link rel="stylesheet" href="${assets.url("css/bulma/1.0.4/bulma.min.css")}">
 	<style>.input:user-invalid { border-color: var(--bulma-danger); }</style>
-	<script src="${assets}/js/htmx/4.0.2/htmx.js"></script>
-	<script src="${assets}/js/htmx/4.0.2/ext/hx-sse.js"></script>
-	<script src="${assets}/js/front.js"></script>
+	<script src="${assets.url("js/htmx/4.0.2/htmx.js")}"></script>
+	<script src="${assets.url("js/htmx/4.0.2/ext/hx-sse.js")}"></script>
+	<script src="${assets.url("js/error-rules.js")}"></script>
+	<script src="${assets.url("js/form-problems.js")}"></script>
+	<script src="${assets.url("js/hx-ui-events.js")}"></script>
+	<script src="${assets.url("js/language-switcher.js")}"></script>
 </head>
 <body hx-ext="front-errors, form-problems, sse, ui-events">
 	<!-- The push channel (GET /ui-events): one per document. A boosted click or a history
@@ -73,7 +76,7 @@ static Html document(String assets, UiPageDefinition page, Collection<? extends 
 static Html fragment(UiPageDefinition page, Html parts) { return html`<title>${title(page)}</title>${parts}`; }
 
 /**
- * One entry per language, named in that language; the browser bundle acts on a choice. autocomplete="off": a browser
+ * One entry per language, named in that language; language-switcher.js acts on a choice. autocomplete="off": a browser
  * would otherwise put an earlier choice back over the language the page is in.
  */
 private static Html languageSwitcher() { return html`<div class="select"><select aria-label="${Msg.appLanguage()}" autocomplete="off">

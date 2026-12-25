@@ -168,7 +168,7 @@ check_catalogs() (
   unused='messages/en\.json: no TypeScript or Java source names .*app\.no-source-names-this'
   [[ -d ui-hono ]] && ui=ui-hono
   build() { (cd "$ui" && PATH="$PWD/node:$PATH" npm run build 2>&1); }
-  if [[ -d ui-browser ]]; then # Jablona: Maven checks the catalogs, with JavaMessagesWriter of tta-i18n
+  if [[ -d inbound-http-json-vm/src/main/resources/messages ]]; then # Jablona: Maven checks the catalogs, with JavaMessagesWriter of tta-i18n
     messages=$PWD/inbound-http-json-vm/src/main/resources/messages
     gap='de\.json lacks (.*, )?app\.language(, .*)?: shown in English'
     unused='en\.json: no source uses .*app\.no-source-names-this'
