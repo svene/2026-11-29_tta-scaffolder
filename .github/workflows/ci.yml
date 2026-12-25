@@ -119,76 +119,55 @@ jobs:
             ~/.m2/repository
           key: ${{ steps.m2.outputs.cache-primary-key }}
 
-  # Build matrix (SPEC §7.5): one job per state.
+  # Build matrix (SPEC §7.5), the PR set: the states with planted cases, and those that no other state has all
+  # options of and more. One job per state or part, on PRs and tags; not on main, whose tree the PR has tested.
+  # Longest first, as measured, so that no long job starts last. MatrixStatesTest checks both lists.
   matrix:
+    if: github.ref != 'refs/heads/main'
     needs: [build, warm]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         state:
-          - htmx-hono.1of3
-          - htmx-hono.2of3
           - htmx-hono.3of3
-          - htmx-hono+playwright.1of2
-          - htmx-hono+playwright.2of2
-          - kafka.1of2
-          - kafka.2of2
-          - bare
+          - htmx-hono.1of3
           - triptych
-          - validation
-          - kafka+htmx-hono
-          - kafka+validation
-          - htmx-hono+validation
-          - kafka+htmx-hono+playwright
-          - htmx-hono+validation+playwright
-          - kafka+htmx-hono+validation+playwright
-          - openapi
-          - kafka+openapi
-          - validation+openapi
-          - kafka+validation+openapi
           - hono-in-front
-          - hono-behind
-          - hono-in-front+playwright
-          - kafka+hono-in-front+playwright
-          - hono-in-front+validation+playwright
-          - kafka+hono-in-front+validation+playwright
-          - hono-behind+playwright
-          - kafka+hono-behind+playwright
-          - hono-behind+validation+playwright
-          - kafka+hono-behind+validation+playwright
-          - hono-in-front+openapi
-          - hono-behind+openapi
-          - htmx-hono+openapi
-          - hono-in-front+openapi+playwright
-          - htmx-hono+openapi+playwright
-          - hono-in-front+validation+openapi+playwright
-          - htmx-hono+validation+openapi+playwright
-          - kafka+hono-in-front+openapi+playwright
-          - kafka+htmx-hono+openapi+playwright
-          - kafka+hono-in-front+validation+openapi+playwright
-          - hono-behind+openapi+playwright
-          - kafka+hono-behind+openapi+playwright
-          - hono-behind+validation+openapi+playwright
-          - kafka+hono-behind+validation+openapi+playwright
-          - kafka+htmx-hono+validation+openapi+playwright
+          - htmx-hono+playwright.1of3
+          - htmx-hono+playwright.2of3
+          - htmx-hono+playwright.3of3
           - kafka+avro
-          - kafka+avro+validation
-          - kafka+avro+openapi
-          - kafka+avro+validation+openapi
+          - kafka.1of2
+          - htmx-hono.2of3
+          - kafka.2of2
           - jablona.1of2
-          - jablona.2of2
-          - jablona+playwright
-          - jablona+validation+playwright
-          - kafka+jablona+playwright
-          - kafka+jablona+validation+playwright
           - jablona+openapi
+          - jablona.2of2
+          - hono-behind.1of2
+          - hono-behind.2of2
+          - hono-in-front+openapi+playwright
+          - hono-behind+openapi+playwright
+          - kafka+hono-behind+validation+openapi+playwright
+          - htmx-hono+openapi+playwright
+          - kafka+hono-in-front+validation+openapi+playwright
+          - kafka+avro+validation
+          - validation
           - jablona+openapi+playwright
-          - jablona+validation+openapi+playwright
-          - kafka+jablona+openapi+playwright
+          - kafka+htmx-hono+validation+openapi+playwright
+          - jablona+playwright
           - kafka+jablona+validation+openapi+playwright
+          - openapi
+          - htmx-hono+openapi
+          - hono-behind+openapi
+          - kafka+validation
+          - kafka+avro+validation+openapi
+          - htmx-hono+validation
+          - hono-in-front+openapi
+          - kafka+htmx-hono
+          - bare
     name: matrix (${{ matrix.state }})
-    steps:
+    steps: &matrix-steps
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
@@ -225,10 +204,57 @@ jobs:
         if: always()
         run: find ~/.m2/repository -cnewer "$RUNNER_TEMP/before-matrix" \( -name '*.jar' -o -name '*.pom' \) -not -path '*/org/acme/*' | sort
 
-  # A tag vX.Y.Z publishes the jar as a release asset, only after a green matrix.
+  # The other states of the build matrix, on tags only. Longest first.
+  matrix-rest:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, warm]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        state:
+          - kafka+hono-in-front+validation+playwright
+          - kafka+hono-behind+validation+playwright
+          - kafka+htmx-hono+openapi+playwright
+          - kafka+hono-behind+openapi+playwright
+          - kafka+hono-behind+playwright
+          - kafka+htmx-hono+playwright
+          - kafka+jablona+validation+playwright
+          - kafka+hono-in-front+openapi+playwright
+          - kafka+jablona+openapi+playwright
+          - kafka+jablona+playwright
+          - hono-behind+validation+playwright
+          - kafka+htmx-hono+validation+playwright
+          - kafka+hono-in-front+playwright
+          - jablona+validation+openapi+playwright
+          - hono-in-front+validation+playwright
+          - hono-behind+validation+openapi+playwright
+          - hono-in-front+validation+openapi+playwright
+          - htmx-hono+validation+openapi+playwright
+          - jablona+validation+playwright
+          - hono-in-front+playwright
+          - hono-behind+playwright
+          - htmx-hono+validation+playwright
+          - kafka+avro+openapi
+          - kafka+validation+openapi
+          - validation+openapi
+          - kafka+openapi
+    name: matrix-rest (${{ matrix.state }})
+    steps: *matrix-steps
+
+  # One check with a fixed name, for a rule on main that requires it. always(): a skipped check would count as passed.
+  pr-ok:
+    if: always() && github.event_name == 'pull_request'
+    needs: [build, warm, matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: build, warm and matrix succeeded
+        run: test '${{ join(needs.*.result, ' ') }}' = 'success success success'
+
+  # A tag vX.Y.Z publishes the jar as a release asset, only after both matrices are green.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: matrix
+    needs: [matrix, matrix-rest]
     runs-on: ubuntu-latest
     permissions:
       contents: write

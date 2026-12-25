@@ -21,8 +21,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Keeps the CI matrix in {@code ci.yml} valid: it runs the states that no {@code +playwright} twin covers, and
- * a part list is complete. A state is left out if its twin exists and it has no planted cases, since Playwright only adds files.
+ * Keeps the CI matrix in {@code ci.yml} valid: its two jobs together run the states that no {@code +playwright} twin
+ * covers, {@code matrix} (PRs and tags) holds the PR set and {@code matrix-rest} (tags only) the others, and a part
+ * list is complete. A state is left out if its twin exists and it has no planted cases, since Playwright only adds files.
  */
 class MatrixStatesTest {
 
@@ -37,18 +38,31 @@ class MatrixStatesTest {
         for (States.State s : States.all()) {
             if (!leftOut(s.name())) expected.add(s.name());
         }
-        Set<String> inCi = new TreeSet<>();
-        for (String entry : ciEntries()) {
-            Matcher m = PART.matcher(entry);
-            inCi.add(m.matches() ? m.group(1) : entry);
-        }
+        Set<String> prSet = baseStates("matrix");
+        Set<String> rest = baseStates("matrix-rest");
+        assertThat(prSet).as("states in both matrix and matrix-rest of ci.yml").doesNotContainAnyElementsOf(rest);
+        Set<String> inCi = new TreeSet<>(prSet);
+        inCi.addAll(rest);
         assertThat(inCi).as("base states in ci.yml: States.all() less the states a +playwright twin covers"
                 + " (a left-out state with a planted case belongs in ci.yml)").isEqualTo(expected);
     }
 
     @Test
+    void prs_run_the_states_with_planted_cases_and_those_with_the_most_options() throws IOException {
+        Set<String> expected = new TreeSet<>();
+        for (States.State s : States.all()) {
+            boolean covered = States.all().stream().anyMatch(o -> !o.name().equals(s.name())
+                    && options(o).size() > options(s).size() && options(o).containsAll(options(s)));
+            if (hasPlantedCases(s.name()) || !covered) expected.add(s.name());
+        }
+        assertThat(baseStates("matrix")).as("base states of the job matrix in ci.yml, the PR set: the states with"
+                + " planted cases, and those that no other state has all options of and more").isEqualTo(expected);
+    }
+
+    @Test
     void ci_lists_each_state_once_or_in_all_its_parts() throws IOException {
-        List<String> entries = ciEntries();
+        List<String> entries = new ArrayList<>(ciEntries("matrix"));
+        entries.addAll(ciEntries("matrix-rest"));
         assertThat(entries).as("entries of ci.yml").doesNotHaveDuplicates();
         Map<String, List<int[]>> parts = new TreeMap<>();
         List<String> whole = new ArrayList<>();
@@ -101,20 +115,41 @@ class MatrixStatesTest {
     /** The rule: the state has a +playwright twin and no folder in verify-fails. */
     private static boolean leftOut(String state) {
         boolean twin = States.all().stream().anyMatch(s -> s.name().equals(state + "+playwright"));
-        return twin && !Files.isDirectory(VERIFY_FAILS.resolve(state));
+        return twin && !hasPlantedCases(state);
     }
 
-    /** The {@code - …} lines under {@code state:} in ci.yml. */
-    private static List<String> ciEntries() throws IOException {
+    private static boolean hasPlantedCases(String state) {
+        return Files.isDirectory(VERIFY_FAILS.resolve(state));
+    }
+
+    /** The Technologies and Techniques in the state's name; none for {@code bare} and {@code triptych}. */
+    private static Set<String> options(States.State state) {
+        return Set.of("bare", "triptych").contains(state.name()) ? Set.of() : Set.of(state.name().split("\\+"));
+    }
+
+    /** The states of a job in ci.yml, parts as their state. */
+    private static Set<String> baseStates(String job) throws IOException {
+        Set<String> states = new TreeSet<>();
+        for (String entry : ciEntries(job)) {
+            Matcher m = PART.matcher(entry);
+            states.add(m.matches() ? m.group(1) : entry);
+        }
+        return states;
+    }
+
+    /** The {@code - …} lines under {@code state:} of the job in ci.yml. */
+    private static List<String> ciEntries(String job) throws IOException {
         List<String> lines = Files.readAllLines(CI);
+        int start = lines.indexOf("  " + job + ":");
+        assertThat(start).as("a job '" + job + "' in ci.yml").isNotNegative();
+        int i = start + 1;
+        while (i < lines.size() && !lines.get(i).trim().equals("state:") && !lines.get(i).matches("  \\S.*")) i++;
+        assertThat(i < lines.size() && lines.get(i).trim().equals("state:")).as("a 'state:' line in job " + job + " of ci.yml").isTrue();
         List<String> entries = new ArrayList<>();
-        int i = 0;
-        while (i < lines.size() && !lines.get(i).trim().equals("state:")) i++;
-        assertThat(i).as("a 'state:' line in ci.yml").isLessThan(lines.size());
         for (i++; i < lines.size() && lines.get(i).trim().startsWith("- "); i++) {
             entries.add(lines.get(i).trim().substring(2).trim());
         }
-        assertThat(entries).as("entries under state: in ci.yml").isNotEmpty();
+        assertThat(entries).as("entries under state: of job " + job + " in ci.yml").isNotEmpty();
         return entries;
     }
 }
