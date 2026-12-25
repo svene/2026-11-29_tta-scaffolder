@@ -1,0 +1,4 @@
+# TypeScript in a feature slice imports another feature slice, and the route table outside the slices
+typescript_imports_respect_the_slices
+feature/order/planted\.ts imports feature/reservation/pending-booking
+feature/order/planted\.ts imports routes

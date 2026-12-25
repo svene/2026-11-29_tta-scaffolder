@@ -46,7 +46,9 @@ class HtmxHonoConventionsTest {
 	private static final Path ROOT = Path.of("").toAbsolutePath().getParent();
 	private static final Path MODULE = ROOT.resolve("inbound-http-json-vm");
 	private static final Path SOURCES = MODULE.resolve("src/main/java");
-	private static final Path HTMLRENDER = SOURCES.resolve(PKG_ROOT.replace('.', '/') + "/cross/htmlrender");
+	/** The root package, which holds the slices. */
+	private static final Path PACKAGE = SOURCES.resolve(PKG_ROOT.replace('.', '/'));
+	private static final Path HTMLRENDER = PACKAGE.resolve("cross/htmlrender");
 	private static final Path WEB_RESOURCES = MODULE.resolve("src/main/resources/META-INF/resources");
 	private static final Path SHELL = MODULE.resolve("src/main/shell/index.html");
 
@@ -74,6 +76,8 @@ class HtmxHonoConventionsTest {
 	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
 	private static final Pattern VENDORED_BULMA = Pattern.compile("/css/bulma/[^/]+/bulma(\\.min)?\\.css");
+	/** The module path of an import or re-export: the string after {@code from}, {@code import} or {@code import(}. */
+	private static final Pattern IMPORT = Pattern.compile("\\b(?:from|import)\\s*\\(?\\s*[\"']([^\"']+)[\"']");
 	private static final Pattern EXECUTION = Pattern.compile("(?s)<execution>(.*?)</execution>");
 	private static final Pattern PHASE = Pattern.compile("<phase>\\s*([\\w-]+)\\s*</phase>");
 
@@ -122,11 +126,35 @@ class HtmxHonoConventionsTest {
 	/** Checks the route keys against the Java UiRouteName enum: without it a missing route shows only at runtime. */
 	@Test
 	void routes_are_checked_against_the_route_names() {
-		Path routes = HTMLRENDER.resolve("app/routes.ts");
+		Path routes = PACKAGE.resolve("routes.ts");
 		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*UiRouteName\\s*,\\s*RouteDefinition\\s*>")
 				.matcher(withoutComments(read(routes))).find(),
 			ROOT.relativize(routes) + " lost `satisfies Record<UiRouteName, RouteDefinition>` after `routes`; restore it,"
 				+ " so a missing or misspelled route breaks tsc --noEmit");
+	}
+
+	/**
+	 * The slice rules of ArchitectureTest for the TypeScript next to the Java classes, which ArchUnit does not see: a
+	 * feature slice is imported by no other slice, feature or cross. The files outside the slices, routes.ts among them,
+	 * join the features, so no slice imports those either.
+	 */
+	@Test
+	void typescript_imports_respect_the_slices() {
+		List<String> problems = new ArrayList<>();
+		typeScript.forEach((file, text) -> {
+			String slice = sliceOf(file);
+			if (slice.isEmpty()) return;
+			IMPORT.matcher(text).results().map(match -> match.group(1)).filter(path -> path.startsWith(".")).forEach(path -> {
+				Path imported = file.resolveSibling(path).normalize();
+				if (!imported.startsWith(PACKAGE)) return;
+				String other = sliceOf(imported);
+				if (other.isEmpty() || (other.startsWith("feature/") && !other.equals(slice))) {
+					problems.add(ROOT.relativize(file) + " imports " + PACKAGE.relativize(imported));
+				}
+			});
+		});
+		assertTrue(problems.isEmpty(), "TypeScript imports against the slice rules; move what both need to a cross slice,"
+			+ " and join features outside the slices, as routes.ts does: " + problems);
 	}
 
 	/** The Page table's check; a page without a Page URL, or with a route nobody serves, would compile without it. */
@@ -251,8 +279,8 @@ class HtmxHonoConventionsTest {
 	void pages_and_menu_come_from_the_page_table() {
 		List<String> problems = new ArrayList<>();
 		String html = read(SHELL).replaceAll("(?s)<!--.*?-->", "");
-		if (!withoutComments(read(HTMLRENDER.resolve("app/main.ts"))).contains("registerPageTableExtension(")) {
-			problems.add("app/main.ts no longer registers page-table");
+		if (!withoutComments(read(PACKAGE.resolve("main.ts"))).contains("registerPageTableExtension(")) {
+			problems.add("main.ts no longer registers page-table");
 		}
 		for (String id : List.of("menu", "app")) {
 			if (!Pattern.compile("<(\\w+)\\b[^>]*\\sid\\s*=\\s*\"" + id + "\"[^>]*>\\s*</\\1>").matcher(html).find()) {
@@ -348,8 +376,8 @@ class HtmxHonoConventionsTest {
 			if (!NO_SWAP.matcher(tag).find()) problems.add(tag + where + " lacks hx-swap=\"none\"");
 			if (!text.contains("data-form-problems")) problems.add(tag + where + ": the file has no [data-form-problems]");
 		}));
-		String main = withoutComments(read(HTMLRENDER.resolve("app/main.ts")));
-		if (!main.contains("registerFormProblemsExtension(")) problems.add("app/main.ts no longer registers form-problems");
+		String main = withoutComments(read(PACKAGE.resolve("main.ts")));
+		if (!main.contains("registerFormProblemsExtension(")) problems.add("main.ts no longer registers form-problems");
 		assertTrue(problems.isEmpty(), "forms whose problem details would be swapped or not shown: " + problems);
 	}
 
@@ -535,6 +563,12 @@ class HtmxHonoConventionsTest {
 	}
 
 	/** Block comments and whole-line {@code //} comments: their examples are not code. */
+	/** The slice of a file, like {@code feature/order}; empty for a file outside the slices. */
+	private static String sliceOf(Path file) {
+		Path path = PACKAGE.relativize(file);
+		return path.getNameCount() < 3 ? "" : path.getName(0) + "/" + path.getName(1);
+	}
+
 	private static String withoutComments(String text) {
 		return text.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)^\\s*//.*$", "");
 	}

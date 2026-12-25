@@ -44,7 +44,9 @@ class HonoInFrontConventionsTest {
 	private static final Path ROOT = Path.of("").toAbsolutePath().getParent();
 	private static final Path MODULE = ROOT.resolve("inbound-http-json-vm");
 	private static final Path SOURCES = MODULE.resolve("src/main/java");
-	private static final Path HTMLRENDER = SOURCES.resolve(PKG_ROOT.replace('.', '/') + "/cross/htmlrender");
+	/** The root package, which holds the slices. */
+	private static final Path PACKAGE = SOURCES.resolve(PKG_ROOT.replace('.', '/'));
+	private static final Path HTMLRENDER = PACKAGE.resolve("cross/htmlrender");
 	private static final Path UI = ROOT.resolve("ui-hono");
 	private static final Path SHELL = UI.resolve("src/shell.ts");
 	private static final Path ATTRS = HTMLRENDER.resolve("infra/attrs.ts");
@@ -77,6 +79,8 @@ class HonoInFrontConventionsTest {
 	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*\"([^\"]*)\"[^>]*>");
 	private static final Pattern VENDORED_BULMA = Pattern.compile("\\$\\{assets\\}/(css/bulma/[^/]+/bulma(\\.min)?\\.css)");
 	private static final Pattern STRING_LITERAL = Pattern.compile("\"([^\"\\\\\\n]*)\"|'([^'\\\\\\n]*)'|`([^`$\\\\]*)`");
+	/** The module path of an import or re-export: the string after {@code from}, {@code import} or {@code import(}. */
+	private static final Pattern IMPORT = Pattern.compile("\\b(?:from|import)\\s*\\(?\\s*[\"']([^\"']+)[\"']");
 	private static final Pattern EXECUTION = Pattern.compile("(?s)<execution>(.*?)</execution>");
 	private static final Pattern PHASE = Pattern.compile("<phase>\\s*([\\w-]+)\\s*</phase>");
 
@@ -136,11 +140,35 @@ class HonoInFrontConventionsTest {
 	/** Checks the route keys against UiRouteName of infra/spec.ts, the route consts of the spec, as for htmx + Hono. */
 	@Test
 	void routes_are_checked_against_the_route_names() {
-		Path routes = HTMLRENDER.resolve("app/routes.ts");
+		Path routes = PACKAGE.resolve("routes.ts");
 		assertTrue(Pattern.compile("\\bsatisfies\\s+Record<\\s*UiRouteName\\s*,\\s*RouteDefinition\\s*>")
 				.matcher(withoutComments(read(routes))).find(),
 			ROOT.relativize(routes) + " lost `satisfies Record<UiRouteName, RouteDefinition>` after `routes`; restore it,"
 				+ " so a missing or misspelled route breaks the type check");
+	}
+
+	/**
+	 * The slice rules of ArchitectureTest for the TypeScript next to the Java classes, which ArchUnit does not see: a
+	 * feature slice is imported by no other slice, feature or cross. The files outside the slices, routes.ts among them,
+	 * join the features, so no slice imports those either.
+	 */
+	@Test
+	void typescript_imports_respect_the_slices() {
+		List<String> problems = new ArrayList<>();
+		templates.forEach((file, text) -> {
+			String slice = sliceOf(file);
+			if (slice.isEmpty()) return;
+			IMPORT.matcher(text).results().map(match -> match.group(1)).filter(path -> path.startsWith(".")).forEach(path -> {
+				Path imported = file.resolveSibling(path).normalize();
+				if (!imported.startsWith(PACKAGE)) return;
+				String other = sliceOf(imported);
+				if (other.isEmpty() || (other.startsWith("feature/") && !other.equals(slice))) {
+					problems.add(ROOT.relativize(file) + " imports " + PACKAGE.relativize(imported));
+				}
+			});
+		});
+		assertTrue(problems.isEmpty(), "TypeScript imports against the slice rules; move what both need to a cross slice,"
+			+ " and join features outside the slices, as routes.ts does: " + problems);
 	}
 
 	/**
@@ -516,6 +544,12 @@ class HonoInFrontConventionsTest {
 	}
 
 	/** Block comments and whole-line {@code //} comments: their examples are not code. */
+	/** The slice of a file, like {@code feature/order}; empty for a file outside the slices. */
+	private static String sliceOf(Path file) {
+		Path path = PACKAGE.relativize(file);
+		return path.getNameCount() < 3 ? "" : path.getName(0) + "/" + path.getName(1);
+	}
+
 	private static String withoutComments(String text) {
 		return text.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)^\\s*//.*$", "");
 	}

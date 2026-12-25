@@ -14,7 +14,7 @@ export type PageTableEntry = {path: string; title: PlainCode; urls: readonly str
  * Registers the `page-table` htmx 4 extension, which fills the shell (index.html) from the Page table: the Menu
  * (`#menu`) with one link per page, `#app` with one placeholder per Component route of the page `location.pathname`
  * names, and the document title. The shell holds no text, so the app's name (`#app-name`) and the language switcher
- * (`#language`) are drawn here too. Called once, by the esbuild entry app/main.ts.
+ * (`#language`) are drawn here too. Called once, by the esbuild entry main.ts.
  *
  * The server answers every Page URL with the same shell, so this runs for a document load, for a boosted Menu click
  * and for back and forward alike: each of them processes a new, empty `#app`.

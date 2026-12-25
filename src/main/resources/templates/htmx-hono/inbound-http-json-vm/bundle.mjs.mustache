@@ -93,7 +93,7 @@ function writeCatalogs(catalogs) {
 }
 
 const options = {
-	entryPoints: [{in: "src/main/java/{{pkgPath}}/cross/htmlrender/app/main.ts", out: "hx-hono"}],
+	entryPoints: [{in: "src/main/java/{{pkgPath}}/main.ts", out: "hx-hono"}],
 	entryNames: "[name]-[hash]",
 	outdir: bundleDir,
 	bundle: true,

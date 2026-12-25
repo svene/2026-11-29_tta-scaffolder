@@ -3,7 +3,7 @@
  * next to the Java view models, and are imported in place. The Page table and the unions are generated there by
  * ./mvnw (process-classes): build inbound-http-json-vm before ui-hono.
  */
-export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes";
+export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/routes";
 export {languageName, offered, shownLanguage, t, translate, useCatalogs} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/i18n";
 export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/language";
 export type {PlainCode} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/translator";

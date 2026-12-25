@@ -88,7 +88,7 @@ function writeCatalogs(catalogs) {
 }
 
 const options = {
-	entryPoints: [{in: "src/main/java/org/acme/shop/cross/htmlrender/app/main.ts", out: "hx-hono"}],
+	entryPoints: [{in: "src/main/java/org/acme/shop/main.ts", out: "hx-hono"}],
 	entryNames: "[name]-[hash]",
 	outdir: bundleDir,
 	bundle: true,
