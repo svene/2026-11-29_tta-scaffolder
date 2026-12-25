@@ -53,8 +53,8 @@ shows how this project realises them.
 - **Conventions:** `KafkaConventionsTest` in `app-server` fails the build when a consumer lacks the dead-letter
   config or `earliest` in dev and test, a `@Retry` consumer retries unprocessable
   messages, a broker address hides Dev Services, a class other than an outbound
-  `*Service` sends, core uses a Kafka type, a message type comes from another module, or this guide loses its README
-  link. Each failure message says what to change.
+  `*Service` sends, core uses a Kafka type, a message type comes from another module, a message record is not
+  registered for reflection, or this guide loses its README link. Each failure message says what to change.
 
 ## Emitter or KafkaProducer?
 
@@ -100,7 +100,9 @@ Follow the order slice:
 1. **Port in `core`:** a public interface `*SPI` that the handler calls. `ArchitectureTest` keeps inbound adapters
    from injecting it: they go through the handler.
 2. **Adapter in `outbound-kafka`:** a `*Service` implementing the SPI with an injected `@Channel("...-out") Emitter<...>`
-   and its own message record.
+   and its own message record. Annotate that record, and every record nested in it, with `@RegisterForReflection`:
+   Quarkus registers only the channel's own type, so a native image could not read or write the nested ones.
+   `KafkaConventionsTest` checks it, in `inbound-kafka` too.
 3. **Config:** `mp.messaging.outgoing.<channel>.connector=smallrye-kafka`, `.topic=...` and a JSON serializer
    (`io.quarkus.kafka.client.serialization.ObjectMapperSerializer`).
 4. **Tests:** read the topic with a plain `KafkaConsumer`; the receiving side keeps its `KafkaProducer` test.

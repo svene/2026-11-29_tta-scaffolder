@@ -1,0 +1,3 @@
+# The reflection rule fails, naming the nested record.
+message_records_are_registered_for_reflection
+OrderPublishService\$OrderMessage\$Note
