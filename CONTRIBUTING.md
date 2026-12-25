@@ -32,12 +32,13 @@ The tests need git with `user.name` and `user.email` set; the git flow test uses
    ```
 3. If `PlantedCaseTest` fails in that run, it names each planted case whose edits no longer fit the
    generated code: update those `edits` files (see "Planted cases" below).
-4. Run the build matrix for one to three states you touched (see below). CI runs all of them on the PR.
+4. Run the build matrix for one to three states you touched (see below). CI runs the PR set on the PR,
+   and all of them for the release tag.
 
 ## Build matrix
 
-**The full matrix runs only in CI, on the PR. Locally, run `./mvnw verify` plus one to three affected
-states**, e.g. `bin/matrix kafka htmx-hono+validation`.
+**CI runs a smaller set of states on the PR and the full matrix only for a release tag. Locally, run
+`./mvnw verify` plus one to three affected states**, e.g. `bin/matrix kafka htmx-hono+validation`.
 
 `bin/matrix` generates each state with the jar, non-interactively, and runs the generated
 project's own `./mvnw verify`, plus `npm ci && npm run install:browsers && npm test` in
@@ -78,14 +79,31 @@ The default set is every state that has planted cases (the folders under
 State names are the folder names under `src/test/resources/golden/`. Kafka states need Docker
 (Quarkus Dev Services start a broker) and are skipped without it. Playwright states need Node.
 
-CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then one matrix job per state or part on
-every PR and on `main`: 60 jobs, on JDK 25. Two things make it fewer than 77:
+CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and then, on JDK 25, one matrix job per state or part:
+
+| Trigger | Matrix |
+|---------|--------|
+| PR | the PR set: 29 states, 36 jobs (`matrix`) |
+| push to `main` | none, only `build` and `warm`; a cache saved on `main` is visible to every PR and tag |
+| tag `v*` | the full matrix: 55 states, 62 jobs (`matrix` and `matrix-rest`) |
+
+**The PR set** is every state that has a folder in `verify-fails/`, and every state that no other state has all
+options of and more. So each planted case runs on every PR, and so does each UI with every option. Generated files
+that only the other 26 states have are compared with the golden trees on the PR and built for the tag.
+
+`main` needs no matrix as long as the merged tree is the one the PR tested, so bring a branch up to date with
+`main` before merging it. The job `pr-ok` is green only if `build`, `warm` and `matrix` succeeded: one check with a
+fixed name for a branch rule to require.
+
+`MatrixStatesTest` fails when `ci.yml` and these rules disagree, e.g. when a state gets its first planted case:
+then add the state to `matrix`, and take it out of `matrix-rest` if it is there. Both lists are
+sorted longest job first.
+
+Two things make the full matrix 62 jobs for 77 states:
 
 - A state is left out if its `+playwright` twin exists and it has no folder in `verify-fails/`:
   Playwright only adds files, and the twin's job runs the same `./mvnw verify` first.
-  `MatrixStatesTest` fails when `ci.yml` and this rule disagree, e.g. when a left-out state gets a
-  planted case (then add the state to `ci.yml`).
-- `htmx-hono`, `htmx-hono+playwright`, `kafka` and `jablona` run in parts, named `<state>.<N>of<M>`, e.g.
+- `htmx-hono`, `htmx-hono+playwright`, `hono-behind`, `kafka` and `jablona` run in parts, named `<state>.<N>of<M>`, e.g.
   `htmx-hono.1of3`. A part generates the project and runs the clean steps, then only the cases
   whose index in glob order, counting from 0, is N-1 modulo M. A new case lands in one part by
   itself. List every part `1ofM` … `MofM` in `ci.yml`; the test checks it.
@@ -172,7 +190,7 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
    - The Node version is `node.version` in two poms, `inbound-http-json-vm/pom.xml` (in `http-json-vm`) and
      `ui-hono/pom.xml`, and the base image in `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
-3. Get a green matrix in CI, on the PR.
+3. Open the PR and get it green in CI.
 4. Release (below). A release with only version bumps is a patch release.
 
 ### Trying an unreleased tta-libs
@@ -215,13 +233,16 @@ generated project's `.tta-scaffolder.properties`.
 
 Wording (prompts, screens, reports, errors) is not part of the stable interface.
 
-1. On `main`, with a green matrix, set the release version:
+1. On `main`, after the PR's green run, set the release version:
    `./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false`, then commit as
    `Release X.Y.Z`.
 2. Tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-3. CI runs the build and the matrix again for the tag. When they are green, it checks that the
+3. CI runs the build and the full matrix for the tag. When they are green, it checks that the
    tag matches `java -jar tta-scaffolder.jar --version` and publishes `tta-scaffolder.jar` as a
    GitHub Release asset.
+   This is the first full run, so it can fail where the PR did not, and then nothing is published. For a flake (a
+   container start, a download, a browser timeout), rerun the failed jobs: `gh run rerun <run> --failed`. For a real
+   fault, fix it in a PR and release the next version; do not move the tag.
 4. Set the next snapshot version (`X.Y.(Z+1)-SNAPSHOT`), commit as `Start X.Y.(Z+1)-SNAPSHOT` and push.
 
 CI skips a push to `main` whose last commit message starts with `Release ` or `Start `: the tag's run

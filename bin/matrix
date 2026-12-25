@@ -9,8 +9,8 @@
 # fail, and every regex line of the case's expect file (# starts a comment)
 # must match their output; a line "!<regex>" must not match it.
 #
-# The full matrix (--all) runs in CI, on the PR. Locally, run ./mvnw verify
-# plus the one to three states that the change affects.
+# CI runs a smaller set of states on a PR and the full matrix only for a release
+# tag. Locally, run ./mvnw verify plus the one to three states that the change affects.
 #
 #   bin/matrix                    the default set
 #   bin/matrix --all              all 77 states, whole
@@ -28,8 +28,8 @@
 # each state's Playwright steps get ports of their own (E2E_PORT, E2E_QUARKUS_PORT,
 # E2E_RENDER_PORT) and a local Maven repo of their own, so that they run side by side.
 # The longest states start first: by planted cases, then Playwright and Kafka.
-# CI runs the four states with the most cases in parts (all 77 states are CI's, minus the
-# ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
+# CI runs the five states with the most work in parts (all 77 states are CI's for a tag, minus
+# the ones whose +playwright twin covers them). A part, <state>.<N>of<M> with N from 1 to M,
 # generates the project and runs the clean steps like the whole state, then only its share
 # of the planted cases: with the cases in glob order and i counting from 0, those where
 # i % M == N-1. The parts of a state together run each case once. Folders, results and

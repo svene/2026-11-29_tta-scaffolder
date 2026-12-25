@@ -139,7 +139,7 @@ The Choices match the Setup guide:
 - **Bumps:** made by hand in this repo; no Renovate or Dependabot. The procedure, written down in the contributor docs:
   1. change the literal(s); for npm, regenerate the lock file with `npm install` in that template folder;
   2. `-Dgolden.update=true`;
-  3. green matrix;
+  3. green PR (item 5 of §7);
   4. release.
 
 ## 7. Testing
@@ -170,8 +170,8 @@ A **state** is one valid combination of Choices: the 72 combinations of Technolo
    - an `edits` file holds blocks of `@@ <file>` followed by `-`, `+` and context lines, a diff without line numbers (format: CONTRIBUTING.md, "Planted cases"). The text to replace must be in the file exactly once; otherwise the case fails, naming the case and the file. A case never holds a full copy of a file that the clean project has.
 6. **Where tests run:**
    - `./mvnw verify` in this repo runs items 1–4. It is fast, needs no Docker, and runs locally and on every push.
-   - The build matrix runs on GitHub Actions, one job per state or part (60 jobs), on PRs and `main`. The full matrix runs only there; locally, run `./mvnw verify` plus one to three affected states. `bin/matrix <state>…` runs the named states, `bin/matrix` a default set (the states that have planted cases, plus each HTML UI with every option), and `bin/matrix --all` all 77 states, whole; `bin/matrix <state>.<N>of<M>` one part; `-j N` runs N states at a time; Kafka states are skipped locally without Docker.
-   - A release tag is cut only from a commit with a green matrix.
+   - The build matrix runs on GitHub Actions, one job per state or part. A PR runs the PR set (29 states, 36 jobs): the states that have a folder in `verify-fails/`, and those that no other state has all options of and more. A release tag runs the full matrix (55 states, 62 jobs). `main` runs no matrix: its tree is the one the PR has tested. `MatrixStatesTest` keeps both job lists to these rules. Locally, run `./mvnw verify` plus one to three affected states. `bin/matrix <state>…` runs the named states, `bin/matrix` a default set (the states that have planted cases, plus each HTML UI with every option), and `bin/matrix --all` all 77 states, whole; `bin/matrix <state>.<N>of<M>` one part; `-j N` runs N states at a time; Kafka states are skipped locally without Docker.
+   - A release tag is cut only from a commit whose PR was green. The tag's run is the first full one, and the jar is published only after all its matrix jobs are green.
 
 ## 8. Choices file
 
