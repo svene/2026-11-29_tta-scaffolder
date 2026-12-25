@@ -10,7 +10,7 @@ const ownVersion = /\/hx-hono-([A-Z0-9]+)\.js/.exec((document.currentScript as H
 
 /**
  * Registers the `hono` htmx 4 extension, which renders the Hono `html` templates of `routes` in the browser. Called
- * once, by the esbuild entry app/main.ts.
+ * once, by the esbuild entry main.ts.
  *
  * `/uiroute/*` endpoints answer a JSON envelope `{route, vm}` instead of an HTML fragment. `htmx_after_request`
  * (htmx 4's place to rewrite the body before the swap) runs the template for `route` on `vm` and replaces `ctx.text`

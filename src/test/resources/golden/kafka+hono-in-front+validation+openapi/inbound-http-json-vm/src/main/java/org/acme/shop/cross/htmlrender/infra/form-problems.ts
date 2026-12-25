@@ -2,7 +2,7 @@ declare const htmx: any;
 
 /**
  * Registers the `form-problems` htmx 4 extension, which shows a form's problem details (RFC 9457) the way the browser
- * shows its own constraint violations. Called once, by the esbuild entry app/main.ts, after the `hono` extension, which
+ * shows its own constraint violations. Called once, by the esbuild entry main.ts, after the `hono` extension, which
  * stops the swap of a form's problem details and does not mark the form failed.
  *
  * It only shows text and has no Message catalog: the texts in the User's language come ready, as `text` members of the

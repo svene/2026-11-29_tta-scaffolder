@@ -111,7 +111,7 @@ The Choices match the Setup guide:
     | Shared directory | Holds | Rendered by |
     |---|---|---|
     | `http-json-vm` | the Java of `inbound-http-json-vm`, its tests, pom and spec, the Message catalogs, the htmx extensions `form-problems.ts` and `hx-ui-events.ts` | every HTML UI |
-    | `hono-templates` | the TypeScript of `inbound-http-json-vm`: templates, route table, build, tests, `PageTableWriter` | `htmx-hono`, `hono-in-front`, `hono-behind` |
+    | `hono-templates` | the TypeScript of `inbound-http-json-vm`: templates, route tables (one per feature slice, joined in `routes.ts` outside the slices, [#129](https://github.com/svene/2026-11-29_tta-scaffolder/issues/129)), build, tests, `PageTableWriter` | `htmx-hono`, `hono-in-front`, `hono-behind` |
     | `browser-code` | the browser bundle's sources and the vendored assets | `hono-in-front`, `hono-behind`, `jablona` |
     | `ui-hono` | the rest of the Node module `ui-hono` that does not depend on where Hono runs | `hono-in-front`, `hono-behind` |
     | `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, with OpenAPI the `*UiPage` page envelopes, the error pages, and `AssetCaching` | `hono-behind`, `jablona` |

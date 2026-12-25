@@ -34,7 +34,7 @@ shared directories first and the UI's own last:
 | Directory | Holds | `htmx-hono` | `hono-in-front` | `hono-behind` | `jablona` |
 |---|---|---|---|---|---|
 | `http-json-vm` | the Java side of the `inbound-http-json-vm` module (View models, Envelopes, Receivers, routes and pages), its tests, pom and spec; the Message catalogs; the htmx extensions `form-problems.ts` and `hx-ui-events.ts` | x | x | x | x |
-| `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, `routes.ts`, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; and `PageTableWriter`, which writes TypeScript | x | x | x | |
+| `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, a route table per feature slice (`*-routes.ts`) and `routes.ts`, which joins them outside the slices, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; and `PageTableWriter`, which writes TypeScript | x | x | x | |
 | `browser-code` | the browser bundle's sources (`browser/`) and htmx and Bulma (`static/`), for a UI whose HTML is rendered on a server | | x | x | x |
 | `ui-hono` | the rest of the Node module `ui-hono` without its server: shell, build, `infra/i18n.ts`, the Dockerfiles, the conventions test, and the two files in `browser/` that re-export the htmx extensions from `inbound-http-json-vm` | | x | x | |
 | `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `AssetCaching`, `error-4xx.html`, `error-5xx.html` | | | x | x |
@@ -71,7 +71,7 @@ Envelope records, `app/pages.ts`, the spec, `WireTypeStructureTest`) are wrapped
 `{{#openapi}}`; `app/pages.ts` exists without OpenAPI too, for htmx-hono only, where it checks the
 generated Page table and gives it to the browser (`infra/page-table.ts`). Files that used to be copied (`package-lock.json`, `route-helpers.ts`,
 `api-client.ts`, the reservation templates, `hx-hono.ts`, `ui-hono`'s `error-rules.ts`,
-`pages.ts` and `server.ts`, htmx-hono's `app/main.ts`) became `.mustache` files for that. `inbound-http-json-vm`'s
+`pages.ts` and `server.ts`, htmx-hono's `main.ts`) became `.mustache` files for that. `inbound-http-json-vm`'s
 `package-lock.json.mustache` holds two whole lock files, one per value of `openapi`.
 Hono behind has the Page URLs in the spec (`svene/2026-11-29_tta-scaffolder` issue #101, from the prototype's
 `openapi/changes.patch`): `PageUrls`, `UiPageUrls` and `PageUrlsTest` are

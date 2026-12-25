@@ -9,12 +9,13 @@ import jakarta.inject.Singleton;
 import java.util.List;
 
 /**
- * Every component route, i.e. every {@code /uiroute/{name}} the browser can fetch and every template app/routes.ts
- * maps.
+ * Every component route, i.e. every {@code /uiroute/{name}} the browser can fetch and every template the route tables of
+ * the feature slices ({@code *-routes.ts}) map.
  * <p>
  * The source of truth for both sides: typescript-generator turns it into the {@code UiRouteName} union, and
- * app/routes.ts declares {@code satisfies Record<UiRouteName, RouteDefinition>}, so a missing or misspelled template
- * breaks {@code tsc --noEmit}; {@link UiRouteReceiver} fails the boot when a value has no {@link UiRouteSource}.
+ * routes.ts, which joins them, declares {@code satisfies Record<UiRouteName, RouteDefinition>}, so a missing or
+ * misspelled template breaks {@code tsc --noEmit}; {@link UiRouteReceiver} fails the boot when a value has no
+ * {@link UiRouteSource}.
  */
 public enum UiRouteName implements UiRoute {
     RestaurantPage,

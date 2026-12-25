@@ -3,7 +3,7 @@
  * table stay there, next to the Java view models and the spec, and are imported in place. Their types come from
  * api.d.ts, generated there from the spec by ./mvnw (generate-sources): build inbound-http-json-vm before ui-hono.
  */
-export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/routes";
+export {routes} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/routes";
 export {pages} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/app/pages";
 export {languageName, offered, shownLanguage, t, translate, useCatalogs} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/i18n";
 export {userLanguage, type UserLanguage} from "../../inbound-http-json-vm/src/main/java/org/acme/shop/cross/htmlrender/infra/language";
