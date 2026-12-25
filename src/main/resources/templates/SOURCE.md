@@ -12,7 +12,7 @@ Imported once, by hand, from the skills repo `svene/2026-11-17_ai-skills` at `ma
 | `htmx-hono`  | `htmx-hono`                                                 | `Add htmx + Hono frontend`         |
 | `hono-in-front` | written by hand from the tta prototype, for `svene/2026-12-06_tta` issue #6 (ADR 0006) | `Add Hono in front (ui-hono Front server)` |
 | `hono-behind` | from the tta prototype `prototype/hono-behind`, for `svene/2026-12-06_tta` issue #88 (ADR 0012) | `Add Hono behind (ui-hono Render server)` |
-| `jablona` | from the tta prototype `prototypes/jablona` (`changes.patch`), for this repo's issue #109; what it shares with Hono behind comes from tta 1.16.1 | `Add Jablona (Java templates, ui-browser)` |
+| `jablona` | from the tta prototype `prototypes/jablona` (`changes.patch`), for this repo's issue #109; what it shares with Hono behind comes from tta 1.16.1 | `Add Jablona (Java templates)` |
 | `validation` | `validation` (with `add-infrastructure.sh`)                 | `Apply validation`                 |
 | `openapi`    | written by hand from a prototype, for `svene/2026-12-06_tta` issue #4 (ADR 0004) | `Apply OpenAPI` |
 | `playwright` | `playwright`                                                | `Add Playwright browser tests`     |
@@ -33,17 +33,21 @@ shared directories first and the UI's own last:
 
 | Directory | Holds | `htmx-hono` | `hono-in-front` | `hono-behind` | `jablona` |
 |---|---|---|---|---|---|
-| `http-json-vm` | the Java side of the `inbound-http-json-vm` module (View models, Envelopes, Receivers, routes and pages), its tests, pom and spec; the Message catalogs; the htmx extensions `form-problems.ts` and `hx-ui-events.ts` | x | x | x | x |
-| `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, a route table per feature slice (`*-routes.ts`) and `routes.ts`, which joins them outside the slices, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; and `PageTableWriter`, which writes TypeScript | x | x | x | |
-| `browser-code` | the browser bundle's sources (`browser/`) and htmx and Bulma (`static/`), for a UI whose HTML is rendered on a server | | x | x | x |
-| `ui-hono` | the rest of the Node module `ui-hono` without its server: shell, build, `infra/i18n.ts`, the Dockerfiles, the conventions test, and the two files in `browser/` that re-export the htmx extensions from `inbound-http-json-vm` | | x | x | |
-| `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `AssetCaching`, `error-4xx.html`, `error-5xx.html` | | | x | x |
+| `http-json-vm` | the Java side of the `inbound-http-json-vm` module (View models, Envelopes, Receivers, routes and pages), its tests, pom and spec; the Message catalogs | x | x | x | x |
+| `hono-templates` | the TypeScript side of that module: the Hono templates and their helpers, `api.ts`, a route table per feature slice (`*-routes.ts`) and `routes.ts`, which joins them outside the slices, `pages.ts`, `spec.ts`, `catalogs.ts`, `package.json` and its lock file, `tsconfig.json`, `test/`; the htmx extensions `form-problems.ts` and `hx-ui-events.ts`; and `PageTableWriter`, which writes TypeScript | x | x | x | |
+| `vendored-assets` | htmx and Bulma, for a UI whose HTML is rendered on a server | | x | x | x |
+| `ui-hono` | the rest of the Node module `ui-hono` without its server: shell, build, `infra/i18n.ts`, the Dockerfiles, the conventions test, and the browser bundle's sources (`browser/`), two of which re-export the htmx extensions from `inbound-http-json-vm` | | x | x | |
+| `quarkus-pages` | what Quarkus needs to answer the Page URLs with HTML: `UiPageReceiver`, `UiPageResponse`, `error-4xx.html`, `error-5xx.html` | | | x | x |
 
 `http-json-vm` and `hono-templates` came from the `htmx-hono` skill like the rest of that layer.
 
-Three folders are model keys, since UIs may keep the same files in different places: `{{browserModule}}` (the module of
-`browser-code`), `{{htmxExtensionsDir}}` and `{{messagesDir}}` (both in `http-json-vm`). Jablona has values of its own:
-`ui-browser`, `ui-browser/browser` and `inbound-http-json-vm/src/main/resources/messages`.
+Two folders are model keys, since UIs may keep the same files in different places: `{{assetsDir}}` (in
+`vendored-assets`) and `{{messagesDir}}` (in `http-json-vm`). Jablona has values of its own:
+`inbound-http-json-vm/src/main/resources/META-INF/resources/assets` and `inbound-http-json-vm/src/main/resources/messages`.
+
+Jablona's scripts (`error-rules.js`, `form-problems.js`, `hx-ui-events.js`, `language-switcher.js` in `jablona`) are plain
+JavaScript versions of the TypeScript files of the same names in `ui-hono` and `hono-templates`: that UI has no Node to
+build them with. Change both.
 
 Files that only one UI needs
 are gated with `{{#htmxHono}}`, `{{#honoInFront}}`, `{{#honoBehind}}` or `{{#jablona}}`, files that both UIs with `ui-hono`
@@ -53,7 +57,7 @@ need with `{{#uiHono}}`, and what the three UIs with Hono templates share, but n
 templates in every UI, but two versions: one in `htmx-hono`, one in `ui-hono`.
 
 `{{honoServer}}` is what the texts of `ui-hono` call the server, "Front server" or "Render server",
-`{{htmlServer}}` the same in `browser-code`, where it is "server" for Jablona, and `{{honoConventionsTest}}` the conventions test's class and file name. `hono-in-front` and
+and `{{honoConventionsTest}}` the conventions test's class and file name. `hono-in-front` and
 `hono-behind` hold what depends on where Hono runs: `server.ts`, `main.ts`, `dev.ts` and `server.test.ts`; Hono in
 front also its `kubernetes/deployment.yaml`, Hono behind its own one, `HtmlRenderFilter` and the Render server's client in
 `inbound-http-json-vm`, `HtmlRenderTest` and the dev reload (`cross.devreload`).

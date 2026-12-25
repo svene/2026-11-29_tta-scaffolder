@@ -29,9 +29,6 @@ class QuarkusConventionsTest {
 {{#uiHono}}
 	 * A module of packaging {@code pom} (ui-hono, Hono on Node) has no Java and is skipped.
 {{/uiHono}}
-{{#jablona}}
-	 * A module of packaging {@code pom} (ui-browser, the assets) has no Java and is skipped.
-{{/jablona}}
 	 */
 	@Test
 	void every_module_is_a_bean_archive() throws IOException {
@@ -40,9 +37,6 @@ class QuarkusConventionsTest {
 {{#uiHono}}
 			.filter(module -> !isPomModule(module))
 {{/uiHono}}
-{{#jablona}}
-			.filter(module -> !isPomModule(module))
-{{/jablona}}
 			.filter(module -> !Files.isRegularFile(ROOT.resolve(module).resolve("src/main/resources/META-INF/beans.xml")))
 			.toList();
 		assertTrue(missing.isEmpty(), "modules without src/main/resources/META-INF/beans.xml (Quarkus would not"
@@ -59,16 +53,6 @@ class QuarkusConventionsTest {
 	}
 
 {{/uiHono}}
-{{#jablona}}
-	private static boolean isPomModule(String module) {
-		try {
-			return Files.readString(ROOT.resolve(module).resolve("pom.xml")).contains("<packaging>pom</packaging>");
-		} catch (IOException e) {
-			throw new java.io.UncheckedIOException(e);
-		}
-	}
-
-{{/jablona}}
 	/** The modules the parent pom lists. */
 	private static List<String> modules() throws IOException {
 		Path parentPom = ROOT.resolve("pom.xml");

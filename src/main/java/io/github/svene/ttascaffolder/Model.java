@@ -57,11 +57,8 @@ public final class Model {
         // what ui-hono is called in texts, and the class with its conventions; both empty without it
         m.put("honoServer", !uiHono ? "" : honoBehind ? "Render server" : "Front server");
         m.put("honoConventionsTest", !uiHono ? "" : honoBehind ? "HonoBehindConventionsTest" : "HonoInFrontConventionsTest");
-        // the server that renders the HTML, for texts that hold for each UI with one; empty for htmx + Hono
-        m.put("htmlServer", jablona ? "server" : m.get("honoServer"));
-        // folders of files that UIs share but keep in different places; browserModule is empty without a module for them
-        m.put("browserModule", uiHono ? "ui-hono" : jablona ? "ui-browser" : "");
-        m.put("htmxExtensionsDir", jablona ? "ui-browser/browser" : "inbound-http-json-vm/src/main/java/" + m.get("pkgPath") + "/cross/htmlrender/infra");
+        // folders of files that UIs share but keep in different places. Jablona has no build for its assets: Quarkus serves the sources
+        m.put("assetsDir", jablona ? "inbound-http-json-vm/src/main/resources/META-INF/resources/assets" : "ui-hono/static");
         // Jablona reads the Message catalogs from the class path
         m.put("messagesDir", jablona ? "inbound-http-json-vm/src/main/resources/messages" : "inbound-http-json-vm/src/main/messages");
         m.put("httpJsonVm", layers.stream().anyMatch(s -> s.templateDirs().contains(Step.SHARED_JSON_VM)));

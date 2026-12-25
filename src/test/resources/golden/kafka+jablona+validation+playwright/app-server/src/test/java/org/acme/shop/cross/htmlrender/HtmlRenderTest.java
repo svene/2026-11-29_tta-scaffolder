@@ -10,12 +10,8 @@ import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,14 +127,10 @@ class HtmlRenderTest {
 	}
 
 	@Test
-	void theAssetsOfThePage_areServedForGood() throws IOException {
-		Path assets = Path.of("target/classes/META-INF/resources/assets");
-		try (Stream<Path> files = Files.walk(assets)) {
-			assertThat(files.filter(file -> file.endsWith("js/front.js"))).as("the browser bundle ui-browser built, in " + assets).hasSize(1);
-		}
+	void theAssetsOfThePage_areServedForGood() {
 		String page = pageLoad().when().get("/tables").asString();
 		List<String> urls = Pattern.compile("(?:src|href)=\"(/assets/[^\"]+)\"").matcher(page).results().map(match -> match.group(1)).toList();
-		assertThat(urls).hasSize(4);
+		assertThat(urls).hasSize(7).allMatch(url -> url.matches(".*\\?v=[0-9a-f]{10}"));
 		for (String url : urls) {
 			given().when().get(url).then().statusCode(200).header("Cache-Control", allOf(containsString("max-age=31536000"), containsString("immutable")));
 		}

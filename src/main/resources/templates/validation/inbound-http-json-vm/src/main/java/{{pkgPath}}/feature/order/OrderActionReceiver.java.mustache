@@ -48,7 +48,7 @@ import java.util.Map;
 {{/htmxHono}}
 {{#uiHono}}
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
- * allows them (ui-hono's error-rules).
+ * allows them ({{#uiHono}}ui-hono's error-rules{{/uiHono}}{{#jablona}}error-rules.js{{/jablona}}).
 {{/uiHono}}
 {{/openapi}}
  */

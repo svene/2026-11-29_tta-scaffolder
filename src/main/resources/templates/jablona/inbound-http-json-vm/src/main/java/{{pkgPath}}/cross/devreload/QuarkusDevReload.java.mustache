@@ -19,8 +19,8 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
- * Dev only: the open page reloads by itself after a change to a template, a message, the browser bundle
- * ({@code npm run dev} in ui-browser) or a Java class.
+ * Dev only: the open page reloads by itself after a change to a template, a message, a script or
+ * stylesheet of {@code assets/}, or a Java class.
  * <p>
  * Quarkus dev mode looks for changes only when a request comes in, at most every 2 s. So while a page is open, this sends
  * the application a request twice a second. When Quarkus then restarts, it closes the push channel of every page; the

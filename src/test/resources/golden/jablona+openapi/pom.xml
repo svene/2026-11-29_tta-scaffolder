@@ -37,7 +37,6 @@
     <module>core</module>
     <module>inbound-http-jsonapi</module>
     <module>inbound-http-json-vm</module>
-    <module>ui-browser</module>
     <module>app-server</module>
   </modules>
 

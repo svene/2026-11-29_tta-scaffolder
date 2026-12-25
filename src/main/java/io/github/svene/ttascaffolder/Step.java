@@ -39,7 +39,7 @@ public enum Step {
             case HTMX_HONO -> "Add htmx + Hono frontend";
             case HONO_IN_FRONT -> "Add Hono in front (ui-hono Front server)";
             case HONO_BEHIND -> "Add Hono behind (ui-hono Render server)";
-            case JABLONA -> "Add Jablona (Java templates, ui-browser)";
+            case JABLONA -> "Add Jablona (Java templates)";
             case VALIDATION -> "Apply validation";
             case OPENAPI -> "Apply OpenAPI";
             case PLAYWRIGHT -> "Add Playwright browser tests";
@@ -68,23 +68,23 @@ public enum Step {
     public List<String> templateDirs() {
         return switch (this) {
             case HTMX_HONO -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, layer);
-            case HONO_IN_FRONT -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO, layer);
-            case HONO_BEHIND -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_BROWSER_CODE, SHARED_UI_HONO,
+            case HONO_IN_FRONT -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_VENDORED_ASSETS, SHARED_UI_HONO, layer);
+            case HONO_BEHIND -> List.of(SHARED_JSON_VM, SHARED_HONO_TEMPLATES, SHARED_VENDORED_ASSETS, SHARED_UI_HONO,
                     SHARED_QUARKUS_PAGES, layer);
-            case JABLONA -> List.of(SHARED_JSON_VM, SHARED_BROWSER_CODE, SHARED_QUARKUS_PAGES, layer);
+            case JABLONA -> List.of(SHARED_JSON_VM, SHARED_VENDORED_ASSETS, SHARED_QUARKUS_PAGES, layer);
             default -> List.of(layer);
         };
     }
 
     // The shared template directories; none is a step of its own.
 
-    /** Every HTML UI: the Java of inbound-http-json-vm, its spec, the Message catalogs, the two shared htmx extensions. */
+    /** Every HTML UI: the Java of inbound-http-json-vm, its spec, the Message catalogs. */
     static final String SHARED_JSON_VM = "http-json-vm";
-    /** A UI with Hono templates: the TypeScript of inbound-http-json-vm and its build. */
+    /** A UI with Hono templates: the TypeScript of inbound-http-json-vm, its build and the two shared htmx extensions. */
     static final String SHARED_HONO_TEMPLATES = "hono-templates";
-    /** A UI whose HTML is rendered on a server: the browser bundle and the vendored assets. */
-    static final String SHARED_BROWSER_CODE = "browser-code";
-    /** A UI rendered by Hono on Node: ui-hono without its server and without the browser code. */
+    /** A UI whose HTML is rendered on a server: htmx and Bulma. */
+    static final String SHARED_VENDORED_ASSETS = "vendored-assets";
+    /** A UI rendered by Hono on Node: ui-hono without its server and without the vendored assets. */
     static final String SHARED_UI_HONO = "ui-hono";
     /** A UI whose Page URLs Quarkus answers with HTML: the Receiver of the pages and the error pages. */
     static final String SHARED_QUARKUS_PAGES = "quarkus-pages";

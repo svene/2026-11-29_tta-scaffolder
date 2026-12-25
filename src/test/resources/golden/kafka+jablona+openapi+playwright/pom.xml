@@ -39,7 +39,6 @@
     <module>inbound-kafka</module>
     <module>outbound-kafka</module>
     <module>inbound-http-json-vm</module>
-    <module>ui-browser</module>
     <module>app-server</module>
   </modules>
 

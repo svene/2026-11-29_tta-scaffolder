@@ -28,7 +28,7 @@ import java.util.Map;
  * at breaks a Business rule, a 409 {@code table-not-occupied}; an unknown table is a 404.
  * Path, verb, path parameter, form fields and the HX-Trigger event come from OrderActionContract, generated from
  * inbound-http-json-vm.yaml. The Contract produces only problem details, so the browser's Accept for an Action
- * allows them (ui-browser's error-rules).
+ * allows them (error-rules.js).
  */
 @RunOnVirtualThread
 public class OrderActionReceiver implements OrderActionContract {

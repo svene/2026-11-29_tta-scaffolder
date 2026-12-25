@@ -14,8 +14,3 @@ target/
 
 # OS
 .DS_Store
-
-# ui-browser: the Node install of frontend-maven-plugin, npm packages, build output
-/ui-browser/node/
-/ui-browser/dist/
-node_modules/

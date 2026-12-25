@@ -163,14 +163,13 @@ lock file, `maven-wrapper.properties`, and vendored folder names such as
      each from a project without and one with `--openapi`. The same goes for
      the `ui-hono/` of `hono-in-front` and `hono-behind` (`src/main/resources/templates/ui-hono/ui-hono/`); keep its
      `hono` version equal to the one in `inbound-http-json-vm`, since both packages import it.
-     Jablona's `ui-browser/` has a package of its own (`src/main/resources/templates/jablona/ui-browser/`),
-     plain files: run `npm install` there.
+     Jablona has no npm package.
    - For a vendored file, rename the folder and update every reference to it. htmx and Bulma are vendored twice: in
-     `htmx-hono` and, for the UIs rendered on a server, in `browser-code/{{browserModule}}/static/`.
+     `htmx-hono` and, for the UIs rendered on a server, in `vendored-assets/{{assetsDir}}/`.
    - Jablona's version is `jablona.version` in `bare/pom.xml.mustache`, for the library, its Quarkus extension and the
      Maven plugin alike.
-   - The Node version is `node.version` in three poms, `inbound-http-json-vm/pom.xml` (in `http-json-vm`),
-     `ui-hono/pom.xml` and `ui-browser/pom.xml` (in `jablona`), and the base image in `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
+   - The Node version is `node.version` in two poms, `inbound-http-json-vm/pom.xml` (in `http-json-vm`) and
+     `ui-hono/pom.xml`, and the base image in `ui-hono/Dockerfile`. Keep them equal; the Java base image is in `app-server/src/main/docker/Dockerfile.jvm`.
 2. Rewrite the golden trees: `./mvnw verify -Dgolden.update=true`.
 3. Get a green matrix in CI, on the PR.
 4. Release (below). A release with only version bumps is a patch release.
