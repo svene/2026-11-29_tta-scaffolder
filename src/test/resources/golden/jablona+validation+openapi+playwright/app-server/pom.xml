@@ -80,6 +80,12 @@
       <groupId>io.github.svene</groupId>
       <artifactId>jablona-quarkus</artifactId>
     </dependency>
+    <!-- TemplateFile: the elements of a .jablona file, for JablonaConventionsTest -->
+    <dependency>
+      <groupId>io.github.svene</groupId>
+      <artifactId>jablona-translator</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
