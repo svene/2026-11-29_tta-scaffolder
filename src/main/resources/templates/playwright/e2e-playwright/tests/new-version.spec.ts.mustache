@@ -37,7 +37,7 @@ test("the answers name the version of the page's own bundle", async ({page}) => 
 	expect(src).toBe(`/js/hono/hx-hono-${answer.headers()["tta-bundle"]}.js`);
 });
 
-/** Counts the document loads from now on; a boosted Menu click is none. */
+/** Counts the document loads from now on; a boosted Menu click is none. Remove no route while a page loads. */
 function countDocuments(page: Page): () => number {
 	let documents = 0;
 	page.on("request", (request) => {
@@ -53,8 +53,10 @@ const follow = (page: Page, name: string) => page.getByRole("link", {name, exact
 test("a Component route of a new server reloads the page", async ({page}) => {
 	await openRestaurant(page);
 	const documents = countDocuments(page);
-	// Once: the page loaded again has the new bundle.
-	await page.route(uiroute("TablesPage"), fromNewServer, {times: 1});
+	// Only the first answer: the page loaded again has the new bundle. Not with {times: 1}, which removes the route while
+	// the page reloads: Playwright then sometimes reports no request for the reload.
+	let answers = 0;
+	await page.route(uiroute("TablesPage"), (route) => (answers++ === 0 ? fromNewServer(route) : route.continue()));
 	await follow(page, "Tables");
 	await expect(heading(page, "Tables")).toBeVisible();
 	await expect(page).toHaveURL("/tables");
