@@ -10,6 +10,10 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import io.github.svene.jablona.translator.TemplateFile;
+import io.github.svene.jablona.translator.TemplateFile.Attribute;
+import io.github.svene.jablona.translator.TemplateFile.Element;
+import io.github.svene.jablona.translator.TemplateFile.Literal;
 import {{package}}.cross.htmlrender.app.UiPage;
 import {{package}}.cross.htmlrender.app.UiRouteName;
 import org.junit.jupiter.api.BeforeAll;
@@ -27,6 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -36,8 +41,8 @@ import java.util.stream.Stream;
  * and event name from the Java side and put no data into HTML unescaped; an Action's URL names a method there is; a
  * component's {@code /uiroute/} URL never lands in the address bar; the shell loads the scripts in an order that works.
  * <p>
- * The checks read the sources as text: an {@code hx-*} attribute is found in a template string, not in markup built some
- * other way. The class scan is set up as in {@code ArchitectureTest}: project JARs included, third-party classes only by
+ * {@link TemplateFile} reads the tags and attributes, as the build does: an {@code hx-*} attribute is found where a
+ * template writes it, not where {@code attr(...)} or {@code attrs(...)} adds it. The class scan is set up as in {@code ArchitectureTest}: project JARs included, third-party classes only by
  * name.
  * <p>
  * Runs with app-server as the working directory, as surefire and IDEs do for a Maven module.
@@ -54,25 +59,11 @@ class JablonaConventionsTest {
 	private static final Path ASSETS = MODULE.resolve("src/main/resources/META-INF/resources/assets");
 	private static final Path SHELL = HTMLRENDER.resolve("infra/Shell.jablona");
 
-	/** An attribute value in a template: {@code ${...}} expressions (which may hold quotes) and plain text. */
-	private static final String VALUE = "\"((?:\\$\\{[^}]*\\}|\\$(?!\\{)|[^\"$])*)\"";
-	private static final Pattern MUTATION_ATTRIBUTE = Pattern.compile("hx-(post|put|patch|delete)\\s*=\\s*" + VALUE);
-	private static final Pattern GET_ATTRIBUTE = Pattern.compile("hx-get\\s*=\\s*" + VALUE);
-	private static final Pattern TRIGGER_ATTRIBUTE = Pattern.compile("hx-trigger\\s*=\\s*" + VALUE);
-	private static final Pattern QUEUE_LAST = Pattern.compile("hx-sync\\s*=\\s*\"this:queue last\"");
-	private static final Pattern PUSH_URL_ATTRIBUTE = Pattern.compile("hx-(?:push|replace)-url\\s*=\\s*" + VALUE);
-	private static final Pattern ACTION_URL = Pattern.compile("\\s*\\$\\{actionUrl\\((\\w+)\\.class, \"(\\w+)\"[^}]*\\)}\\s*");
-	private static final Pattern ROUTE_URL = Pattern.compile("\\s*\\$\\{UiRouteName\\.\\w+\\.url\\([^}]*\\)}\\s*");
-	/** A start tag in a template; {@code ${...}} expressions may hold a {@code >}. */
-	private static final Pattern TAG = Pattern.compile("<[a-zA-Z][\\w-]*\\b(?:\\$\\{[^}]*\\}|[^>])*>");
-	private static final Pattern FORM_TAG = Pattern.compile("<form\\b(?:\\$\\{[^}]*\\}|[^>])*>");
-	/** A form with its fields, up to its end tag. */
-	private static final Pattern FORM = Pattern.compile("(?s)(<form\\b(?:\\$\\{[^}]*\\}|[^>])*>)(.*?)</form>");
-	private static final Pattern FIELD_NAME = Pattern.compile("(?s)<(?:input|select|textarea)\\b[^>]*?\\sname\\s*=\\s*\"([^\"]*)\"");
-	private static final Pattern NO_SWAP = Pattern.compile("hx-swap\\s*=\\s*\"none\"");
-	private static final Pattern SCRIPT = Pattern.compile("<script\\b([^>]*)>");
-	private static final Pattern STYLESHEET_HREF = Pattern.compile("<link\\b[^>]*\\bhref\\s*=\\s*" + VALUE + "[^>]*>");
-	private static final Pattern VENDORED_BULMA = Pattern.compile("\\$\\{assets\\.url\\(\"(css/bulma/[^/]+/bulma(\\.min)?\\.css)\"\\)}");
+	private static final Set<String> MUTATIONS = Set.of("hx-post", "hx-put", "hx-patch", "hx-delete");
+	/** The Java of a <code>${...}</code> in an attribute's value. */
+	private static final Pattern ACTION_URL = Pattern.compile("(?s)actionUrl\\((\\w+)\\.class,\\s*\"(\\w+)\".*\\)");
+	private static final Pattern ROUTE_URL = Pattern.compile("(?s)UiRouteName\\.\\w+\\.url\\(.*\\)");
+	private static final Pattern VENDORED_BULMA = Pattern.compile("assets\\.url\\(\"(css/bulma/[^/]+/bulma(\\.min)?\\.css)\"\\)");
 
 	private static final Set<String> HTTP_METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS");
 	private static final String HTML = "io.github.svene.jablona.Html";
@@ -84,8 +75,10 @@ class JablonaConventionsTest {
 		location -> !location.isJar() || location.contains(PKG_ROOT_PATH);
 
 	static JavaClasses importedClasses;
-	/** Every template of inbound-http-json-vm, without comments. */
-	static Map<Path, String> templates;
+	/** The text of every template file of inbound-http-json-vm, its Java included, without comments. */
+	static Map<Path, String> templateTexts;
+	/** The elements of the same files. */
+	static Map<Path, TemplateFile> templates;
 	/** The project's own scripts, without comments; htmx is not among them. */
 	static Map<Path, String> browser;
 
@@ -104,7 +97,9 @@ class JablonaConventionsTest {
 		)).importPackages(PKG_ROOT);
 
 		assertTrue(Files.isDirectory(HTMLRENDER), "no " + HTMLRENDER + "; run from app-server");
-		templates = filesIn(SOURCES, ".jablona");
+		templateTexts = filesIn(SOURCES, ".jablona");
+		templates = new HashMap<>();
+		for (Path file : templateTexts.keySet()) templates.put(file, TemplateFile.parse(Files.readString(file)));
 		browser = filesIn(ASSETS.resolve("js"), ".js");
 		browser.keySet().removeIf(file -> file.startsWith(ASSETS.resolve("js/htmx")));
 		assertTrue(templates.containsKey(SHELL), "no " + SHELL);
@@ -145,7 +140,7 @@ class JablonaConventionsTest {
 			names.add(route.name());
 		}
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> problems.addAll(quoted(urls, file, text)));
+		templateTexts.forEach((file, text) -> problems.addAll(quoted(urls, file, text)));
 		browser.forEach((file, text) -> {
 			problems.addAll(quoted(urls, file, text));
 			problems.addAll(quoted(names, file, text));
@@ -168,9 +163,9 @@ class JablonaConventionsTest {
 	@Test
 	void mutations_name_a_java_method_and_its_verb() {
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> MUTATION_ATTRIBUTE.matcher(text).results().forEach(match -> {
-			String where = match.group() + " in " + ROOT.relativize(file);
-			Matcher call = ACTION_URL.matcher(match.group(2));
+		eachElement((file, element) -> attributes(element, MUTATIONS).forEach(mutation -> {
+			String where = shown(mutation) + " in " + place(file, element);
+			Matcher call = ACTION_URL.matcher(onlyExpression(mutation));
 			if (!call.matches()) {
 				problems.add(where + " (use actionUrl(XAction{{^openapi}}Receiver{{/openapi}}{{#openapi}}Contract{{/openapi}}.class, \"method\", ...))");
 				return;
@@ -179,7 +174,7 @@ class JablonaConventionsTest {
 				.flatMap(javaClass -> javaClass.getMethods().stream())
 				.filter(method -> method.getName().equals(call.group(2)))
 				.flatMap(method -> httpMethod(method).stream()).toList();
-			if (!verbs.equals(List.of(match.group(1).toUpperCase()))) problems.add(where + ", but the method's verb is " + verbs);
+			if (!verbs.equals(List.of(mutation.name().substring("hx-".length()).toUpperCase()))) problems.add(where + ", but the method's verb is " + verbs);
 		}));
 		assertTrue(problems.isEmpty(), "mutation attributes that no Java method answers: " + problems);
 	}
@@ -197,10 +192,10 @@ class JablonaConventionsTest {
 			.flatMap(annotation -> Stream.of((JavaClass[]) annotation.get("targets").orElse(new JavaClass[0])))
 			.forEach(target -> registered.add(target.getSimpleName()));
 		Set<String> problems = new TreeSet<>();
-		templates.forEach((file, text) -> MUTATION_ATTRIBUTE.matcher(text).results().forEach(match -> {
-			Matcher call = ACTION_URL.matcher(match.group(2));
+		eachElement((file, element) -> attributes(element, MUTATIONS).forEach(mutation -> {
+			Matcher call = ACTION_URL.matcher(onlyExpression(mutation));
 			if (call.matches() && !registered.contains(call.group(1))) {
-				problems.add(call.group(1) + " in " + ROOT.relativize(file));
+				problems.add(call.group(1) + " in " + place(file, element));
 			}
 		}));
 		assertTrue(problems.isEmpty(), "Contracts that a native image cannot read; put @RegisterForReflection(targets ="
@@ -210,18 +205,18 @@ class JablonaConventionsTest {
 {{/openapi}}
 	/**
 	 * A form sends its fields by name: one that is no {@code @FormParam} of its Action is lost, and a parameter without a
-	 * field is always null. A form's fields stand in the form's own template.
+	 * field is always null. A form's fields stand in the form's own template,
+	 * not in another one it calls.
 	 */
 	@Test
 	void form_fields_are_the_parameters_of_their_action() {
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> FORM.matcher(text).results().forEach(form -> {
-			Matcher mutation = MUTATION_ATTRIBUTE.matcher(form.group(1));
-			if (!mutation.find()) return;
-			Matcher call = ACTION_URL.matcher(mutation.group(2));
+		eachElement("form", (file, form) -> attributes(form, MUTATIONS).forEach(mutation -> {
+			Matcher call = ACTION_URL.matcher(onlyExpression(mutation));
 			if (!call.matches()) return; // mutations_name_a_java_method_and_its_verb reports it
 			Set<String> fields = new TreeSet<>();
-			FIELD_NAME.matcher(form.group(2)).results().forEach(field -> fields.add(field.group(1)));
+			form.descendants().filter(element -> Set.of("input", "select", "textarea").contains(element.name()))
+				.flatMap(field -> attributes(field, Set.of("name"))).forEach(name -> fields.add(name.text()));
 			Set<String> parameters = new TreeSet<>();
 			importedClasses.stream().filter(javaClass -> javaClass.getSimpleName().equals(call.group(1)))
 				.flatMap(javaClass -> javaClass.getMethods().stream())
@@ -230,7 +225,7 @@ class JablonaConventionsTest {
 				.filter(annotation -> annotation.getRawType().getName().equals("jakarta.ws.rs.FormParam"))
 				.forEach(annotation -> parameters.add(String.valueOf(annotation.get("value").orElse(""))));
 			if (!fields.equals(parameters)) {
-				problems.add(ROOT.relativize(file) + " has the fields " + fields + ", but " + call.group(1) + "." + call.group(2) + " takes " + parameters);
+				problems.add(place(file, form) + " has the fields " + fields + ", but " + call.group(1) + "." + call.group(2) + " takes " + parameters);
 			}
 		}));
 		assertTrue(problems.isEmpty(), "forms whose fields are not their Action's form parameters: " + problems);
@@ -256,15 +251,13 @@ class JablonaConventionsTest {
 	@Test
 	void component_urls_are_never_pushed() {
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
-			Matcher push = PUSH_URL_ATTRIBUTE.matcher(tag);
-			if (!push.find() || push.group(1).strip().equals("false")) return;
-			Matcher get = GET_ATTRIBUTE.matcher(tag);
-			boolean componentUrl = get.find() && (ROUTE_URL.matcher(get.group(1)).matches() || get.group(1).contains("/uiroute/"));
-			if (componentUrl || push.group(1).contains("/uiroute/") || ROUTE_URL.matcher(push.group(1)).matches()) {
-				problems.add(tag + " in " + ROOT.relativize(file));
-			}
-		}));
+		eachElement((file, element) -> {
+			boolean componentUrl = attributes(element, Set.of("hx-get")).anyMatch(JablonaConventionsTest::isRouteUrl);
+			attributes(element, Set.of("hx-push-url", "hx-replace-url"))
+				.filter(push -> !push.text().strip().equals("false"))
+				.filter(push -> componentUrl || isRouteUrl(push))
+				.forEach(push -> problems.add(element.source() + " in " + place(file, element)));
+		});
 		assertTrue(problems.isEmpty(), "elements that push a /uiroute/ URL into the history; push a Page URL from the"
 			+ " Page table, or drop hx-push-url: " + problems);
 	}
@@ -294,14 +287,15 @@ class JablonaConventionsTest {
 			.map(constant -> constant.name())
 			.toList();
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> {
-			GET_ATTRIBUTE.matcher(text).results()
-				.filter(match -> !ROUTE_URL.matcher(match.group(1)).matches())
-				.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file) + " (use UiRouteName.X.url())"));
-			TRIGGER_ATTRIBUTE.matcher(text).results()
-				.filter(match -> Stream.of(match.group(1).replaceAll("\\$\\{[^}]*\\}", " ").split("[^\\w]+"))
+		eachElement((file, element) -> {
+			attributes(element, Set.of("hx-get"))
+				.filter(get -> !ROUTE_URL.matcher(onlyExpression(get)).matches())
+				.forEach(get -> problems.add(shown(get) + " in " + place(file, element) + " (use UiRouteName.X.url())"));
+			attributes(element, Set.of("hx-trigger"))
+				.filter(trigger -> trigger.value().stream()
+					.flatMap(part -> part instanceof Literal(String text) ? Stream.of(text.split("\\W+")) : Stream.empty())
 					.anyMatch(events::contains))
-				.forEach(match -> problems.add(match.group() + " in " + ROOT.relativize(file) + " (use ${X} of UiEventName)"));
+				.forEach(trigger -> problems.add(shown(trigger) + " in " + place(file, element) + " (use ${X} of UiEventName)"));
 		});
 		assertTrue(problems.isEmpty(), "literal route URLs or event names in templates: "
 			+ problems);
@@ -322,10 +316,10 @@ class JablonaConventionsTest {
 		if (!Pattern.compile("\\.push\\s*=\\s*[\"']false[\"']").matcher(code).find()) {
 			problems.add(ROOT.relativize(rules) + " no longer clears the push of a failed request");
 		}
-		if (!Pattern.compile("\\bid\\s*=\\s*\"error-banner\"").matcher(read(SHELL)).find()) {
+		if (templates.get(SHELL).elements().noneMatch(element -> has(element, "id", "error-banner"))) {
 			problems.add(ROOT.relativize(SHELL) + " has no element with id=\"error-banner\"");
 		}
-		if (!read(SHELL).contains("js/error-rules.js")) problems.add(ROOT.relativize(SHELL) + " no longer loads error-rules.js");
+		if (indexOf(shellScripts(), "js/error-rules.js") < 0) problems.add(ROOT.relativize(SHELL) + " no longer loads error-rules.js");
 		assertTrue(problems.isEmpty(), "errors would be swapped into the page, pushed, or not shown: " + problems);
 	}
 
@@ -337,14 +331,15 @@ class JablonaConventionsTest {
 	@Test
 	void forms_leave_problem_details_to_the_form_problems_extension() {
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> FORM_TAG.matcher(text).results().forEach(match -> {
-			String tag = match.group();
-			String where = " in " + ROOT.relativize(file);
-			if (tag.contains("hx-status")) problems.add(tag + where + " has hx-status");
-			if (!NO_SWAP.matcher(tag).find()) problems.add(tag + where + " lacks hx-swap=\"none\"");
-			if (!text.contains("data-form-problems")) problems.add(tag + where + ": the file has no [data-form-problems]");
-		}));
-		if (!read(SHELL).contains("js/form-problems.js")) problems.add(ROOT.relativize(SHELL) + " no longer loads form-problems.js");
+		eachElement("form", (file, form) -> {
+			String where = form.source() + " in " + place(file, form);
+			if (form.attributes().stream().anyMatch(attribute -> attribute.name().startsWith("hx-status"))) problems.add(where + " has hx-status");
+			if (!has(form, "hx-swap", "none")) problems.add(where + " lacks hx-swap=\"none\"");
+			if (templates.get(file).elements().noneMatch(element -> element.attribute("data-form-problems").isPresent())) {
+				problems.add(where + ": the file has no [data-form-problems]");
+			}
+		});
+		if (indexOf(shellScripts(), "js/form-problems.js") < 0) problems.add(ROOT.relativize(SHELL) + " no longer loads form-problems.js");
 		assertTrue(problems.isEmpty(), "forms whose problem details would be swapped or not shown: " + problems);
 	}
 
@@ -352,14 +347,14 @@ class JablonaConventionsTest {
 	@Test
 	void bulma_is_vendored() {
 		List<String> problems = new ArrayList<>();
-		STYLESHEET_HREF.matcher(read(SHELL)).results().map(match -> match.group(1))
-			.filter(href -> href.toLowerCase().contains("bulma"))
+		templates.get(SHELL).elements("link").flatMap(link -> attributes(link, Set.of("href")))
+			.filter(href -> href.text().toLowerCase().contains("bulma"))
 			.forEach(href -> {
-				Matcher vendored = VENDORED_BULMA.matcher(href);
+				Matcher vendored = VENDORED_BULMA.matcher(onlyExpression(href));
 				if (!vendored.matches()) {
-					problems.add(href + " is not the vendored ${assets.url(\"css/bulma/<version>/bulma.min.css\")}");
+					problems.add(href.text() + " is not the vendored ${assets.url(\"css/bulma/<version>/bulma.min.css\")}");
 				} else if (!Files.isRegularFile(ASSETS.resolve(vendored.group(1)))) {
-					problems.add(href + " is not in " + ROOT.relativize(ASSETS));
+					problems.add(href.text() + " is not in " + ROOT.relativize(ASSETS));
 				}
 			});
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + " loads Bulma from elsewhere: " + problems);
@@ -374,11 +369,11 @@ class JablonaConventionsTest {
 	@Test
 	void refetches_on_ui_events_queue_the_last_fetch() {
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
-			if (TRIGGER_ATTRIBUTE.matcher(tag).results().anyMatch(trigger -> trigger.group(1).contains("from:body")) && !QUEUE_LAST.matcher(tag).find()) {
-				problems.add(ROOT.relativize(file) + ": " + tag.replaceAll("\\s+", " "));
+		eachElement((file, element) -> {
+			if (attributes(element, Set.of("hx-trigger")).anyMatch(trigger -> trigger.text().contains("from:body")) && !has(element, "hx-sync", "this:queue last")) {
+				problems.add(place(file, element) + ": " + element.source().replaceAll("\\s+", " "));
 			}
-		}));
+		});
 		assertTrue(problems.isEmpty(), "refetches on a UI event without hx-sync=\"this:queue last\": " + problems);
 	}
 
@@ -390,13 +385,12 @@ class JablonaConventionsTest {
 	 */
 	@Test
 	void components_that_catch_up_morph_their_swap() {
-		Pattern outerHtml = Pattern.compile("hx-swap\\s*=\\s*\"outerHTML\"");
 		List<String> problems = new ArrayList<>();
-		templates.forEach((file, text) -> TAG.matcher(text).results().map(match -> match.group()).forEach(tag -> {
-			if (TRIGGER_ATTRIBUTE.matcher(tag).results().anyMatch(trigger -> trigger.group(1).contains("ChannelOpened")) && outerHtml.matcher(tag).find()) {
-				problems.add(ROOT.relativize(file) + ": " + tag.replaceAll("\\s+", " "));
+		eachElement((file, element) -> {
+			if (attributes(element, Set.of("hx-trigger")).anyMatch(trigger -> trigger.text().contains("ChannelOpened")) && has(element, "hx-swap", "outerHTML")) {
+				problems.add(place(file, element) + ": " + element.source().replaceAll("\\s+", " "));
 			}
-		}));
+		});
 		assertTrue(problems.isEmpty(), "lists ChannelOpened but swaps with outerHTML, which drops the refetch waiting in the"
 			+ " hx-sync queue; use hx-swap=\"outerMorph\": " + problems);
 	}
@@ -404,18 +398,18 @@ class JablonaConventionsTest {
 	/** The shell opens the push channel once, outside every swap target, with hx-sse loaded after htmx and before hx-ui-events. */
 	@Test
 	void shell_opens_the_push_channel_once() {
-		String html = read(SHELL);
-		List<String> scripts = SCRIPT.matcher(html).results().map(match -> match.group(1)).toList();
+		List<Element> scripts = shellScripts();
 		int htmx = indexOf(scripts, "js/htmx/4.0.2/htmx.js");
 		int sse = indexOf(scripts, "/ext/hx-sse.js");
 		int uiEvents = indexOf(scripts, "js/hx-ui-events.js");
 		List<String> problems = new ArrayList<>();
-		if (!Pattern.compile("hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*\\bhx-ui-events\\b").matcher(html).find()) {
-			problems.add("no element with hx-sse:connect=\"/ui-events\" and hx-ui-events");
+		List<Element> channels = templates.get(SHELL).elements()
+			.filter(element -> has(element, "hx-sse:connect", "/ui-events") && element.attribute("hx-ui-events").isPresent()).toList();
+		if (channels.size() != 1) {
+			problems.add(channels.size() + " elements with hx-sse:connect=\"/ui-events\" and hx-ui-events, not one");
 		}
-		Matcher channel = Pattern.compile("<[a-z]+\\b[^>]*hx-sse:connect\\s*=\\s*\"/ui-events\"[^>]*>").matcher(html);
-		if (channel.find() && !(channel.group().matches("(?s).*\\sid\\s*=\\s*\"[^\"]+\".*")
-			&& channel.group().matches("(?s).*\\shx-preserve\\b.*"))) {
+		if (channels.stream().anyMatch(channel -> channel.attribute("id").map(Attribute::text).orElse("").isEmpty()
+			|| channel.attribute("hx-preserve").isEmpty())) {
 			problems.add("the channel element needs an id and hx-preserve, or a boosted click or a history restore"
 				+ " closes its stream and opens a new one");
 		}
@@ -430,7 +424,7 @@ class JablonaConventionsTest {
 	 */
 	@Test
 	void htmx_loads_before_the_extensions_and_no_script_waits() {
-		List<String> scripts = SCRIPT.matcher(read(SHELL)).results().map(match -> match.group(1)).toList();
+		List<Element> scripts = shellScripts();
 		List<String> problems = new ArrayList<>();
 		int previous = -1;
 		for (String script : List.of("js/htmx/4.0.2/htmx.js", "js/error-rules.js", "js/form-problems.js")) {
@@ -447,8 +441,9 @@ class JablonaConventionsTest {
 			if (index < 0) problems.add(script + " registers an extension, but the shell does not load it");
 			else if (index < htmx) problems.add(script + " loads before htmx");
 		});
-		scripts.stream().filter(script -> Pattern.compile("\\b(defer|async)\\b|type\\s*=\\s*\"module\"").matcher(script).find())
-			.forEach(script -> problems.add("<script" + script + "> is deferred, async or a module"));
+		scripts.stream()
+			.filter(script -> script.attribute("defer").isPresent() || script.attribute("async").isPresent() || has(script, "type", "module"))
+			.forEach(script -> problems.add(script.source() + " is deferred, async or a module"));
 		assertTrue(problems.isEmpty(), ROOT.relativize(SHELL) + ": load htmx, error-rules, form-problems, then the other"
 			+ " extensions, all plain <script src>: " + problems);
 	}
@@ -521,9 +516,48 @@ class JablonaConventionsTest {
 			.findFirst();
 	}
 
-	private static int indexOf(List<String> scripts, String src) {
+	private static void eachElement(BiConsumer<Path, Element> check) {
+		templates.forEach((file, template) -> template.elements().forEach(element -> check.accept(file, element)));
+	}
+
+	private static void eachElement(String name, BiConsumer<Path, Element> check) {
+		templates.forEach((file, template) -> template.elements(name).forEach(element -> check.accept(file, element)));
+	}
+
+	/** An attribute can be there more than once, in the branches of an expression. */
+	private static Stream<Attribute> attributes(Element element, Set<String> names) {
+		return element.attributes().stream().filter(attribute -> names.contains(attribute.name()));
+	}
+
+	private static boolean has(Element element, String name, String value) {
+		return attributes(element, Set.of(name)).anyMatch(attribute -> attribute.text().equals(value));
+	}
+
+	/** The Java of a value that is one <code>${...}</code> and nothing else; empty for any other value. */
+	private static String onlyExpression(Attribute attribute) {
+		List<String> expressions = attribute.expressions();
+		return expressions.size() == 1 && attribute.text().strip().equals("${" + expressions.getFirst() + "}") ? expressions.getFirst() : "";
+	}
+
+	private static boolean isRouteUrl(Attribute attribute) {
+		return attribute.text().contains("/uiroute/") || ROUTE_URL.matcher(onlyExpression(attribute)).matches();
+	}
+
+	private static String shown(Attribute attribute) {
+		return attribute.name() + "=\"" + attribute.text() + "\"";
+	}
+
+	private static String place(Path file, Element element) {
+		return "line " + element.line() + " of " + ROOT.relativize(file);
+	}
+
+	private static List<Element> shellScripts() {
+		return templates.get(SHELL).elements("script").toList();
+	}
+
+	private static int indexOf(List<Element> scripts, String src) {
 		for (int i = 0; i < scripts.size(); i++) {
-			if (scripts.get(i).contains(src)) return i;
+			if (scripts.get(i).attribute("src").map(Attribute::text).orElse("").contains(src)) return i;
 		}
 		return -1;
 	}

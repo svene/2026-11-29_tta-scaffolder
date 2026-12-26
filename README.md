@@ -40,6 +40,7 @@ Prerequisites for the Scaffolder:
 Prerequisites for the generated project:
 - Java 25.
 - tta-libs 0.8.0 in the local Maven repository, until it is on Maven Central ([planned for January 2027](https://github.com/svene/2026-12-18_tta-libs/issues/13)): clone [tta-libs](https://github.com/svene/2026-12-18_tta-libs) at `v0.8.0` and run `mvn install -DskipTests` there.
+- For `--ui jablona`: Jablona 0.2.0-SNAPSHOT in the local Maven repository, until 0.2.0 is on Maven Central: clone [Jablona](https://github.com/svene/jablona), check out `7502f8b1` and run `mvn install -DskipTests -am -pl jablona-translator,jablona-maven-plugin,jablona-quarkus/deployment` there.
 - Docker, when it uses Kafka; the tests use a Dev Services broker.
 - A system Node with `npm`, for Playwright only.
 

@@ -211,6 +211,8 @@ against a local snapshot before tta-libs is released:
 CI cannot see your `~/.m2`: a PR that needs the new API stays red until the release is on Maven
 Central. `~/.m2` holds one build per snapshot version, so the last `mvn install` wins.
 
+An unreleased Jablona is tried the same way, with `-Djablona.version=X.Y.Z-SNAPSHOT`.
+
 ### Moving to the next Java LTS
 
 There is one Java version, for the Scaffolder and the generated projects alike. At the next LTS, move

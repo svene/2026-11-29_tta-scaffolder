@@ -97,6 +97,15 @@ jobs:
           git clone -q --depth 1 --branch v0.8.0 https://github.com/svene/2026-12-18_tta-libs "$RUNNER_TEMP/tta-libs"
           ./mvnw -B -q -f "$RUNNER_TEMP/tta-libs/pom.xml" install -DskipTests -am \
             -pl tta-validation,tta-validation-processor,tta-http,tta-i18n-runtime,tta-i18n
+      # Until Jablona 0.2.0 is on Maven Central: build its snapshot from a fixed commit of main into the cache.
+      # Then remove this step.
+      - name: Install Jablona 0.2.0-SNAPSHOT from source
+        if: steps.m2.outputs.cache-hit != 'true'
+        run: |
+          git clone -q https://github.com/svene/jablona "$RUNNER_TEMP/jablona"
+          git -C "$RUNNER_TEMP/jablona" checkout -q 7502f8b1
+          ./mvnw -B -q -f "$RUNNER_TEMP/jablona/pom.xml" install -DskipTests -am \
+            -pl jablona-translator,jablona-maven-plugin,jablona-quarkus/deployment
       - name: Fill the Maven cache
         if: steps.m2.outputs.cache-hit != 'true'
         run: |

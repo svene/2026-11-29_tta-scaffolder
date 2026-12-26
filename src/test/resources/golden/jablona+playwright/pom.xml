@@ -27,7 +27,7 @@
     <!-- tta-libs (https://github.com/svene/2026-12-18_tta-libs): problem details, the texts of the Message catalogs -->
     <tta-libs.version>0.8.0</tta-libs.version>
     <!-- Jablona (https://github.com/svene/jablona): the HTML templates in Java -->
-    <jablona.version>0.1.0</jablona.version>
+    <jablona.version>0.2.0-SNAPSHOT</jablona.version>
   </properties>
 
   <modules>
@@ -84,6 +84,11 @@
       <dependency>
         <groupId>io.github.svene</groupId>
         <artifactId>jablona-quarkus</artifactId>
+        <version>${jablona.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.svene</groupId>
+        <artifactId>jablona-translator</artifactId>
         <version>${jablona.version}</version>
       </dependency>
 
